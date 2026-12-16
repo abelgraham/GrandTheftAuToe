@@ -26,6 +26,7 @@ run_godot --export-release Web "$tmp/site/index.html"
 if grep -E '^(SCRIPT ERROR|ERROR):' "$log"; then exit 1; fi
 for ext in html js pck wasm; do test -s "$tmp/site/index.$ext"; done
 touch "$tmp/site/.nojekyll"
+printf '%s\n' play.ergot.xyz > "$tmp/site/CNAME"
 echo "$source_commit" > "$tmp/site/revision.txt"
 cp -a "$tmp/site" "$tmp/output"
 if [[ -e build/web ]]; then mv build/web "$tmp/previous"; fi
@@ -35,6 +36,10 @@ git fetch origin --prune
 parents=()
 if git show-ref --verify --quiet refs/remotes/origin/web; then
     parents=(-p refs/remotes/origin/web)
+fi
+if git show-ref --verify --quiet refs/remotes/origin/gh-pages &&
+   ! git merge-base --is-ancestor origin/gh-pages origin/web 2>/dev/null; then
+    parents+=(-p refs/remotes/origin/gh-pages)
 fi
 export GIT_INDEX_FILE="$tmp/web.index"
 tree=$(cd "$tmp/site" && export GIT_DIR="$repo" GIT_WORK_TREE="$tmp/site" && git add -f . && git write-tree)

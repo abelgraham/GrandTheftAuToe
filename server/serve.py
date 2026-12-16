@@ -274,7 +274,7 @@ async def main(args):
     await room.users.start()
     try:
         options = dict(max_size=2048,
-                         origins=[None,"https://abelgraham.github.io","https://ergot.xyz",*args.origin],
+                         origins=[None,"https://abelgraham.github.io","https://ergot.xyz","https://play.ergot.xyz",*args.origin],
                          max_queue=8, compression=None, open_timeout=6, close_timeout=2,
                          ping_interval=15,ping_timeout=15)
         async with contextlib.AsyncExitStack() as stack:
