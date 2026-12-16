@@ -70,9 +70,10 @@ func call_to_player() -> void:
 
 var _next_comment := 0
 
-func _comment(line: String) -> void:
+func _comment(line: String, reply := "") -> void:
 	if Time.get_ticks_msec() >= _next_comment:
-		Missions.say_if_quiet("Oz", line)
+		if Missions.say_if_quiet("Oz", line) and not reply.is_empty():
+			Missions.say([["Aaron", MissionData.aaron_text(reply)]])
 		_next_comment = Time.get_ticks_msec() + 10000
 
 
@@ -82,7 +83,7 @@ func toggle_stay() -> void:
 	if mode == Mode.STAY:
 		mode = Mode.FOLLOW
 		player.hint.emit("Oz: following")
-		_comment("You had me at walk.")
+		_comment("You had me at walk.", "oz.walk")
 	else:
 		mode = Mode.STAY
 		_stay_pos = global_position
@@ -134,7 +135,7 @@ func board_vehicle(v: Vehicle) -> bool:
 		return false
 	vehicle = v
 	mode = Mode.IN_CAR
-	_comment("Shotgun. And crack the window.")
+	_comment("Shotgun. And crack the window.", "oz.window")
 	_col.disabled = true
 	velocity = Vector3.ZERO
 	reparent(v.passenger_seat, false)

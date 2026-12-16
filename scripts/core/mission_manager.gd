@@ -75,9 +75,11 @@ func say(lines: Array) -> void:
 
 
 # Keep optional companion comments out of ongoing mission conversations.
-func say_if_quiet(speaker: String, text: String) -> void:
+func say_if_quiet(speaker: String, text: String) -> bool:
 	if _say_timer <= 0.0 and _say_queue.is_empty():
 		say([[speaker, text]])
+		return true
+	return false
 
 
 func clear_subtitles() -> void:
@@ -230,8 +232,8 @@ func _update_subtitles(delta: float) -> void:
 	var line: Array = _say_queue.pop_front()
 	var text := str(line[1])
 	var dur := clampf(1.6 + text.length() * 0.045, 2.2, 5.5)
-	var clip: AudioStream = MissionData.VOICES.get(text)
+	var clip: AudioStream = MissionData.voice_for(str(line[0]), text)
 	if clip:
-		dur = maxf(dur, clip.get_length() + 0.15)
+		dur = clip.get_length() + 0.15 if line[0] == "Aaron" else maxf(dur, clip.get_length() + 0.15)
 	_say_timer = dur
 	subtitle.emit(str(line[0]), text, dur)

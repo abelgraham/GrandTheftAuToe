@@ -75,7 +75,7 @@ static func make_job(spot: Dictionary, payout: int) -> Dictionary:
 			{"id": "go", "type": "reach", "pos_vec": spot["pos"], "radius": 25.0, "vehicle_ok": true,
 				"on_enter": "spawn_job_item",
 				"text": "Johnny's tip: head to the %s" % spot["label"],
-				"say": [["Johnny", "Got a lead. Easy money. Probably."]]},
+				"say": [["Johnny", "Got a lead. Easy money. Probably."], ["Aaron", aaron_text("mission.odd_job")]]},
 			{"id": "steal", "type": "event", "event": "interact:job_item", "pos_vec": spot["pos"],
 				"on_exit": "job_item_taken",
 				"text": "Hold E to steal the %s" % spot["label"]},
@@ -115,3 +115,35 @@ const VOICES := {
 	"Good boy.": preload("res://audio/dialogue/aaron5.res"),
 	"Oz did most of the work.": preload("res://audio/dialogue/aaron6.res"),
 }
+
+
+# The exported game only reads local resources. Older saves and ungenerated
+# lines keep using the original recordings.
+const AARON_MANIFEST := "res://assets/audio/voices/aaron/manifest.json"
+static var _aaron_texts := {}
+static var _aaron_paths := {}
+
+
+static func _load_aaron() -> void:
+	if not _aaron_texts.is_empty():
+		return
+	var manifest: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(AARON_MANIFEST))
+	for line in manifest["lines"]:
+		_aaron_texts[line["id"]] = line["text"]
+		_aaron_paths[line["text"]] = line["audio"]
+
+
+static func aaron_text(id: String) -> String:
+	_load_aaron()
+	return _aaron_texts[id]
+
+
+static func voice_for(speaker: String, text: String) -> AudioStream:
+	if speaker == "Aaron":
+		_load_aaron()
+		var path: String = _aaron_paths.get(text, "")
+		if not path.is_empty() and ResourceLoader.exists(path):
+			var clip := load(path) as AudioStream
+			if clip and clip.get_meta("dialogue_text", "") == text:
+				return clip
+	return VOICES.get(text)

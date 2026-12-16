@@ -44,6 +44,23 @@ func _ready() -> void:
 	_register_hooks()
 	_build_ui()
 	_start_game()
+	var ambient := Timer.new()
+	ambient.wait_time = 100.0
+	ambient.timeout.connect(_ambient_comment)
+	add_child(ambient)
+	ambient.start()
+
+
+var _ambient_index := 0
+var _car_comment_done := false
+
+
+func _ambient_comment() -> void:
+	if not player.input_enabled or player.in_vehicle or Wanted.heat > 0 or Missions.is_active():
+		return
+	var ids := ["ambient.snow", "ambient.street"]
+	if Missions.say_if_quiet("Aaron", MissionData.aaron_text(ids[_ambient_index])):
+		_ambient_index = (_ambient_index + 1) % ids.size()
 
 
 # ------------------------------------------------------------------- setup
@@ -303,6 +320,8 @@ func _on_vehicle_changed(seated: bool) -> void:
 		return
 	if radio != null:
 		return
+	if not _car_comment_done and not Missions.is_active():
+		_car_comment_done = Missions.say_if_quiet("Aaron", MissionData.aaron_text("interaction.car"))
 	radio = RadioPlayer.new()
 	radio.name = "Radio"
 	add_child(radio)

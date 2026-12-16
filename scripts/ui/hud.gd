@@ -134,7 +134,7 @@ func show_subtitle(speaker: String, text: String, dur: float) -> void:
 	_sub_t = dur
 	_voice.stop()
 	_animate_speech(0.0)  # Close the mouth if another line interrupts Oz.
-	_voice.stream = MissionData.VOICES.get(text)
+	_voice.stream = MissionData.voice_for(speaker, text)
 	_oz_samples = PackedByteArray()
 	if speaker == "Oz" and _voice.stream is AudioStreamWAV:
 		_oz_samples = (_voice.stream as AudioStreamWAV).data

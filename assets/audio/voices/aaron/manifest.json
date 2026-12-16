@@ -1,0 +1,99 @@
+{
+  "character": "Aaron",
+  "voice_id": "CZnz7w3Yq3Rh0aQN1RuN",
+  "model_id": "eleven_multilingual_v2",
+  "test_id": "oz.call",
+  "lines": [
+    {
+      "id": "mission.intro",
+      "text": "I'm a broadcaster, Johnny. Rockin' 101, WHMH. I deal in content.",
+      "audio": "res://assets/audio/voices/aaron/mission.intro.res",
+      "request_sha256": "d34204d8307ba2a62f5ad1ecfe1d73535eb729d4bdab53e8859c03083ba65209",
+      "audio_sha256": "264a2dd53fbaa6adfe24b3bdaf7ca0ebfe4dd954ce4b9bf93d252df193231b01"
+    },
+    {
+      "id": "oz.call",
+      "text": "Oz. Oz! Come on, buddy.",
+      "audio": "res://assets/audio/voices/aaron/oz.call.res",
+      "request_sha256": "04757a943cb00018bfea8a074d9934efc669999ffa37221f49d96d1b85a8e206",
+      "audio_sha256": "d9c94c4b9fafac825af0b0d580d5e1935672eb7a940125a6e187bae67595bd41"
+    },
+    {
+      "id": "interaction.key",
+      "text": "Let's see if my key still works.",
+      "audio": "res://assets/audio/voices/aaron/interaction.key.res",
+      "request_sha256": "11a1700f3f46414565bd0272d67119f456899ced8ed313991758895000f7a948",
+      "audio_sha256": "e2cdcf747a097d1dc44a68fa10cf4f6163c5bf25f5af037165ac3a3b242f63f7"
+    },
+    {
+      "id": "interaction.locked",
+      "text": "Locked. Of course. Shit.",
+      "audio": "res://assets/audio/voices/aaron/interaction.locked.res",
+      "request_sha256": "704e88a279faf3806935a7dcdfc7a995cdcdd5d6a19073b1e561e1f8e61554c0",
+      "audio_sha256": "95beb91f10ff185c97fad384c975e459b4de2f55c1c387147d8c3d472205fd94"
+    },
+    {
+      "id": "oz.distract",
+      "text": "Oz. Do the thing. Be annoying.",
+      "audio": "res://assets/audio/voices/aaron/oz.distract.res",
+      "request_sha256": "35b8fb5d0a34a2b029e53c0b09805f4bce13f37ad1a20190b5f195aad8e2383a",
+      "audio_sha256": "e6f3d4bfa8f63814e55ef15c76bcf22d8f159769ca8fd01b08423b93d1192f05"
+    },
+    {
+      "id": "oz.reward",
+      "text": "Good boy.",
+      "audio": "res://assets/audio/voices/aaron/oz.reward.res",
+      "request_sha256": "ff593da54780a7e56554365e1c36ca83ce9c435803e5c3ebb82c2b27daf13a06",
+      "audio_sha256": "2e75aa49cb6370cdda308026b51afe14e4fc97f563c72e4841b954915a2be92f"
+    },
+    {
+      "id": "mission.credit",
+      "text": "Oz did most of the work.",
+      "audio": "res://assets/audio/voices/aaron/mission.credit.res",
+      "request_sha256": "c7ba0d81659af205e59f9e5900fb93f0dd0786f65f4495ef3ad30e44d00ad2c7",
+      "audio_sha256": "fd28c2eb0e35c4d3e5c53ea2e2480aacb1af506942901ec0845edcfb847168bb"
+    },
+    {
+      "id": "mission.odd_job",
+      "text": "Easy money. That's what they said about morning radio.",
+      "audio": "res://assets/audio/voices/aaron/mission.odd_job.res",
+      "request_sha256": "f54b0b3dce4b22eb2da67335ff818ee6df0a06439beb18d4174fd14757fcd4b8",
+      "audio_sha256": "84017bf3596c88485a7ae98190931deb2229fec1c412a45d67fd21f2cca984a5"
+    },
+    {
+      "id": "interaction.car",
+      "text": "And now, a word from our sponsor. Gary's spare key.",
+      "audio": "res://assets/audio/voices/aaron/interaction.car.res",
+      "request_sha256": "b8d52a4558845fed6dce03d853001feeed59c8216b17a023037c33247bc73ab7",
+      "audio_sha256": "816083c0b4f603af10ed50e8ba3447bcf41202cfb89d8f0aae494d9f07efdc63"
+    },
+    {
+      "id": "ambient.snow",
+      "text": "Weather update. St. Cloud is still in the freezer.",
+      "audio": "res://assets/audio/voices/aaron/ambient.snow.res",
+      "request_sha256": "4454f4a092c7bd923544828aa2a48b32d722f9e1c94dffd21d8e3f7fbcd35cb1",
+      "audio_sha256": "cf0d2034e1350abc9da78083c81af4f95f2e386267da888481133b5fda692ed2"
+    },
+    {
+      "id": "ambient.street",
+      "text": "You're listening to dead air. Best ratings I've had all year.",
+      "audio": "res://assets/audio/voices/aaron/ambient.street.res",
+      "request_sha256": "270799ea7a38118aec5d3e8b1bd6fa0e7f11f66005698f167b5d03f43184726e",
+      "audio_sha256": "2694cc5120a962f68493f1de7ad6992cc9836ab8bd7ccedc487f9f88b9a65bf9"
+    },
+    {
+      "id": "oz.window",
+      "text": "You get two inches, Oz. Last time we lost a sandwich.",
+      "audio": "res://assets/audio/voices/aaron/oz.window.res",
+      "request_sha256": "2fba285a7552b94ae8b52c6e88871b0d11aa6f5e38528efad6181d69a86988d5",
+      "audio_sha256": "fcb4252e772984bb71487eaa9fe4a7c06721ccff52fb5eb605e3f05833141b3c"
+    },
+    {
+      "id": "oz.walk",
+      "text": "Fine print, buddy. It's a working lunch.",
+      "audio": "res://assets/audio/voices/aaron/oz.walk.res",
+      "request_sha256": "083e02bbd8ee951df21efb448f56654d08812cf6b46f742e6a6030b41b7a94bf",
+      "audio_sha256": "9567fe037351f4c71bdffba560b6dc6301d146ed4770f081d2fdf405749d16c2"
+    }
+  ]
+}
