@@ -234,6 +234,6 @@ func _update_subtitles(delta: float) -> void:
 	var dur := clampf(1.6 + text.length() * 0.045, 2.2, 5.5)
 	var clip: AudioStream = MissionData.voice_for(str(line[0]), text)
 	if clip:
-		dur = clip.get_length() + 0.15 if line[0] == "Aaron" else maxf(dur, clip.get_length() + 0.15)
+		dur = clip.get_length() + 0.15 if line[0] in MissionData.MANIFESTS else maxf(dur, clip.get_length() + 0.15)
 	_say_timer = dur
 	subtitle.emit(str(line[0]), text, dur)

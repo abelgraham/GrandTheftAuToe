@@ -120,28 +120,34 @@ const VOICES := {
 # The exported game only reads local resources. Older saves and ungenerated
 # lines keep using the original recordings.
 const AARON_MANIFEST := "res://assets/audio/voices/aaron/manifest.json"
-static var _aaron_texts := {}
-static var _aaron_paths := {}
+const MANIFESTS := {
+	"Aaron": AARON_MANIFEST,
+	"Johnny": "res://assets/audio/voices/johnny/manifest.json",
+}
+static var _texts := {}
+static var _paths := {}
 
 
-static func _load_aaron() -> void:
-	if not _aaron_texts.is_empty():
+static func _load_voice(speaker: String) -> void:
+	if _texts.has(speaker):
 		return
-	var manifest: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(AARON_MANIFEST))
+	var manifest: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(MANIFESTS[speaker]))
+	_texts[speaker] = {}
+	_paths[speaker] = {}
 	for line in manifest["lines"]:
-		_aaron_texts[line["id"]] = line["text"]
-		_aaron_paths[line["text"]] = line["audio"]
+		_texts[speaker][line["id"]] = line["text"]
+		_paths[speaker][line["text"]] = line["audio"]
 
 
 static func aaron_text(id: String) -> String:
-	_load_aaron()
-	return _aaron_texts[id]
+	_load_voice("Aaron")
+	return _texts["Aaron"][id]
 
 
 static func voice_for(speaker: String, text: String) -> AudioStream:
-	if speaker == "Aaron":
-		_load_aaron()
-		var path: String = _aaron_paths.get(text, "")
+	if MANIFESTS.has(speaker):
+		_load_voice(speaker)
+		var path: String = _paths[speaker].get(text, "")
 		if not path.is_empty() and ResourceLoader.exists(path):
 			var clip := load(path) as AudioStream
 			if clip and clip.get_meta("dialogue_text", "") == text:

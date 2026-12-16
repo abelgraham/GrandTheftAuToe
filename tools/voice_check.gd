@@ -7,7 +7,9 @@ func _initialize() -> void:
 
 func _run() -> void:
 	var args := OS.get_cmdline_user_args()
-	var manifest: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(MissionData.AARON_MANIFEST))
+	var speaker := str(args[0]).capitalize()
+	args = args.slice(1)
+	var manifest: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(MissionData.MANIFESTS[speaker]))
 	var count := 0
 	var hud = null
 	var capture := AudioEffectCapture.new()
@@ -33,12 +35,12 @@ func _run() -> void:
 				quit(1)
 				return
 		else:
-			var clip := MissionData.voice_for("Aaron", line["text"])
+			var clip := MissionData.voice_for(speaker, line["text"])
 			if not clip or clip.resource_path != line["audio"] or clip.get_meta("dialogue_id") != line["id"]:
 				quit(1)
 				return
 			capture.clear_buffer()
-			hud.show_subtitle("Aaron", line["text"], clip.get_length() + 0.15)
+			hud.show_subtitle(speaker, line["text"], clip.get_length() + 0.15)
 			var peak := 0.0
 			var deadline := Time.get_ticks_msec() + 2000 + int(clip.get_length() * 1000)
 			while hud._voice.playing and Time.get_ticks_msec() < deadline:

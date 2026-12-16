@@ -1,0 +1,72 @@
+{
+  "character": "Johnny",
+  "voice_id": "F1KnHakOhJTnj81Wfy9f",
+  "model_id": "eleven_multilingual_v2",
+  "test_id": "mission.payment",
+  "lines": [
+    {
+      "id": "mission.payment",
+      "text": "Aaron. Chair payment's due. Three hundred.",
+      "audio": "res://assets/audio/voices/johnny/mission.payment.res",
+      "request_sha256": "80d0fd1a728199059468bab77712d62d30884e4fcd797897fd1b21ebe8de231d",
+      "audio_sha256": "89f977e81cfd00040bd229de6d1eee5ef66749f1279de48184eee10a1c115595"
+    },
+    {
+      "id": "mission.unemployment",
+      "text": "You deal in unemployment. Go get the money.",
+      "audio": "res://assets/audio/voices/johnny/mission.unemployment.res",
+      "request_sha256": "b8e3b67e9272a6337a27a3ea17ee732dd9731e0074557688d191c291c078546b",
+      "audio_sha256": "0e94c43321a5ebaa303aee3502a53d69301064630f47b9cff7a1ae7d71abcc5a"
+    },
+    {
+      "id": "mission.pawn",
+      "text": "Pawn shop on the west side. Crooked promo cash in an envelope.",
+      "audio": "res://assets/audio/voices/johnny/mission.pawn.res",
+      "request_sha256": "360eb6f19972d8c1e8846096ee132c4bd9e04a7215cd1f430a1132c41e1ff580",
+      "audio_sha256": "0c3d8329b820f5fe5f930b77b273d2a8dfdb33b692a853a1b6bc14561666483b"
+    },
+    {
+      "id": "mission.buick",
+      "text": "Gary's Buick is out front. He's in Florida. Key's under the bumper.",
+      "audio": "res://assets/audio/voices/johnny/mission.buick.res",
+      "request_sha256": "7d0623d2af71f838ec9da3d60ac15dca1c67b7077465e0b603cb0428280d8e52",
+      "audio_sha256": "c5968694a6d4bb02c959e0355a78fcff2e6d47705592e4c5ccc80545e1235adf"
+    },
+    {
+      "id": "mission.escape",
+      "text": "Cops? Run, you beautiful idiot!",
+      "audio": "res://assets/audio/voices/johnny/mission.escape.res",
+      "request_sha256": "c5dbaa3f696cae29f1ca1b33b8813d4434f2e7238f764d88046468f6c326e70a",
+      "audio_sha256": "fe851ce760484c41aedadcfebe66c37129337669f9c0c75e01c1cc39e2e58f85"
+    },
+    {
+      "id": "mission.home",
+      "text": "I'm home. Come on over, and don't get followed.",
+      "audio": "res://assets/audio/voices/johnny/mission.home.res",
+      "request_sha256": "71b43d3117827e142c4cccbbff98724d00becfdcc4325bad9c03263a9b664bea",
+      "audio_sha256": "3f963bda7a0827be15d2106ee7027eec609ae9f26a7f812f76aad76d7730800a"
+    },
+    {
+      "id": "mission.impressed",
+      "text": "Three hundred. Exactly. I'm... genuinely impressed.",
+      "audio": "res://assets/audio/voices/johnny/mission.impressed.res",
+      "request_sha256": "f161ff58d80ec77941ab8f2be7d664a2736e78781b7333edb9e0b692ef678b38",
+      "audio_sha256": "004b9b89777e527171edec0be7213638d9ed4011ab2104a8637a33fe02006e3f"
+    },
+    {
+      "id": "mission.call_again",
+      "text": "Don't let it go to his head. Call me (J) when you want more work.",
+      "audio": "res://assets/audio/voices/johnny/mission.call_again.res",
+      "spoken_text": "Don't let it go to his head. Call me when you want more work.",
+      "request_sha256": "3590a7cc2d899d32f595b1496af6b1db2fa96e4831bee6441e4d8bf661e0461d",
+      "audio_sha256": "85153ee51240d736d5c95901866f05a42813158db43a29e88857d60d9ca12f99"
+    },
+    {
+      "id": "job.tip",
+      "text": "Got a lead. Easy money. Probably.",
+      "audio": "res://assets/audio/voices/johnny/job.tip.res",
+      "request_sha256": "7cacab0090ddac78e36e21d69c651ff47fb2049e1022d68bbca9b84a3a5fdf52",
+      "audio_sha256": "d83d763b8895bef4f0728a6f9c6b05b694277826fab199a1fca5fce7496a27b1"
+    }
+  ]
+}

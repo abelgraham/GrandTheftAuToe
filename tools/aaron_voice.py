@@ -12,8 +12,6 @@ import subprocess
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
-FOLDER = ROOT / "assets/audio/voices/aaron"
-MANIFEST = FOLDER / "manifest.json"
 CACHE = Path(os.getenv("XDG_CACHE_HOME") or Path.home() / ".cache") / "GrandTheftAuToe/elevenlabs"
 FORMAT = "mp3_44100_128"
 
@@ -61,7 +59,7 @@ def request_audio(voice, body, cache):
         conn.close()
 
 
-def run_godot(mode, *args):
+def run_godot(character, mode, *args):
     godot = os.getenv("GODOT_BIN") or shutil.which("godot") or shutil.which("godot4")
     if not godot:
         godot = next((Path.home()/".var/app/io.github.MakovWait.Godots/data/godot/app_userdata/Godots/versions").glob("Godot_v4_8-*/Godot*.x86_64"), None)
@@ -72,7 +70,7 @@ def run_godot(mode, *args):
     with tempfile.TemporaryDirectory() as tmp:
         env.update(XDG_DATA_HOME=tmp, ROCKIN101_RADIO="off")
         result = subprocess.run([godot, "--headless", "--path", ROOT, "-s",
-            "tools/voice_check.gd", "--", mode, *args], env=env, timeout=45,
+            "tools/voice_check.gd", "--", character, mode, *args], env=env, timeout=45,
             stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
         print(result.stdout.strip())
         if result.returncode or "VOICE_OK" not in result.stdout or "SCRIPT ERROR" in result.stdout:
@@ -82,8 +80,12 @@ def run_godot(mode, *args):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("action", choices=["estimate", "test", "batch", "verify"])
-    action = parser.parse_args().action
-    config = json.loads(MANIFEST.read_text())
+    parser.add_argument("--character", choices=["aaron", "johnny"], default="aaron")
+    options = parser.parse_args()
+    action, character = options.action, options.character
+    folder = ROOT / "assets/audio/voices" / character
+    manifest = folder / "manifest.json"
+    config = json.loads(manifest.read_text())
     voice, model = config["voice_id"], config["model_id"]
     if not re.fullmatch("[A-Za-z0-9_-]+", voice) or model != "eleven_multilingual_v2":
         raise SystemExit("Check voice ID or update model pricing before generation.")
@@ -95,13 +97,13 @@ def main():
     for line in config["lines"]:
         name = line["id"]
         if (name in entries or not re.fullmatch("[a-z0-9_.-]+", name)
-                or line["audio"] != f"res://assets/audio/voices/aaron/{name}.res"
+                or line["audio"] != f"res://assets/audio/voices/{character}/{name}.res"
                 or not line["text"].strip()):
             raise SystemExit("Invalid or duplicate dialogue entry.")
-        body = {"model_id": model, "text": line["text"]}
+        body = {"model_id": model, "text": line.get("spoken_text", line["text"])}
         fingerprint = digest(json.dumps([voice, FORMAT, body], sort_keys=True).encode())
         cache = CACHE / (fingerprint + ".mp3")
-        target = FOLDER / (name + ".res")
+        target = folder / (name + ".res")
         current = (line.get("request_sha256") == fingerprint and target.exists()
                    and line.get("audio_sha256") == digest(target.read_bytes()))
         entries[name] = line, body, fingerprint, cache, target, current
@@ -115,7 +117,7 @@ def main():
     if action == "batch":
         if not entries[test][-1]:
             raise SystemExit("Run test for this voice and line first.")
-        run_godot("play", test)
+        run_godot(character, "play", test)
     for name in ([test] if action == "test" else entries):
         line, body, fingerprint, cache, target, current = entries[name]
         if not current:
@@ -124,10 +126,10 @@ def main():
             if not cache.exists():
                 print("Generating", name, flush=True)
                 request_audio(voice, body, cache)
-            run_godot("pack", name, cache)
+            run_godot(character, "pack", name, cache)
             line.update(request_sha256=fingerprint, audio_sha256=digest(target.read_bytes()))
-            atomic(MANIFEST, (json.dumps(config, indent=2) + "\n").encode())
-    run_godot("play", test if action == "test" else "all")
+            atomic(manifest, (json.dumps(config, indent=2) + "\n").encode())
+    run_godot(character, "play", test if action == "test" else "all")
 
 
 if __name__ == "__main__":

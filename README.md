@@ -38,7 +38,7 @@ WASD move, Shift sprint, Space jump, mouse look, E interact (hold for loot), Q c
 `scripts/gfx/character_builder.gd` builds jointed procedural rigs: humans (torso/head, shoulder+elbow, hip+knee) and the pug (body, head, ears, 4 legs with knees, curled tail, bandana tail, swinging bone tag). `animate()` drives idle breathing, walk, run lean and a jump pose. `python`-free preview: `godot --path . -s tests/render_models.gd` writes `/tmp/models_*.png` (needs a display).
 
 ## Assets / licenses
-Aaron uses 13 pre-rendered ElevenLabs clips from `assets/audio/voices/aaron/`. See the [offline voice workflow](tools/VOICE_WORKFLOW.md). The original Aaron recordings remain as fallbacks.
+Aaron and Johnny use 13 and 9 pre-rendered ElevenLabs clips respectively in `assets/audio/voices/`. See the [offline voice workflow](tools/VOICE_WORKFLOW.md). The original Piper recordings remain as fallbacks.
 
 Meshes, textures and engine loops are generated in code. The 24 offline dialogue clips in `audio/dialogue` were synthesized with Piper using [Bryce](https://huggingface.co/rhasspy/piper-voices/tree/main/en/en_US/bryce/medium) for Aaron and [Joe](https://huggingface.co/rhasspy/piper-voices/tree/main/en/en_US/joe/medium) for Johnny and a pitch-shifted Oz. No voice models are required at runtime. The cover image is a reference only and is not loaded by default (optional `res://assets/cover.jpg` backdrop for the title).
 
