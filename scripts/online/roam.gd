@@ -1,0 +1,480 @@
+extends Node3D
+## Free-roam multiplayer client view of St. Cloud. Pure presentation + input:
+## no networking, HUD or menus. The caller feeds it server snapshots and sends
+## read_input() to the server.
+##
+## Contract
+##   var r = load("res://scripts/online/roam.gd").new(); add_child(r); r.setup(my_id)
+##   r.apply_snapshot({players:[{id,name,guest,x,y,z,yaw,speed,car}], cars:[{id,x,y,z,yaw,speed,driver}]})
+##   r.read_input() -> {x, z, run, jump}   on foot: world-space WASD direction, camera relative;
+##                                          driving: x = steer (right +), z = throttle (forward NEGATIVE)
+##   r.set_controls_enabled(false)          while chat / pause owns the keyboard and mouse
+##   signal interact_requested              E pressed (enter/exit car, etc.)
+## Server yaw is Godot Y radians, facing -Z at 0. car/driver 0 means none.
+##
+## Other players and cars are drawn ~interp_delay behind the newest snapshot and
+## interpolated between snapshots. The local avatar is predicted from input and
+## gently reconciled to the server position; the local car is interpolated.
+
+signal interact_requested
+
+const SEAT_SCALE := 0.76
+const SEAT_DRIVER := Vector3(-0.45, 0.52, 0.25)
+const SEAT_PASSENGER := Vector3(0.45, 0.50, 0.2)
+const MAX_SAMPLES := 12
+const SNAP_DISTANCE := 8.0
+const CAR_COLORS: Array[Color] = [
+	Color(0.62, 0.14, 0.14), Color(0.16, 0.32, 0.6), Color(0.2, 0.45, 0.28),
+	Color(0.75, 0.62, 0.15), Color(0.35, 0.35, 0.4), Color(0.55, 0.25, 0.5),
+]
+const SHIRTS: Array[Color] = [
+	Color(0.7, 0.25, 0.2), Color(0.2, 0.45, 0.7), Color(0.25, 0.6, 0.35), Color(0.8, 0.6, 0.2),
+	Color(0.55, 0.3, 0.65), Color(0.2, 0.6, 0.6), Color(0.75, 0.4, 0.5),
+]
+const GUEST_COLOR := Color(0.72, 0.8, 0.92)
+const MEMBER_COLOR := Color(1.0, 0.82, 0.3)
+
+var my_id := 0
+var avatars := {}          # player id (int) -> Node3D (root; child "Model" is the character)
+var cars := {}             # car id (int) -> Node3D
+var world: WorldBuilder
+var cam_rig: CameraRig
+var world_enabled := true  # tests can skip the (slow) map before add_child
+var controls_enabled := true
+var interp_delay := 0.12
+var clock_override := -1.0 # tests: fixed clock in seconds (>= 0)
+
+var _tracks := {}          # player id -> Array[Dictionary] samples {t, p, yaw, speed}
+var _car_tracks := {}      # car id -> Array[Dictionary] samples
+var _meta := {}            # player id -> {name, guest, car}
+var _car_driver := {}      # car id -> driver id
+var _seated_in := {}       # player id -> car id the model is parented to
+var _anim := {}            # player id -> animation clock
+var _local_pos := Vector3.ZERO
+var _local_speed := 0.0
+var _cam_state := 0        # 0 none, 1 on foot, 2 driving
+var _was_in_car := false
+
+
+func _now() -> float:
+	return clock_override if clock_override >= 0.0 else Time.get_ticks_msec() / 1000.0
+
+
+# ------------------------------------------------------------------ setup
+func setup(id: int) -> void:
+	my_id = id
+	if world_enabled and world == null:
+		world = WorldBuilder.new()
+		world.name = "World"
+		add_child(world)
+		world.build(false)  # No AI navigation in server-simulated free roam.
+	cam_rig = CameraRig.new()
+	cam_rig.name = "CameraRig"
+	add_child(cam_rig)
+	_local_pos = GameConfig.loc("start")
+	var root := _make_avatar(my_id, "You", true)
+	root.position = _local_pos
+	cam_rig.yaw = 0.0
+	set_controls_enabled(controls_enabled)
+	_set_camera(1)
+
+
+func _exit_tree() -> void:
+	if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+
+
+func set_controls_enabled(value: bool) -> void:
+	controls_enabled = value
+	if cam_rig != null:
+		cam_rig.look_enabled = value
+	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if value else Input.MOUSE_MODE_VISIBLE
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if controls_enabled and event.is_action_pressed("interact"):
+		interact_requested.emit()
+
+
+## True while the server says the local player sits in a car.
+func local_car_id() -> int:
+	return int(_meta.get(my_id, {}).get("car", 0))
+
+
+## Nearest car to the local avatar within `max_dist` metres (0 if none), for enter prompts.
+func nearest_car_id(max_dist := 4.0) -> int:
+	var best := 0
+	var best_d := max_dist
+	var origin: Vector3 = _local_pos if local_car_id() == 0 else (cars[local_car_id()] as Node3D).position
+	for cid in cars:
+		var d := (cars[cid] as Node3D).position.distance_to(origin)
+		if d < best_d:
+			best_d = d
+			best = int(cid)
+	return best
+
+
+# ------------------------------------------------------------------ input
+func read_input() -> Dictionary:
+	var out := {"x": 0.0, "z": 0.0, "run": false, "jump": false}
+	if not controls_enabled:
+		return out
+	if local_car_id() != 0:
+		out["x"] = Input.get_axis("move_left", "move_right")
+		out["z"] = Input.get_axis("move_forward", "move_back")  # forward is negative
+		return out
+	var v := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
+	var yaw := cam_rig.yaw if cam_rig != null else 0.0
+	var d := Basis(Vector3.UP, yaw) * Vector3(v.x, 0.0, v.y)
+	out["x"] = d.x
+	out["z"] = d.z
+	out["run"] = Input.is_action_pressed("sprint")
+	out["jump"] = Input.is_action_pressed("jump")
+	return out
+
+
+# --------------------------------------------------------------- snapshots
+func apply_snapshot(state: Dictionary) -> void:
+	var t := _now()
+	var seen_cars := {}
+	for c in state.get("cars", []):
+		if typeof(c) != TYPE_DICTIONARY:
+			continue
+		var cid := int(c.get("id", 0))
+		if cid <= 0:
+			continue
+		seen_cars[cid] = true
+		if not cars.has(cid):
+			_make_car(cid)
+		_car_driver[cid] = int(c.get("driver", 0))
+		_push(_car_tracks, cid, t, c)
+	var seen := {}
+	for p in state.get("players", []):
+		if typeof(p) != TYPE_DICTIONARY:
+			continue
+		var pid := int(p.get("id", 0))
+		if pid <= 0:
+			continue
+		seen[pid] = true
+		var guest := bool(p.get("guest", true))
+		var pname := str(p.get("name", "Player %d" % pid))
+		if not avatars.has(pid):
+			_make_avatar(pid, pname, guest)
+		var m: Dictionary = _meta[pid]
+		if m["name"] != pname or m["guest"] != guest:
+			m["name"] = pname
+			m["guest"] = guest
+			_refresh_label(pid)
+		m["car"] = int(p.get("car", 0))
+		_push(_tracks, pid, t, p)
+	for pid in avatars.keys():
+		if pid != my_id and not seen.has(pid):
+			_remove_avatar(pid)
+	for cid in cars.keys():
+		if not seen_cars.has(cid):
+			_remove_car(cid)
+
+
+func _push(store: Dictionary, id: int, t: float, d: Dictionary) -> void:
+	if not store.has(id):
+		store[id] = []
+	var buf: Array = store[id]
+	buf.append({
+		"t": t,
+		"p": Vector3(float(d.get("x", 0.0)), float(d.get("y", 0.0)), float(d.get("z", 0.0))),
+		"yaw": float(d.get("yaw", 0.0)),
+		"speed": float(d.get("speed", 0.0)),
+	})
+	while buf.size() > MAX_SAMPLES:
+		buf.remove_at(0)
+
+
+## Interpolated state at time `rt`; holds the newest sample if we ran out of data.
+func _sample(buf: Array, rt: float) -> Dictionary:
+	if buf.is_empty():
+		return {}
+	var first: Dictionary = buf[0]
+	if rt <= float(first["t"]):
+		return first
+	for i in range(1, buf.size()):
+		var b: Dictionary = buf[i]
+		if rt <= float(b["t"]):
+			var a: Dictionary = buf[i - 1]
+			var span := maxf(float(b["t"]) - float(a["t"]), 0.0001)
+			var k := clampf((rt - float(a["t"])) / span, 0.0, 1.0)
+			var dist := (a["p"] as Vector3).distance_to(b["p"])
+			var pos: Vector3 = (a["p"] as Vector3).lerp(b["p"], k) if dist < 40.0 else b["p"]  # teleports do not slide
+			return {
+				"p": pos,
+				"yaw": lerp_angle(float(a["yaw"]), float(b["yaw"]), k),
+				"speed": lerpf(float(a["speed"]), float(b["speed"]), k),
+				"vy": ((b["p"] as Vector3).y - (a["p"] as Vector3).y) / span,
+			}
+	return buf[buf.size() - 1]
+
+
+# ------------------------------------------------------------------ frame
+func _process(delta: float) -> void:
+	update_frame(delta)
+
+
+## Public so tests can step the view without a running scene loop.
+func update_frame(delta: float) -> void:
+	var rt := _now() - interp_delay
+	for cid in cars:
+		var s := _sample(_car_tracks.get(cid, []), rt)
+		if not s.is_empty():
+			var car: Node3D = cars[cid]
+			car.position = s["p"]
+			car.rotation.y = float(s["yaw"])
+			car.set_meta("speed", float(s["speed"]))
+	var lc := local_car_id()
+	if lc != 0 and not cars.has(lc):
+		lc = 0
+	_update_local(delta, lc)
+	for pid in avatars:
+		if pid != my_id:
+			_update_remote(pid, rt, delta)
+		_apply_seat(pid)
+	_update_camera(delta, lc)
+
+
+func _update_local(delta: float, lc: int) -> void:
+	var root: Node3D = avatars[my_id]
+	if lc == 0 and _seated_in.has(my_id):
+		_unseat(my_id)
+	var model: Node3D = root.get_node_or_null("Model")
+	var buf: Array = _tracks.get(my_id, [])
+	if lc != 0:
+		root.position = (cars[lc] as Node3D).position
+		_local_pos = root.position
+		_local_speed = absf(float((cars[lc] as Node3D).get_meta("speed", 0.0)))
+		_was_in_car = true
+		return
+	var server_pos := _local_pos
+	if not buf.is_empty():
+		server_pos = (buf[buf.size() - 1] as Dictionary)["p"]
+	if _was_in_car or _local_pos.distance_to(server_pos) > SNAP_DISTANCE:
+		_local_pos = server_pos
+		_was_in_car = false
+		_local_speed = 0.0
+	var inp := read_input()
+	var dir := Vector3(float(inp["x"]), 0.0, float(inp["z"]))
+	var moving := dir.length() > 0.1
+	var spd := GameConfig.SPRINT_SPEED if bool(inp["run"]) else GameConfig.WALK_SPEED
+	var vel := dir.limit_length(1.0) * spd
+	_local_pos += vel * delta
+	# reconcile: the server position lags by the network delay, so tolerate that
+	# much error while moving and pull gently back once we stop or drift too far
+	var err := server_pos - _local_pos
+	err.y = 0.0
+	var dead := 0.12 if moving else 0.0
+	if err.length() > dead:
+		var excess := err - err.normalized() * dead
+		_local_pos += excess * minf(1.0, (18.0 if moving else 10.0) * delta)
+	_local_pos.y = lerpf(_local_pos.y, server_pos.y, minf(1.0, 15.0 * delta))
+	root.position = _local_pos
+	_local_speed = lerpf(_local_speed, vel.length() if moving else 0.0, 1.0 - exp(-9.0 * delta))
+	if moving:
+		model.rotation.y = lerp_angle(model.rotation.y, atan2(-dir.x, -dir.z), 1.0 - exp(-12.0 * delta))
+	_anim[my_id] = float(_anim.get(my_id, 0.0)) + delta
+	var vy := 0.0 if buf.size() < 2 else float((buf[buf.size() - 1] as Dictionary)["p"].y - (buf[buf.size() - 2] as Dictionary)["p"].y) * 20.0
+	if not _seated_in.has(my_id):
+		CharacterBuilder.animate(model, _local_speed, float(_anim[my_id]), absf(vy) > 2.0)
+
+
+func _update_remote(pid: int, rt: float, delta: float) -> void:
+	var root: Node3D = avatars[pid]
+	var s := _sample(_tracks.get(pid, []), rt)
+	if s.is_empty():
+		return
+	root.position = s["p"]
+	var model: Node3D = root.get_node_or_null("Model")
+	if model == null:
+		return  # seated: the seat owns the pose
+	model.rotation.y = float(s["yaw"])
+	_anim[pid] = float(_anim.get(pid, 0.0)) + delta
+	if not _seated_in.has(pid):
+		CharacterBuilder.animate(model, float(s["speed"]), float(_anim[pid]), absf(float(s.get("vy", 0.0))) > 2.0)
+
+
+# ------------------------------------------------------------------ seats
+func _apply_seat(pid: int) -> void:
+	var car_id := int(_meta.get(pid, {}).get("car", 0))
+	if car_id != 0 and cars.has(car_id):
+		var car: Node3D = cars[car_id]
+		var is_driver := int(_car_driver.get(car_id, 0)) == pid
+		if int(_seated_in.get(pid, 0)) != car_id or _seat_of(car, is_driver).get_child_count() == 0:
+			_seat_in(pid, car, is_driver)
+		(avatars[pid] as Node3D).position = car.position
+	elif _seated_in.has(pid):
+		_unseat(pid)
+
+
+func _seat_of(car: Node3D, driver: bool) -> Node3D:
+	return car.get_node("DriverSeat" if driver else "PassengerSeat")
+
+
+func _seat_in(pid: int, car: Node3D, driver: bool) -> void:
+	var model: Node3D = (avatars[pid] as Node3D).get_node_or_null("Model")
+	if model == null:
+		model = _find_seated_model(pid)
+	if model == null:
+		return
+	model.get_parent().remove_child(model)
+	var seat := _seat_of(car, driver)
+	seat.add_child(model)
+	model.name = "Model_%d" % pid
+	model.position = Vector3(0, -0.94 * SEAT_SCALE, 0)
+	model.rotation = Vector3.ZERO
+	model.scale = Vector3.ONE * SEAT_SCALE
+	CharacterBuilder.seat_pose(model)
+	_seated_in[pid] = int(car.get_meta("car_id"))
+
+
+func _find_seated_model(pid: int) -> Node3D:
+	var cid := int(_seated_in.get(pid, 0))
+	if cars.has(cid):
+		for seat_name in ["DriverSeat", "PassengerSeat"]:
+			var m := (cars[cid] as Node3D).get_node(seat_name).get_node_or_null("Model_%d" % pid)
+			if m != null:
+				return m as Node3D
+	return null
+
+
+func _unseat(pid: int) -> void:
+	var model := _find_seated_model(pid)
+	_seated_in.erase(pid)
+	if model == null or not avatars.has(pid):
+		return
+	model.get_parent().remove_child(model)
+	var root: Node3D = avatars[pid]
+	root.add_child(model)
+	model.name = "Model"
+	model.position = Vector3.ZERO
+	model.scale = Vector3.ONE
+	model.rotation = Vector3.ZERO
+	var track: Array = _tracks.get(pid, [])
+	if not track.is_empty():
+		model.rotation.y = float((track[track.size() - 1] as Dictionary)["yaw"])
+
+
+# --------------------------------------------------------------- creation
+func _make_avatar(pid: int, pname: String, guest: bool) -> Node3D:
+	var root := Node3D.new()
+	root.name = "Player_%d" % pid
+	add_child(root)
+	var model: Node3D
+	if pid == my_id:
+		model = CharacterBuilder.build_aaron()
+	else:
+		model = CharacterBuilder.build_person(SHIRTS[pid % SHIRTS.size()], Color(0.15, 0.16, 0.22))
+	model.name = "Model"
+	root.add_child(model)
+	var label := Label3D.new()
+	label.name = "NameLabel"
+	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	label.fixed_size = true
+	label.pixel_size = 0.0011
+	label.font_size = 40
+	label.outline_size = 12
+	label.outline_modulate = Color(0, 0, 0, 0.9)
+	label.position = Vector3(0, 2.3, 0)
+	label.no_depth_test = false
+	root.add_child(label)
+	avatars[pid] = root
+	_meta[pid] = {"name": pname, "guest": guest, "car": 0}
+	_refresh_label(pid)
+	return root
+
+
+func _refresh_label(pid: int) -> void:
+	var m: Dictionary = _meta[pid]
+	var label: Label3D = (avatars[pid] as Node3D).get_node("NameLabel")
+	var tag := "guest" if m["guest"] else "member"
+	if pid == my_id:
+		tag += ", you"
+	label.text = "%s\n(%s)" % [m["name"], tag]
+	label.modulate = GUEST_COLOR if m["guest"] else MEMBER_COLOR
+
+
+func _make_car(cid: int) -> Node3D:
+	var car := Node3D.new()
+	car.name = "Car_%d" % cid
+	car.set_meta("car_id", cid)
+	car.add_child(VehicleBuilder.build_sedan(CAR_COLORS[cid % CAR_COLORS.size()]))
+	var ds := Node3D.new()
+	ds.name = "DriverSeat"
+	ds.position = SEAT_DRIVER
+	car.add_child(ds)
+	var ps := Node3D.new()
+	ps.name = "PassengerSeat"
+	ps.position = SEAT_PASSENGER
+	car.add_child(ps)
+	add_child(car)
+	cars[cid] = car
+	return car
+
+
+# ----------------------------------------------------------------- cleanup
+func _remove_avatar(pid: int) -> void:
+	if _seated_in.has(pid):
+		var m := _find_seated_model(pid)
+		if m != null:
+			m.queue_free()
+		_seated_in.erase(pid)
+	if avatars.has(pid):
+		(avatars[pid] as Node3D).queue_free()
+	avatars.erase(pid)
+	_tracks.erase(pid)
+	_meta.erase(pid)
+	_anim.erase(pid)
+
+
+func _remove_car(cid: int) -> void:
+	for pid in _seated_in.keys():
+		if int(_seated_in[pid]) == cid:
+			_unseat(pid)
+	for pid in _meta:
+		if int((_meta[pid] as Dictionary)["car"]) == cid:
+			(_meta[pid] as Dictionary)["car"] = 0
+	if cars.has(cid):
+		(cars[cid] as Node3D).queue_free()
+	cars.erase(cid)
+	_car_tracks.erase(cid)
+	_car_driver.erase(cid)
+
+
+## Removes every remote player and car (e.g. after a disconnect).
+func clear_remote() -> void:
+	for pid in avatars.keys():
+		if pid != my_id:
+			_remove_avatar(pid)
+	for cid in cars.keys():
+		_remove_car(cid)
+
+
+# ------------------------------------------------------------------ camera
+func _set_camera(mode: int, car: Node3D = null) -> void:
+	if cam_rig == null:
+		return
+	_cam_state = mode
+	if mode == 2 and car != null:
+		cam_rig.set_target(car, true)
+	else:
+		cam_rig.set_target(avatars[my_id], false)
+
+
+func _update_camera(delta: float, lc: int) -> void:
+	if cam_rig == null:
+		return
+	if lc != 0:
+		var car: Node3D = cars[lc]
+		if _cam_state != 2 or cam_rig.target != car:
+			_set_camera(2, car)
+		var spd := float(car.get_meta("speed", 0.0))
+		if cam_rig._since_mouse > 1.2 and absf(spd) > 1.0:
+			var goal := car.rotation.y + (PI if spd < -1.0 else 0.0)
+			cam_rig.yaw = lerp_angle(cam_rig.yaw, goal, clampf(2.5 * delta, 0.0, 1.0))
+	elif _cam_state != 1 or cam_rig.target != avatars[my_id]:
+		_set_camera(1)

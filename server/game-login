@@ -1,0 +1,39 @@
+#!/usr/bin/python3 -I
+"""Run from your own SSH session on the pubnix. Never share the printed code."""
+import argparse
+import os
+import pwd
+import re
+import socket
+import struct
+import sys
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--owner", default="ag", help="Unix owner of the running server")
+    args = parser.parse_args()
+    try:
+        owner = pwd.getpwnam(args.owner).pw_uid
+        name = os.environ.get("ERGOT_LOGIN_SOCKET", f"ergot-game-login-{owner}")
+        if not re.fullmatch(r"[a-zA-Z0-9_.-]{1,95}", name):
+            raise SystemExit("Invalid socket name.")
+        with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as sock:
+            sock.settimeout(3)
+            sock.connect("\0" + name)
+            peer = sock.getsockopt(socket.SOL_SOCKET, socket.SO_PEERCRED, struct.calcsize("iII"))
+            if struct.unpack("iII", peer)[1] != owner:
+                raise SystemExit("Untrusted game server owner.")
+            sock.sendall(b"LOGIN\n")
+            with sock.makefile("rb") as stream:
+                data = stream.readline(128)
+    except (OSError, KeyError):
+        raise SystemExit("Game login unavailable. Check the server and try again.")
+    if not re.fullmatch(rb"[a-zA-Z0-9_-]{43}\n", data):
+        raise SystemExit("Login unavailable. Wait a few seconds before trying again.")
+    print("Private code for ergot.xyz only. Expires in 90 seconds. Use once.", file=sys.stderr)
+    print(data.decode("ascii").strip())
+
+
+if __name__ == "__main__":
+    main()

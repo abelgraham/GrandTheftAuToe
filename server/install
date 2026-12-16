@@ -1,0 +1,28 @@
+#!/bin/bash
+# Run from a verified private server bundle on ergot.xyz under ag.
+set -euo pipefail
+umask 077
+[[ $(id -un) == ag && $(id -u) != 0 ]] || exit 1
+version=$(cat VERSION)
+[[ $version =~ ^[a-z0-9.-]+$ ]] || exit 1
+base=$HOME/.local/share/autoe
+dest=$base/releases/$version
+install -d -m700 "$base" "$base/releases" "$base/tls" "$base/profiles" "$base/backups"
+[[ -r $base/tls/key.pem && -r $base/tls/server.crt ]] || { echo 'Provision TLS first'; exit 1; }
+/usr/bin/python3 -B -s -c 'from websockets.asyncio.server import serve'
+mkdir "$dest"
+install -m600 serve.py identity.py map.json autoe.service VERSION "$dest"
+install -m700 game-login "$dest/"
+mkdir -p ~/.config/systemd/user ~/.local/bin
+if [[ -e ~/.local/bin/game-login && $(readlink ~/.local/bin/game-login) != "$base/current/game-login" ]]; then exit 1; fi
+if [[ -e ~/.config/systemd/user/autoe.service && $(readlink ~/.config/systemd/user/autoe.service) != "$base/current/autoe.service" ]]; then exit 1; fi
+ln -sfn "$dest" "$base/current.next"
+mv -Tf "$base/current.next" "$base/current"
+ln -sfn "$base/current/game-login" ~/.local/bin/game-login
+ln -sfn "$base/current/autoe.service" ~/.config/systemd/user/autoe.service
+systemctl --user daemon-reload
+systemctl --user enable autoe.service
+systemctl --user restart autoe.service
+sleep 2
+systemctl --user show autoe.service -p ActiveState -p MemoryCurrent -p MemoryMax -p SubState
+systemctl --user is-active autoe.service

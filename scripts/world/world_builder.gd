@@ -23,7 +23,7 @@ var _rng := RandomNumberGenerator.new()
 var _extra_nodes := {}  # named nodes game code wants (envelope crate etc.)
 
 
-func build() -> void:
+func build(with_navigation := true) -> void:
 	_rng.seed = 1450
 	statics = NavigationRegion3D.new()
 	statics.name = "Statics"
@@ -38,7 +38,8 @@ func build() -> void:
 	_flush_windows()
 	_flush_sills()
 	graph.build(X_LINES, Z_LINES, -X_EDGE + 5.0, X_EDGE - 5.0, Z_NORTH + 5.0, Z_SOUTH)
-	_bake_nav()
+	if with_navigation:
+		_bake_nav()
 
 
 func get_extra(key: String) -> Node:

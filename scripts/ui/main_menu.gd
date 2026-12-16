@@ -1,6 +1,9 @@
 extends Control
 ## Title screen. Shows Aaron & Oz (procedural low-poly) over a snowy backdrop.
-## An optional cover image at res://assets/cover.jpg is used as a backdrop if present.
+const UI := preload("res://scripts/online/ui_theme.gd")
+
+var _home: VBoxContainer
+var _story: VBoxContainer
 
 var _spin: Node3D
 var _controls: Label
@@ -21,17 +24,10 @@ func _build_backdrop() -> void:
 	bg.color = Color(0.12, 0.17, 0.26)
 	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(bg)
-	var path := "res://assets/cover.jpg"
-	if FileAccess.file_exists(path):
-		var img := Image.load_from_file(path)
-		if img != null:
-			var tr := TextureRect.new()
-			tr.texture = ImageTexture.create_from_image(img)
-			tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-			tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-			tr.modulate = Color(1, 1, 1, 0.35)
-			tr.set_anchors_preset(Control.PRESET_FULL_RECT)
-			add_child(tr)
+	var tr := UI.cover(self)
+	tr.modulate = Color(1, 1, 1, 0.21)
+	tr.position = Vector2(612, 34)
+	tr.size = Vector2(632, 652)
 
 
 func _build_models() -> void:
@@ -74,8 +70,8 @@ func _build_models() -> void:
 
 func _build_ui() -> void:
 	var box := VBoxContainer.new()
-	box.position = Vector2(80, 130)
-	box.custom_minimum_size = Vector2(480, 0)
+	box.position = Vector2(64, 85)
+	box.custom_minimum_size = Vector2(510, 0)
 	box.add_theme_constant_override("separation", 12)
 	add_child(box)
 	var t := Label.new()
@@ -90,35 +86,56 @@ func _build_ui() -> void:
 	s.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	s.add_theme_font_size_override("font_size", 14)
 	box.add_child(s)
-	_btn(box, "New Game", _new_game)
-	_continue = _btn(box, "Continue", _continue_game)
+	_home = VBoxContainer.new()
+	_home.add_theme_constant_override("separation", 10)
+	box.add_child(_home)
+	UI.button(_home, "Story Mode", _show_story, true)
+	UI.button(_home, "Multiplayer", _multiplayer)
+	UI.button(_home, "Controls", func() -> void: _controls.visible = not _controls.visible)
+	UI.button(_home, "Quit", func() -> void: get_tree().quit())
+	_story = VBoxContainer.new()
+	_story.add_theme_constant_override("separation", 10)
+	box.add_child(_story)
+	UI.label(_story, "STORY MODE    /    OFFLINE", 16, UI.GOLD)
+	UI.button(_story, "New Game", _new_game, true)
+	_continue = UI.button(_story, "Continue", _continue_game)
 	_continue.disabled = not SaveManager.has_save()
-	_btn(box, "Controls", func() -> void: _controls.visible = not _controls.visible)
-	_btn(box, "Quit", func() -> void: get_tree().quit())
-	_controls = Label.new()
-	_controls.text = GameConfig.CONTROLS_TEXT
-	_controls.visible = false
-	_controls.add_theme_font_size_override("font_size", 14)
-	box.add_child(_controls)
+	UI.button(_story, "Back", _show_home)
+	_story.hide()
+	_controls = UI.label(box, GameConfig.CONTROLS_TEXT, 14, UI.FROST)
+	_controls.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_controls.hide()
 
 
-func _btn(parent: Node, text: String, cb: Callable) -> Button:
-	var b := Button.new()
-	b.text = text
-	b.custom_minimum_size = Vector2(260, 42)
-	b.pressed.connect(cb)
-	parent.add_child(b)
-	return b
+func _show_home() -> void:
+	_controls.hide()
+	_story.hide()
+	_home.show()
+
+
+func _show_story() -> void:
+	_controls.hide()
+	_home.hide()
+	_story.show()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("ui_cancel"):
+		_show_home()
+
+
+func _multiplayer() -> void:
+	get_tree().change_scene_to_file("res://scenes/lobby.tscn")
 
 
 func _new_game() -> void:
 	GameConfig.start_mode = "new"
-	get_tree().change_scene_to_file("res://scenes/game.tscn")
+	get_tree().change_scene_to_file("res://scenes/loading.tscn")
 
 
 func _continue_game() -> void:
 	GameConfig.start_mode = "continue"
-	get_tree().change_scene_to_file("res://scenes/game.tscn")
+	get_tree().change_scene_to_file("res://scenes/loading.tscn")
 
 
 func _process(delta: float) -> void:

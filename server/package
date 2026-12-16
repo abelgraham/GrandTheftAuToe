@@ -1,0 +1,9 @@
+#!/bin/bash
+set -euo pipefail
+cd "$(dirname "$0")"
+mkdir -p ../build
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+cp serve.py identity.py game-login autoe.service map.json install "$tmp/"
+(cd "$tmp"; sha256sum * | sha256sum |cut -c1-16 >VERSION; tar --sort=name --mtime=@0 --owner=0 --group=0 -czf - .) > ../build/autoe-server.tar.gz
+cat "$tmp/VERSION"
