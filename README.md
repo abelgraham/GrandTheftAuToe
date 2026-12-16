@@ -1,5 +1,7 @@
 # St. Cloud: Aaron & Oz
 
+[Play Grand Theft AuToe in your browser](https://abelgraham.github.io/GrandTheftAuToe/)
+
 Satirical single-player 3D crime-comedy sandbox prototype (fictional characters; no real-person claims). Built for **Godot 4.8.stable.official.6b1d9928d**, Compatibility renderer, typed GDScript.
 
 ## Run
@@ -58,4 +60,4 @@ spawns `ffmpeg` (must be on PATH) and streams raw PCM from a worker thread into 
 
 The `main` branch contains the Godot 4.8 project. The [web branch](https://github.com/abelgraham/GrandTheftAuToe/tree/web) contains a ready-to-serve single-threaded browser build. Serve its files over HTTP or HTTPS and open `index.html`. The file `revision.txt` identifies the source commit.
 
-On the publishing checkout, `git config core.hooksPath .githooks` enables automatic release builds and atomic pushes of both branches after each commit to main. This requires Bash, Git, flock, Python 3, Godot 4.8 and its single-threaded Web release template. Set `GODOT_BIN` if Godot is outside PATH. Run `tools/publish-web` to retry a failed release. Local output is in `build/web` and `build/GrandTheftAuToe-web.zip`.
+On the publishing checkout, `git config core.hooksPath .githooks` enables automatic release builds and atomic pushes to main, web and gh-pages after each commit to main. This requires Bash, Git, flock, Python 3, Godot 4.8 and its single-threaded Web release template. Set `GODOT_BIN` if Godot is outside PATH. Run `tools/publish-web` to retry a failed release. Local output is in `build/web` and `build/GrandTheftAuToe-web.zip`.
