@@ -1,0 +1,72 @@
+{
+  "character": "Oz",
+  "voice_id": "zbwJHrQt2l86JeET4PxH",
+  "model_id": "eleven_multilingual_v2",
+  "test_id": "follow",
+  "lines": [
+    {
+      "id": "mission.walks",
+      "text": "Three hundred? How many walks is that?",
+      "audio": "res://assets/audio/voices/oz/mission.walks.res",
+      "request_sha256": "28ea87c63ae4c1ed21c862a1075a40b614e733b5c083951046cb4782c7cc08a3",
+      "audio_sha256": "5e6eec1d5cb8dff4fed222b294cb56384938c8d84ee28235ca3812107dc0fd76",
+      "mix": "speech-18"
+    },
+    {
+      "id": "mission.snow",
+      "text": "I was reading the snow.",
+      "audio": "res://assets/audio/voices/oz/mission.snow.res",
+      "request_sha256": "ee595c854c7915a95dbdc1a67f42ed4901b5d0b69d74412000010ca2dbb8222a",
+      "audio_sha256": "c1c13947482a334156dd0b7c19b50bb79d82afa0b6010faa5727e7ec6c32cd1b",
+      "mix": "speech-18"
+    },
+    {
+      "id": "mission.learned",
+      "text": "I learned from the best.",
+      "audio": "res://assets/audio/voices/oz/mission.learned.res",
+      "request_sha256": "790e9649a1f73b172be56561ee25734420401c78a9fd8e5c8b4a67591579455c",
+      "audio_sha256": "7fa4823097a11d4ed793ae0e65f694e0ea636a1eb5e2e01f435901a1a66565ba",
+      "mix": "speech-18"
+    },
+    {
+      "id": "mission.cut",
+      "text": "Good boy? I want a cut.",
+      "audio": "res://assets/audio/voices/oz/mission.cut.res",
+      "request_sha256": "e780d1592b3252e32cd885e072766b5d9c926bd454277a0887b40652323a1db9",
+      "audio_sha256": "97c6c5ff1b2f80c28061fa12006272ce725583f89a376ac97ea9bf7787a99c57",
+      "mix": "speech-18"
+    },
+    {
+      "id": "mission.curds",
+      "text": "I take payment in cheese curds.",
+      "audio": "res://assets/audio/voices/oz/mission.curds.res",
+      "request_sha256": "bf83b6dc06a6e236b6fa2bf85198982735c5edcb8e1af7b2a2dd85e3705f22e8",
+      "audio_sha256": "30d17163abb30be2c231001cbdf9b2a88445383410a3bcec348973fc5b4e9ddd",
+      "mix": "speech-18"
+    },
+    {
+      "id": "stay",
+      "text": "Fine. I'll guard this exact spot.",
+      "audio": "res://assets/audio/voices/oz/stay.res",
+      "request_sha256": "6fb0902a3d7048a4f25dd7b834dab8b9f0dfce3ceccd50296788cc6fd8b6caca",
+      "audio_sha256": "bf138ffd6a6d5342aaf88dee163a3514a022f84694ec8c443aae9d61fbbacbb1",
+      "mix": "speech-18"
+    },
+    {
+      "id": "follow",
+      "text": "You had me at walk.",
+      "audio": "res://assets/audio/voices/oz/follow.res",
+      "request_sha256": "71a915eef39d848dfee215f7e1e1fbec05fd40b2d38c385e24ad22a2d1dac659",
+      "audio_sha256": "7536a1f86af54edb5576786f4552f6db7ea257df298fc30d8066ea9a898d88b0",
+      "mix": "speech-18"
+    },
+    {
+      "id": "car",
+      "text": "Shotgun. And crack the window.",
+      "audio": "res://assets/audio/voices/oz/car.res",
+      "request_sha256": "cea8526c4fc6c9b9b9a993d4621df7b24ae1fef28e9d770d4bedcac5740c2b3e",
+      "audio_sha256": "186cb1a38d01673e387368919fb5e848d5f6f035ad789aa358ce2d05d1611a86",
+      "mix": "speech-18"
+    }
+  ]
+}

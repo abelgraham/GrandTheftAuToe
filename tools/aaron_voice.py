@@ -80,7 +80,7 @@ def run_godot(character, mode, *args):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("action", choices=["estimate", "test", "batch", "verify"])
-    parser.add_argument("--character", choices=["aaron", "johnny"], default="aaron")
+    parser.add_argument("--character", choices=["aaron", "johnny", "oz"], default="aaron")
     options = parser.parse_args()
     action, character = options.action, options.character
     folder = ROOT / "assets/audio/voices" / character
@@ -104,7 +104,8 @@ def main():
         fingerprint = digest(json.dumps([voice, FORMAT, body], sort_keys=True).encode())
         cache = CACHE / (fingerprint + ".mp3")
         target = folder / (name + ".res")
-        current = (line.get("request_sha256") == fingerprint and target.exists()
+        current = ((character != "oz" or line.get("mix") == "speech-18")
+                   and line.get("request_sha256") == fingerprint and target.exists()
                    and line.get("audio_sha256") == digest(target.read_bytes()))
         entries[name] = line, body, fingerprint, cache, target, current
         if not current and not cache.exists():
@@ -126,7 +127,18 @@ def main():
             if not cache.exists():
                 print("Generating", name, flush=True)
                 request_audio(voice, body, cache)
-            run_godot(character, "pack", name, cache)
+            if character == "oz":
+                # Oz's animated muzzle samples mono 16-bit PCM.
+                with tempfile.TemporaryDirectory() as tmp:
+                    wav = Path(tmp) / "speech.wav"
+                    subprocess.run(["ffmpeg", "-v", "error", "-nostdin", "-i", cache,
+                                    "-af", "loudnorm=I=-18:TP=-2:LRA=8", "-ar", "22050", "-ac", "1", "-c:a", "pcm_s16le", wav],
+                                   check=True, env={"PATH": os.environ["PATH"]})
+                    run_godot(character, "pack", name, wav)
+            else:
+                run_godot(character, "pack", name, cache)
+            if character == "oz":
+                line["mix"] = "speech-18"
             line.update(request_sha256=fingerprint, audio_sha256=digest(target.read_bytes()))
             atomic(manifest, (json.dumps(config, indent=2) + "\n").encode())
     run_godot(character, "play", test if action == "test" else "all")

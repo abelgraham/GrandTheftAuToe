@@ -1,10 +1,10 @@
-# Aaron and Johnny dialogue
+# Aaron, Johnny and Oz dialogue
 
 The game reads local Godot resources from `assets/audio/voices/<character>/`. No network, credentials or subscription are needed to play the dialogue. The manifest links stable dialogue IDs to subtitle text and audio files. The recordings are public in the GitHub release. Use only voices and recordings authorized for that distribution.
 
 ## Development
 
-The commands below default to Aaron. Append `--character johnny` to each command to work on Johnny. His manifest, test and recordings are independent. If the subtitle contains a keyboard hint, an optional `spoken_text` field supplies the words sent to the voice service.
+The commands below default to Aaron. Append `--character johnny` to each command to work on Johnny. Use `--character oz` for Oz. His cached clips are loudness-normalized with FFmpeg and stored as 22.05 kHz mono PCM for mouth animation. Each character has a separate test and manifest. If the subtitle contains a keyboard hint, an optional `spoken_text` field supplies the words sent to the voice service.
 
 Use Godot 4.8, Python 3 and Linux. Set `GODOT_BIN` if Godot is outside PATH. Set `ELEVENLABS_API_KEY` only in the development environment using a secret manager or a hidden shell prompt. Never put it in game settings, source, command arguments, chat, or a committed file.
 

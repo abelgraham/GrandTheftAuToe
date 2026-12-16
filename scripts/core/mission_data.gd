@@ -122,6 +122,7 @@ const VOICES := {
 const AARON_MANIFEST := "res://assets/audio/voices/aaron/manifest.json"
 const MANIFESTS := {
 	"Aaron": AARON_MANIFEST,
+	"Oz": "res://assets/audio/voices/oz/manifest.json",
 	"Johnny": "res://assets/audio/voices/johnny/manifest.json",
 }
 static var _texts := {}

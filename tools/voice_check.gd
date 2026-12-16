@@ -23,9 +23,12 @@ func _run() -> void:
 		if args[1] != "all" and args[1] != line["id"]:
 			continue
 		if args[0] == "pack":
-			var clip := AudioStreamMP3.new()
-			clip.data = FileAccess.get_file_as_bytes(args[2])
-			if clip.get_length() < 0.2:
+			var clip: AudioStream
+			if speaker == "Oz":
+				clip = AudioStreamWAV.load_from_file(args[2])
+			else:
+				clip = AudioStreamMP3.load_from_file(args[2])
+			if not clip or clip.get_length() < 0.2:
 				quit(1)
 				return
 			clip.set_meta("dialogue_text", line["text"])

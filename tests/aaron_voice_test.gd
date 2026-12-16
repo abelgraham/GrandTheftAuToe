@@ -26,9 +26,17 @@ func _run() -> void:
 		for cue in step.get("say", []):
 			var clip := MissionData.voice_for(cue[0], cue[1])
 			if cue[0] in MissionData.MANIFESTS:
-				if not clip is AudioStreamMP3:
+				if not clip or clip.resource_path != data_path(cue[0], cue[1]):
 					errors += 1
 			elif clip != MissionData.VOICES.get(cue[1]):
 				errors += 1
 	print("Dialogue routing and timing failures: ", errors)
 	quit(1 if errors else 0)
+
+
+func data_path(speaker: String, text: String) -> String:
+	var manifest: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(MissionData.MANIFESTS[speaker]))
+	for row in manifest.lines:
+		if row.text == text:
+			return row.audio
+	return ""
