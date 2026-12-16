@@ -1,0 +1,44 @@
+#!/usr/bin/env bash
+# Build a clean snapshot. Never include uncommitted files or modify the user's index.
+set -euo pipefail
+cd "$(git rev-parse --show-toplevel)"
+unset GIT_INDEX_FILE
+repo=$(git rev-parse --absolute-git-dir)
+exec 9>"$repo/publish.lock"
+flock 9
+source_commit=$(git rev-parse refs/heads/main)
+godot=${GODOT_BIN:-$(command -v godot || command -v godot4 || true)}
+if [[ -z "$godot" ]]; then
+    godot="$HOME/.var/app/io.github.MakovWait.Godots/data/godot/app_userdata/Godots/versions/Godot_v4_8-stable_linux_x86_64/Godot_v4.8-stable_linux.x86_64"
+fi
+[[ -x "$godot" ]] || { echo "Set GODOT_BIN to Godot 4.8." >&2; exit 1; }
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+mkdir -p "$tmp/src" "$tmp/site" build
+git archive "$source_commit" | tar -x -C "$tmp/src"
+log="$PWD/build/web-export.log"
+run_godot() {
+    "$godot" --headless --path "$tmp/src" "$@" >>"$log" 2>&1 || { tail -50 "$log"; exit 1; }
+}
+echo "Building Web for $source_commit" | tee "$log"
+run_godot --import
+run_godot --export-release Web "$tmp/site/index.html"
+if grep -E '^(SCRIPT ERROR|ERROR):' "$log"; then exit 1; fi
+for ext in html js pck wasm; do test -s "$tmp/site/index.$ext"; done
+touch "$tmp/site/.nojekyll"
+echo "$source_commit" > "$tmp/site/revision.txt"
+cp -a "$tmp/site" "$tmp/output"
+if [[ -e build/web ]]; then mv build/web "$tmp/previous"; fi
+mv "$tmp/output" build/web
+(cd build/web && python3 -m zipfile -c ../GrandTheftAuToe-web.zip index.* revision.txt)
+git fetch origin --prune
+parents=()
+if git show-ref --verify --quiet refs/remotes/origin/web; then
+    parents=(-p refs/remotes/origin/web)
+fi
+export GIT_INDEX_FILE="$tmp/web.index"
+tree=$(cd "$tmp/site" && export GIT_DIR="$repo" GIT_WORK_TREE="$tmp/site" && git add -f . && git write-tree)
+web=$(git commit-tree "$tree" "${parents[@]}" -m "Web build for $source_commit")
+unset GIT_INDEX_FILE
+git push --atomic origin "$source_commit:refs/heads/main" "$web:refs/heads/web"
+git branch --set-upstream-to=origin/main main >/dev/null

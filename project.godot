@@ -1,0 +1,42 @@
+; Engine configuration file.
+; It's best edited using the editor UI and not directly,
+; since the parameters that go here are not all obvious.
+;
+; Format:
+;   [section] ; section goes between []
+;   param=value ; assign values to parameters
+
+config_version=5
+
+[application]
+
+config/name="St. Cloud: Aaron & Oz"
+config/description="Satirical single-player crime comedy sandbox (fictional characters)."
+run/main_scene="res://scenes/main_menu.tscn"
+config/features=PackedStringArray("4.8", "GL Compatibility")
+
+[autoload]
+
+Boot="*res://scripts/core/boot.gd"
+Economy="*res://scripts/core/economy.gd"
+SaveManager="*res://scripts/core/save_manager.gd"
+Wanted="*res://scripts/core/wanted_manager.gd"
+Missions="*res://scripts/core/mission_manager.gd"
+
+[display]
+
+window/size/viewport_width=1280
+window/size/viewport_height=720
+window/stretch/mode="canvas_items"
+
+[layer_names]
+
+3d_physics/layer_1="world"
+3d_physics/layer_2="player"
+3d_physics/layer_3="vehicles"
+3d_physics/layer_4="npcs"
+
+[rendering]
+
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"

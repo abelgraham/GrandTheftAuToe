@@ -1,0 +1,108 @@
+class_name MissionData
+extends RefCounted
+## Mission content lives here (data only). Step types:
+##   dialogue   - done when subtitles finish
+##   event      - done when Missions.notify(event) is called
+##   reach      - player within `radius` of LOC[pos] (vehicle_ok allows driving)
+##   clear_heat - done once heat has been cleared
+## Hooks (on_enter/on_exit) are named callables registered by the game scene.
+
+const PAST_DUE := {
+	"id": "past_due",
+	"title": "Past Due",
+	"rollback": true,  # arrest returns to the last checkpoint
+	"reward": GameConfig.MISSION_REWARD,
+	"steps": [
+		{"id": "call", "type": "dialogue", "text": "Johnny is calling...", "say": [
+			["Johnny", "Aaron. Chair payment's due. Three hundred."],
+			["Aaron", "I'm a broadcaster, Johnny. Rockin' 101, WHMH. I deal in content."],
+			["Johnny", "You deal in unemployment. Go get the money."],
+		]},
+		{"id": "move", "type": "event", "event": "moved", "checkpoint": true, "spawn": "start",
+			"text": "Walk 10 m: WASD to move, Shift to sprint, Space to jump"},
+		{"id": "look", "type": "event", "event": "looked",
+			"text": "Look around with the mouse"},
+		{"id": "oz", "type": "event", "event": "oz_called", "on_enter": "oz_wander", "pos": "oz_wander",
+			"text": "Oz is sulking at a snowbank. Press Q to call him",
+			"say": [["Aaron", "Oz. Oz! Come on, buddy."]]},
+		{"id": "door", "type": "event", "event": "interact:station_door", "pos": "station_door",
+			"text": "Check the old station door (E)",
+			"say": [["Aaron", "Let's see if my key still works."]]},
+		{"id": "travel", "type": "reach", "pos": "pawn_approach", "radius": 8.0, "vehicle_ok": true,
+			"checkpoint": true, "spawn": "start", "on_enter": "reset_car",
+			"text": "Get to Lucky Loop Pawn. Walk, or take Gary's blue Buick (E)",
+			"say": [
+				["Aaron", "Locked. Of course. Shit."],
+				["Johnny", "Pawn shop on the west side. Crooked promo cash in an envelope."],
+				["Johnny", "Gary's Buick is out front. He's in Florida. Key's under the bumper."],
+			]},
+		{"id": "distract", "type": "event", "event": "distracted:lookout", "pos": "lookout",
+			"checkpoint": true, "spawn": "pawn_approach", "on_enter": "reset_pawn",
+			"text": "A lookout guards the envelope. Press F to send Oz at him",
+			"say": [["Aaron", "Oz. Do the thing. Be annoying."]]},
+		{"id": "grab", "type": "event", "event": "interact:envelope", "pos": "envelope",
+			"on_exit": "envelope_taken",
+			"text": "Grab the envelope (E) while Oz keeps him busy. Press F to re-distract",
+			"say": [["Aaron", "Good boy."]]},
+		{"id": "escape", "type": "clear_heat",
+			"text": "Lose the cops: break line of sight and stay hidden",
+			"say": [
+				["Doris", "Hello, 911? A man in a bandana just robbed the pawn shop!"],
+				["Johnny", "Cops? Run, you beautiful idiot!"],
+			]},
+		{"id": "deliver", "type": "event", "event": "interact:johnny_door", "pos": "johnny_door",
+			"on_exit": "pay_due", "on_enter": "johnny_waits",
+			"text": "Bring Johnny the $300 (E at his door)",
+			"say": [["Johnny", "I'm home. Come on over, and don't get followed."]]},
+		{"id": "epilogue", "type": "dialogue", "text": "Johnny is talking...", "say": [
+			["Johnny", "Three hundred. Exactly. I'm... genuinely impressed."],
+			["Aaron", "Oz did most of the work."],
+			["Johnny", "Don't let it go to his head. Call me (J) when you want more work."],
+		]},
+	],
+}
+
+
+## Builds a repeatable theft job for one of GameConfig.JOB_SPOTS.
+static func make_job(spot: Dictionary, payout: int) -> Dictionary:
+	return {
+		"id": "job_" + str(spot.get("name", "item")),
+		"title": "Odd Job",
+		"rollback": false,
+		"reward": payout,
+		"spot": spot,
+		"steps": [
+			{"id": "go", "type": "reach", "pos_vec": spot["pos"], "radius": 25.0, "vehicle_ok": true,
+				"on_enter": "spawn_job_item",
+				"text": "Johnny's tip: head to the %s" % spot["label"],
+				"say": [["Johnny", "Got a lead. Easy money. Probably."]]},
+			{"id": "steal", "type": "event", "event": "interact:job_item", "pos_vec": spot["pos"],
+				"on_exit": "job_item_taken",
+				"text": "Hold E to steal the %s" % spot["label"]},
+			{"id": "escape", "type": "clear_heat", "text": "Stay out of sight until the heat is gone"},
+			{"id": "fence", "type": "event", "event": "interact:fence", "pos": "garage_fence",
+				"on_enter": "enable_fence", "on_exit": "pay_job",
+				"text": "Sell the goods at the garage (E)"},
+		],
+	}
+
+
+# Pre-rendered Piper dialogue. Unvoiced lines retain the subtitle cue.
+const VOICES := {
+	"Aaron. Chair payment's due. Three hundred.": preload("res://audio/dialogue/johnny0.res"),
+	"You deal in unemployment. Go get the money.": preload("res://audio/dialogue/johnny1.res"),
+	"Pawn shop on the west side. Crooked promo cash in an envelope.": preload("res://audio/dialogue/johnny2.res"),
+	"Gary's Buick is out front. He's in Florida. Key's under the bumper.": preload("res://audio/dialogue/johnny3.res"),
+	"Cops? Run, you beautiful idiot!": preload("res://audio/dialogue/johnny4.res"),
+	"I'm home. Come on over, and don't get followed.": preload("res://audio/dialogue/johnny5.res"),
+	"Three hundred. Exactly. I'm... genuinely impressed.": preload("res://audio/dialogue/johnny6.res"),
+	"Don't let it go to his head. Call me (J) when you want more work.": preload("res://audio/dialogue/johnny7.res"),
+	"Got a lead. Easy money. Probably.": preload("res://audio/dialogue/johnny8.res"),
+	"I'm a broadcaster, Johnny. Rockin' 101, WHMH. I deal in content.": preload("res://audio/dialogue/aaron0.res"),
+	"Oz. Oz! Come on, buddy.": preload("res://audio/dialogue/aaron1.res"),
+	"Let's see if my key still works.": preload("res://audio/dialogue/aaron2.res"),
+	"Locked. Of course. Shit.": preload("res://audio/dialogue/aaron3.res"),
+	"Oz. Do the thing. Be annoying.": preload("res://audio/dialogue/aaron4.res"),
+	"Good boy.": preload("res://audio/dialogue/aaron5.res"),
+	"Oz did most of the work.": preload("res://audio/dialogue/aaron6.res"),
+}

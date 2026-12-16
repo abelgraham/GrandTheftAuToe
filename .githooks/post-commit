@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+set -eu
+if [[ $(git symbolic-ref --quiet --short HEAD || true) == main ]]; then
+    tools/publish-web || echo "Commit saved locally. Web publication failed. Retry tools/publish-web." >&2
+fi

@@ -1,0 +1,45 @@
+extends Node
+## Registers Input Map actions at startup so the project works without editor setup.
+
+const ACTIONS := {
+	"move_forward": [KEY_W, KEY_UP],
+	"move_back": [KEY_S, KEY_DOWN],
+	"move_left": [KEY_A, KEY_LEFT],
+	"move_right": [KEY_D, KEY_RIGHT],
+	"sprint": [KEY_SHIFT],
+	"jump": [KEY_SPACE],
+	"interact": [KEY_E],
+	"call_oz": [KEY_Q],
+	"oz_distract": [KEY_F],
+	"oz_stay": [KEY_Z],
+	"reset_vehicle": [KEY_R],
+	"call_johnny": [KEY_J],
+	"pause": [KEY_ESCAPE, KEY_P],
+	"attack": [KEY_X],
+	"weapon_wheel": [KEY_TAB],
+	"radio_toggle": [KEY_T],
+	"radio_tune_down": [KEY_COMMA],
+	"radio_tune_up": [KEY_PERIOD],
+	"radio_vol_down": [KEY_MINUS],
+	"radio_vol_up": [KEY_EQUAL],
+}
+
+
+func _enter_tree() -> void:
+	for action: String in ACTIONS:
+		if not InputMap.has_action(action):
+			InputMap.add_action(action)
+		for key: int in ACTIONS[action]:
+			var ev := InputEventKey.new()
+			ev.physical_keycode = key as Key
+			InputMap.action_add_event(action, ev)
+	_mouse("attack", MOUSE_BUTTON_LEFT)
+	_mouse("wheel_cancel", MOUSE_BUTTON_RIGHT)
+
+
+func _mouse(action: String, button: MouseButton) -> void:
+	if not InputMap.has_action(action):
+		InputMap.add_action(action)
+	var ev := InputEventMouseButton.new()
+	ev.button_index = button
+	InputMap.action_add_event(action, ev)
