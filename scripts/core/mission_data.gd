@@ -16,7 +16,7 @@ const PAST_DUE := {
 		{"id": "call", "type": "dialogue", "text": "Johnny is calling...", "say": [
 			["Johnny", "Aaron. Chair payment's due. Three hundred."],
 			["Aaron", "I'm a broadcaster, Johnny. Rockin' 101, WHMH. I deal in content."],
-			["Johnny", "You deal in unemployment. Go get the money."],
+			["Johnny", "You deal in unemployment. Go get the money."], ["Oz", "Three hundred? How many walks is that?"],
 		]},
 		{"id": "move", "type": "event", "event": "moved", "checkpoint": true, "spawn": "start",
 			"text": "Walk 10 m: WASD to move, Shift to sprint, Space to jump"},
@@ -24,7 +24,7 @@ const PAST_DUE := {
 			"text": "Look around with the mouse"},
 		{"id": "oz", "type": "event", "event": "oz_called", "on_enter": "oz_wander", "pos": "oz_wander",
 			"text": "Oz is sulking at a snowbank. Press Q to call him",
-			"say": [["Aaron", "Oz. Oz! Come on, buddy."]]},
+			"say": [["Aaron", "Oz. Oz! Come on, buddy."], ["Oz", "I was reading the snow."]]},
 		{"id": "door", "type": "event", "event": "interact:station_door", "pos": "station_door",
 			"text": "Check the old station door (E)",
 			"say": [["Aaron", "Let's see if my key still works."]]},
@@ -39,11 +39,11 @@ const PAST_DUE := {
 		{"id": "distract", "type": "event", "event": "distracted:lookout", "pos": "lookout",
 			"checkpoint": true, "spawn": "pawn_approach", "on_enter": "reset_pawn",
 			"text": "A lookout guards the envelope. Press F to send Oz at him",
-			"say": [["Aaron", "Oz. Do the thing. Be annoying."]]},
+			"say": [["Aaron", "Oz. Do the thing. Be annoying."], ["Oz", "I learned from the best."]]},
 		{"id": "grab", "type": "event", "event": "interact:envelope", "pos": "envelope",
 			"on_exit": "envelope_taken",
 			"text": "Grab the envelope (E) while Oz keeps him busy. Press F to re-distract",
-			"say": [["Aaron", "Good boy."]]},
+			"say": [["Aaron", "Good boy."], ["Oz", "Good boy? I want a cut."]]},
 		{"id": "escape", "type": "clear_heat",
 			"text": "Lose the cops: break line of sight and stay hidden",
 			"say": [
@@ -56,7 +56,7 @@ const PAST_DUE := {
 			"say": [["Johnny", "I'm home. Come on over, and don't get followed."]]},
 		{"id": "epilogue", "type": "dialogue", "text": "Johnny is talking...", "say": [
 			["Johnny", "Three hundred. Exactly. I'm... genuinely impressed."],
-			["Aaron", "Oz did most of the work."],
+			["Aaron", "Oz did most of the work."], ["Oz", "I take payment in cheese curds."],
 			["Johnny", "Don't let it go to his head. Call me (J) when you want more work."],
 		]},
 	],
@@ -89,6 +89,15 @@ static func make_job(spot: Dictionary, payout: int) -> Dictionary:
 
 # Pre-rendered Piper dialogue. Unvoiced lines retain the subtitle cue.
 const VOICES := {
+	"Three hundred? How many walks is that?": preload("res://audio/dialogue/oz0.res"),
+	"I was reading the snow.": preload("res://audio/dialogue/oz1.res"),
+	"I learned from the best.": preload("res://audio/dialogue/oz2.res"),
+	"Good boy? I want a cut.": preload("res://audio/dialogue/oz3.res"),
+	"I take payment in cheese curds.": preload("res://audio/dialogue/oz4.res"),
+	"Fine. I'll guard this exact spot.": preload("res://audio/dialogue/oz5.res"),
+	"You had me at walk.": preload("res://audio/dialogue/oz6.res"),
+	"Shotgun. And crack the window.": preload("res://audio/dialogue/oz7.res"),
+
 	"Aaron. Chair payment's due. Three hundred.": preload("res://audio/dialogue/johnny0.res"),
 	"You deal in unemployment. Go get the money.": preload("res://audio/dialogue/johnny1.res"),
 	"Pawn shop on the west side. Crooked promo cash in an envelope.": preload("res://audio/dialogue/johnny2.res"),

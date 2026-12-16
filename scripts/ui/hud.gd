@@ -19,6 +19,7 @@ var _fade: ColorRect
 var _sub_t := 0.0
 var _banner_t := 0.0
 var _hint_t := 0.0
+var _oz_samples := PackedByteArray()
 var _voice := AudioStreamPlayer.new()
 var _blip: AudioStreamPlayer
 
@@ -132,7 +133,11 @@ func show_subtitle(speaker: String, text: String, dur: float) -> void:
 	_sub.text = "[center][color=%s][b]%s:[/b][/color] %s[/center]" % [col, speaker, text]
 	_sub_t = dur
 	_voice.stop()
+	_animate_speech(0.0)  # Close the mouth if another line interrupts Oz.
 	_voice.stream = MissionData.VOICES.get(text)
+	_oz_samples = PackedByteArray()
+	if speaker == "Oz" and _voice.stream is AudioStreamWAV:
+		_oz_samples = (_voice.stream as AudioStreamWAV).data
 	if _voice.stream:
 		_voice.play()
 	else:
@@ -162,7 +167,25 @@ func _on_crime_result(kind: String, witnessed: bool, who: String) -> void:
 		show_hint("%s - nobody saw it. No heat." % label)
 
 
+# Follow the recorded speech envelope, including pauses between words.
+func _animate_speech(delta: float) -> void:
+	if _oz_samples.is_empty() or not is_instance_valid(overlay.oz):
+		return
+	var mouth: Node3D = overlay.oz.model.get_meta("parts")["mouth"]
+	var peak := 0.0
+	if _voice.playing:
+		var start := int(_voice.get_playback_position() * (_voice.stream as AudioStreamWAV).mix_rate) * 2
+		for i in range(start, mini(start + 1320, _oz_samples.size() - 1), 12):
+			peak = maxf(peak, absf(_oz_samples.decode_s16(i)) / 12000.0)
+	else:
+		_oz_samples = PackedByteArray()
+	var opening := lerpf(mouth.scale.y - 1.0, minf(peak, 1.0) * 3.0, 1.0 - exp(-22.0 * delta)) if _voice.playing else 0.0
+	mouth.scale.y = 1.0 + opening
+	mouth.position.y = -0.125 - opening * 0.007
+
+
 func _process(delta: float) -> void:
+	_animate_speech(delta)
 	if player:
 		_hold.visible = player.hold_progress > 0.0
 		_hold.value = player.hold_progress

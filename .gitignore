@@ -11,3 +11,14 @@ exports/
 # Local, unused cover reference
 HZq_-EKX0AATK2q.jpg*
 CLAUDE_ST_CLOUD_GAME_PROMPT.md
+
+# Voice inputs and local service credentials
+voice-samples/
+*.wav
+*.flac
+*.mp3
+*.m4a
+*.ogg
+*.aac
+*.webm
+*.mp4

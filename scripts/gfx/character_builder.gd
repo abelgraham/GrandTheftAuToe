@@ -320,7 +320,7 @@ static func build_oz() -> Node3D:
 	mesh(head, box(Vector3(0.012, 0.05, 0.012)), Vector3(0, -0.06, -0.285), mask)  # philtrum
 	mesh(head, sphere(0.04), Vector3(-0.1, -0.12, -0.2), mask)  # jowls
 	mesh(head, sphere(0.04), Vector3(0.1, -0.12, -0.2), mask)
-	mesh(head, box(Vector3(0.14, 0.014, 0.02)), Vector3(0, -0.125, -0.27), mat(Color(0.22, 0.12, 0.12)))  # sour mouth
+	parts["mouth"] = mesh(head, box(Vector3(0.14, 0.014, 0.02)), Vector3(0, -0.125, -0.27), mat(Color(0.22, 0.12, 0.12)))  # sour mouth
 	var red := mat(Color(0.75, 0.3, 0.3), 0.6)
 	var white := mat(Color(0.86, 0.8, 0.7), 0.4)
 	for side in [-1, 1]:

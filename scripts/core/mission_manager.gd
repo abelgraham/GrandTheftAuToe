@@ -74,6 +74,12 @@ func say(lines: Array) -> void:
 		_say_queue.append(l)
 
 
+# Keep optional companion comments out of ongoing mission conversations.
+func say_if_quiet(speaker: String, text: String) -> void:
+	if _say_timer <= 0.0 and _say_queue.is_empty():
+		say([[speaker, text]])
+
+
 func clear_subtitles() -> void:
 	_say_queue.clear()
 	_say_timer = 0.0

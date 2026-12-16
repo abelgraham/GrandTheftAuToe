@@ -68,16 +68,26 @@ func call_to_player() -> void:
 		board_vehicle(player.in_vehicle)
 
 
+var _next_comment := 0
+
+func _comment(line: String) -> void:
+	if Time.get_ticks_msec() >= _next_comment:
+		Missions.say_if_quiet("Oz", line)
+		_next_comment = Time.get_ticks_msec() + 10000
+
+
 func toggle_stay() -> void:
 	if mode == Mode.IN_CAR:
 		return
 	if mode == Mode.STAY:
 		mode = Mode.FOLLOW
 		player.hint.emit("Oz: following")
+		_comment("You had me at walk.")
 	else:
 		mode = Mode.STAY
 		_stay_pos = global_position
 		player.hint.emit("Oz: waiting here (Q to call)")
+		_comment("Fine. I'll guard this exact spot.")
 
 
 func distract_nearest() -> void:
@@ -124,6 +134,7 @@ func board_vehicle(v: Vehicle) -> bool:
 		return false
 	vehicle = v
 	mode = Mode.IN_CAR
+	_comment("Shotgun. And crack the window.")
 	_col.disabled = true
 	velocity = Vector3.ZERO
 	reparent(v.passenger_seat, false)

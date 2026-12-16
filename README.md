@@ -20,7 +20,7 @@ Smoke test checks spawn, mission start, witness rules, heat, economy, save/load 
 
 ## Controls
 
-Inside a car, **T** toggles Rockin’ 101 (WHMH-FM). Use **,** and **.** to tune back to 101.7 MHz and **−** and **=** to adjust volume. The live stream requires internet access and FFmpeg on the game’s PATH. Leaving the car disconnects the stream. Power, frequency and volume are remembered for the next ride.
+Inside a car, **T** toggles Rockin’ 101 (WHMH-FM). Use **,** and **.** to tune back to 101.7 MHz and **−** and **=** to adjust volume. The live stream requires internet access. Desktop builds use FFmpeg on the game’s PATH. Web builds use browser AAC playback where supported. Leaving the car disconnects the stream. Power, frequency and volume are remembered for the next ride.
 WASD move, Shift sprint, Space jump, mouse look, E interact (hold for loot), Q call Oz, Z Oz stay/follow, F Oz distract, R reset car, J ask Johnny for a job (after the first mission), Esc/P pause.
 
 ## What's in it
@@ -36,7 +36,7 @@ WASD move, Shift sprint, Space jump, mouse look, E interact (hold for loot), Q c
 `scripts/gfx/character_builder.gd` builds jointed procedural rigs: humans (torso/head, shoulder+elbow, hip+knee) and the pug (body, head, ears, 4 legs with knees, curled tail, bandana tail, swinging bone tag). `animate()` drives idle breathing, walk, run lean and a jump pose. `python`-free preview: `godot --path . -s tests/render_models.gd` writes `/tmp/models_*.png` (needs a display).
 
 ## Assets / licenses
-Meshes, textures and engine loops are generated in code. The 16 offline dialogue clips in `audio/dialogue` were synthesized with Piper using [Bryce](https://huggingface.co/rhasspy/piper-voices/tree/main/en/en_US/bryce/medium) for Aaron and [Joe](https://huggingface.co/rhasspy/piper-voices/tree/main/en/en_US/joe/medium) for Johnny. No voice models are required at runtime. The cover image is a reference only and is not loaded by default (optional `res://assets/cover.jpg` backdrop for the title).
+Meshes, textures and engine loops are generated in code. The 24 offline dialogue clips in `audio/dialogue` were synthesized with Piper using [Bryce](https://huggingface.co/rhasspy/piper-voices/tree/main/en/en_US/bryce/medium) for Aaron and [Joe](https://huggingface.co/rhasspy/piper-voices/tree/main/en/en_US/joe/medium) for Johnny and a pitch-shifted Oz. No voice models are required at runtime. The cover image is a reference only and is not loaded by default (optional `res://assets/cover.jpg` backdrop for the title).
 
 ## Radio: WHMH-FM "Rockin' 101" (101.7 MHz)
 Live audio from `https://ice5.securenetsystems.net/WHMH` (AAC+, 32 kbps). Godot cannot decode AAC, so the game
