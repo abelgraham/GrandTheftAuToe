@@ -14,6 +14,7 @@ signal driver_changed(driver: Node)
 @export var traffic := false    # ambient AI car
 @export var body_color := Color(0.12, 0.22, 0.45)
 @export var display_name := "Sedan"
+@export var style := "sedan"  # VehicleBuilder.STYLES: sedan, buick, cutlass, wagon
 
 var params: Dictionary = GameConfig.CAR
 var driver: Node = null
@@ -87,7 +88,7 @@ func _build() -> void:
 
 
 func _make_model() -> Node3D:
-	return VehicleBuilder.build_sedan(body_color)
+	return VehicleBuilder.build(style, body_color)
 
 
 ## Dashboard radio readout (frequency or OFF), driven by RadioPlayer.

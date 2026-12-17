@@ -408,7 +408,7 @@ func _make_car(cid: int) -> Node3D:
 	var car := Node3D.new()
 	car.name = "Car_%d" % cid
 	car.set_meta("car_id", cid)
-	car.add_child(VehicleBuilder.build_sedan(CAR_COLORS[cid % CAR_COLORS.size()]))
+	car.add_child(VehicleBuilder.build(VehicleBuilder.style_for_slot(cid), CAR_COLORS[cid % CAR_COLORS.size()]))
 	var ds := Node3D.new()
 	ds.name = "DriverSeat"
 	ds.position = SEAT_DRIVER

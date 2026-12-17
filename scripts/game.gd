@@ -93,8 +93,9 @@ func _spawn_player_and_dog() -> void:
 	Missions.mission_completed.connect(_on_mission_completed)
 
 
-func _make_car(pos: Vector3, yaw: float, color: Color, car_name: String, owned := false, traffic := false) -> Vehicle:
+func _make_car(pos: Vector3, yaw: float, color: Color, car_name: String, owned := false, traffic := false, style := "sedan") -> Vehicle:
 	var v := Vehicle.new()
+	v.style = style
 	v.body_color = color
 	v.display_name = car_name
 	v.owned = owned
@@ -110,20 +111,20 @@ func _make_car(pos: Vector3, yaw: float, color: Color, car_name: String, owned :
 
 
 func _spawn_vehicles() -> void:
-	mission_car = _make_car(GameConfig.loc("sedan_home"), PI / 2.0, Color(0.1, 0.22, 0.5), "Gary's Buick", true)
-	_make_car(Vector3(18, 0.05, 3.0), -PI / 2.0, Color(0.55, 0.25, 0.15), "Rusty Cutlass")
+	mission_car = _make_car(GameConfig.loc("sedan_home"), PI / 2.0, Color(0.1, 0.22, 0.5), "Gary's Buick", true, false, "buick")
+	_make_car(Vector3(18, 0.05, 3.0), -PI / 2.0, Color(0.55, 0.25, 0.15), "Rusty Cutlass", false, false, "cutlass")
 	_make_car(Vector3(-8, 0.05, 3.0), -PI / 2.0, Color(0.2, 0.4, 0.3), "Green Sedan")
 	_make_car(Vector3(-3.0, 0.05, -30), PI, Color(0.5, 0.12, 0.15), "Maroon Sedan")
 	_make_car(Vector3(3.0, 0.05, 25), 0.0, Color(0.45, 0.47, 0.5), "Gray Sedan")
-	_make_car(Vector3(57, 0.05, -40), PI, Color(0.7, 0.62, 0.45), "Tan Wagon")
+	_make_car(Vector3(57, 0.05, -40), PI, Color(0.7, 0.62, 0.45), "Tan Wagon", false, false, "wagon")
 	# traffic starts in the right-hand lane, heading along its road (US rules)
 	for spec in [
-		[Vector3(62.5, 0.05, 40), 0.0, Color(0.3, 0.3, 0.4)],              # northbound
-		[Vector3(-62.5, 0.05, -40), PI, Color(0.6, 0.55, 0.2)],            # southbound
-		[Vector3(40, 0.05, -57.5), -PI / 2.0, Color(0.4, 0.2, 0.45)],      # eastbound
-		[Vector3(-40, 0.05, 57.5), PI / 2.0, Color(0.25, 0.45, 0.5)],  # westbound
+		[Vector3(62.5, 0.05, 40), 0.0, Color(0.3, 0.3, 0.4), "wagon"],              # northbound
+		[Vector3(-62.5, 0.05, -40), PI, Color(0.6, 0.55, 0.2), "buick"],            # southbound
+		[Vector3(40, 0.05, -57.5), -PI / 2.0, Color(0.4, 0.2, 0.45), "cutlass"],    # eastbound
+		[Vector3(-40, 0.05, 57.5), PI / 2.0, Color(0.25, 0.45, 0.5), "sedan"],      # westbound
 	]:
-		_make_car(spec[0], spec[1], spec[2], "Traffic", true, true)
+		_make_car(spec[0], spec[1], spec[2], "Traffic", true, true, spec[3])
 
 
 func _make_ped(id: String, pname: String, role: String, pos: Vector3, shirt: Color, hat := Color(0, 0, 0, 0), patrol := PackedVector3Array()) -> PedNPC:
