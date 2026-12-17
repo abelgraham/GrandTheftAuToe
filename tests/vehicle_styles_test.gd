@@ -61,7 +61,7 @@ func _run() -> void:
 			if m is MeshInstance3D and b.size.length() > 0.0:
 				bounds = b if first else bounds.merge(b)
 				first = false
-		check(bounds.size.x <= 2.25 and bounds.size.z <= 5.0 and bounds.end.y <= 1.85 and bounds.position.y >= -0.02,
+		check(bounds.size.x <= 2.25 and bounds.size.z <= (5.4 if style == "plow" else 5.0) and bounds.end.y <= 1.85 and bounds.position.y >= -0.02,
 			"%s fits the shared footprint %s" % [style, bounds.size.snapped(Vector3.ONE * 0.01)])
 		check(meshes.size() <= 150, "%s mesh count %d (web budget 150)" % [style, meshes.size()])
 		var tyres := 0

@@ -2,7 +2,7 @@
   "character": "Oz",
   "voice_id": "zbwJHrQt2l86JeET4PxH",
   "model_id": "eleven_multilingual_v2",
-  "test_id": "follow",
+  "test_id": "job.curds_enter",
   "lines": [
     {
       "id": "mission.walks",
@@ -67,6 +67,46 @@
       "request_sha256": "cea8526c4fc6c9b9b9a993d4621df7b24ae1fef28e9d770d4bedcac5740c2b3e",
       "audio_sha256": "186cb1a38d01673e387368919fb5e848d5f6f035ad789aa358ce2d05d1611a86",
       "mix": "speech-18"
+    },
+    {
+      "id": "job.curds_enter",
+      "text": "He's asking me to lie.",
+      "audio": "res://assets/audio/voices/oz/job.curds_enter.res",
+      "mix": "speech-18",
+      "request_sha256": "4d017a6e79d80698bb57189f9994d27a905eda2d1b942c8f98054295e8c356dd",
+      "audio_sha256": "381ba21151fa918ee9c46e0c939737ed79766430d5069bb10fc478d08fa1f46e"
+    },
+    {
+      "id": "job.curds_deliver",
+      "text": "That was me. I'm excited.",
+      "audio": "res://assets/audio/voices/oz/job.curds_deliver.res",
+      "mix": "speech-18",
+      "request_sha256": "614e1390b44e20b9c4b248c8e4c381ad3e3e0024238ca0e0b428e36f6b285b2c",
+      "audio_sha256": "1d57867f0acc42a2ba8fbc0b29f71b767719d0015b5ec596b3fd142b7b8465ab"
+    },
+    {
+      "id": "job.hold_rob",
+      "text": "Try your indoor voice.",
+      "audio": "res://assets/audio/voices/oz/job.hold_rob.res",
+      "mix": "speech-18",
+      "request_sha256": "d80fd880273b0c1304e33c1b1584808aa832cd6beba1d39de5a2d00911290374",
+      "audio_sha256": "ecc146c2bdb38e90db278f660027a84047ba20d7712fd66dc66069eda9aa458f"
+    },
+    {
+      "id": "job.get_jack",
+      "text": "One without a podcast.",
+      "audio": "res://assets/audio/voices/oz/job.get_jack.res",
+      "mix": "speech-18",
+      "request_sha256": "163e1f77b93cb73f7743391d1b7af559467f75328e99bbad9e1332be2a6fc8f0",
+      "audio_sha256": "b8593713c1757393aae914150d89d6207a67aa0a94d192773e78d7c9802f265e"
+    },
+    {
+      "id": "job.get_drive",
+      "text": "Somebody left fries. I'm on it.",
+      "audio": "res://assets/audio/voices/oz/job.get_drive.res",
+      "mix": "speech-18",
+      "request_sha256": "bb75b03752845b8a60fdcc8efd9135533e57b34b70321d16a656b37e10f17d6c",
+      "audio_sha256": "477112d7c6b53fdcc1202f5ba5e44c74da611ef2edb81fba42609f378284f4db"
     }
   ]
 }

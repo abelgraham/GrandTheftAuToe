@@ -1,0 +1,99 @@
+{
+  "character": "Police Officer",
+  "voice_id": "cjVigY5qzO86Huf0OWal",
+  "model_id": "eleven_multilingual_v2",
+  "test_id": "cop.chase.0",
+  "lines": [
+    {
+      "id": "cop.warning.2",
+      "text": "This is your only warning.",
+      "audio": "res://assets/audio/voices/cop/cop.warning.2.res",
+      "request_sha256": "6c479948df8bdec9aac96f181a3ec9f78e3e31476c8549ca6ba812d5bf619c80",
+      "audio_sha256": "fdbfe44848cdc0375c2636aab2915e017f06825d46d6d51702545ba21fea6de7"
+    },
+    {
+      "id": "cop.chase.0",
+      "text": "Pull over!",
+      "audio": "res://assets/audio/voices/cop/cop.chase.0.res",
+      "request_sha256": "3c527905dbc8113a1197eeaf49a983e2cb8ae2fb355e859769a665ddf96cba84",
+      "audio_sha256": "a642c039d9702fc58b726c14485cd930ac0e92cc5b890190d07020f3138f3e3c"
+    },
+    {
+      "id": "cop.arrest.0",
+      "text": "You're under arrest. Hands up.",
+      "audio": "res://assets/audio/voices/cop/cop.arrest.0.res",
+      "request_sha256": "412b84b407f40d39c0a02837c45a4331af812c587e5890264b6465118a649f24",
+      "audio_sha256": "475f09d854be85663763fa3d5786ede7d10e144cc6414f0052cd119eb1154883"
+    },
+    {
+      "id": "cop.warning.0",
+      "text": "Hold it right there, citizen.",
+      "audio": "res://assets/audio/voices/cop/cop.warning.0.res",
+      "request_sha256": "8bceb515d3fa0051df9507ed34636aeaf3b51a7d2adf99cb3b754f9ffb43b2d7",
+      "audio_sha256": "da8a7dd86000a09daf9695744e105790640f59ca01441b251be2bb481ecc005b"
+    },
+    {
+      "id": "cop.warning.1",
+      "text": "Put the weapon away. Now.",
+      "audio": "res://assets/audio/voices/cop/cop.warning.1.res",
+      "request_sha256": "0ad50802fc73f39c63573568898f2fd88668921e17eac884ac77acf08a706537",
+      "audio_sha256": "c5966955771c7badad7f4068894397af2896ab7874417c3b123e13cea3666f19"
+    },
+    {
+      "id": "cop.warning.3",
+      "text": "Step away from the vehicle.",
+      "audio": "res://assets/audio/voices/cop/cop.warning.3.res",
+      "request_sha256": "0762ad789cbee104eac1cd42373e27f3b9611950ef72a0793217e9a8335499a3",
+      "audio_sha256": "70ab0552a435474848a1f46a12d4cde1112cd35d05111e205b2a304d3061e4b5"
+    },
+    {
+      "id": "cop.chase.1",
+      "text": "Suspect is heading east, all units!",
+      "audio": "res://assets/audio/voices/cop/cop.chase.1.res",
+      "request_sha256": "7bb9897c3ed3521ca23af94d32c0e17a17995a34f12ae0b5b93f0cab4678febd",
+      "audio_sha256": "356393840223823d276c1360368465c37e4d3c13f43b91965a0c7f8d5d867039"
+    },
+    {
+      "id": "cop.chase.2",
+      "text": "You can't outrun the radio!",
+      "audio": "res://assets/audio/voices/cop/cop.chase.2.res",
+      "request_sha256": "42becd4fcbfa148d828561f05b777367c2b487ea0efa703298bab96aefd82bc9",
+      "audio_sha256": "65e2567577dcce2905c105e05a5b39949156265bab2ece4fd43db7651e9c6915"
+    },
+    {
+      "id": "cop.chase.3",
+      "text": "Stop the car!",
+      "audio": "res://assets/audio/voices/cop/cop.chase.3.res",
+      "request_sha256": "5479628b908ae3525aa07f16b25a513796948d12dbb2560244601df705c59503",
+      "audio_sha256": "0b4ea3c4eebd93d03c74986892cc3eddc7192c8f1ff744947f9411e27df9dbd0"
+    },
+    {
+      "id": "cop.chase.4",
+      "text": "I've got eyes on him!",
+      "audio": "res://assets/audio/voices/cop/cop.chase.4.res",
+      "request_sha256": "12f3d604b5a591428264715a7e5ef3136763b3ab46c522e28301b0cbb7fa06a7",
+      "audio_sha256": "3b557c7a0705ba39ac655d133b34f7fbb23966cdb538bf2cd8ece865445f37b2"
+    },
+    {
+      "id": "cop.arrest.1",
+      "text": "You have the right to remain silent. Use it.",
+      "audio": "res://assets/audio/voices/cop/cop.arrest.1.res",
+      "request_sha256": "0c5c9260ae4ed4ed34cf32f848d3e4a4a79594714953aacd5dfc1e26c7b937fe",
+      "audio_sha256": "6cff9c25d724732c58637f81a7952ec1f2cd55f35e216c6863363631812ef2af"
+    },
+    {
+      "id": "cop.arrest.2",
+      "text": "Come quietly, and I'll skip the lecture.",
+      "audio": "res://assets/audio/voices/cop/cop.arrest.2.res",
+      "request_sha256": "0b273b2722db15a2cf608a7e4a900a51bd2cc021cd57c9222ad15cb87251ae75",
+      "audio_sha256": "feb9dd9c7e3d06ccf13d75488175bc04e0d8d567ccf44e7021258af746dfdf44"
+    },
+    {
+      "id": "cop.arrest.3",
+      "text": "Nice try. Cuffs are cold, sorry.",
+      "audio": "res://assets/audio/voices/cop/cop.arrest.3.res",
+      "request_sha256": "d1b643e712d745c8237cd19a78e392caa70c8d489162c0e8a523c2fda51adf8a",
+      "audio_sha256": "efc777ff2677bb86ae49c205b4b211a2bfb3d7631a4698cfe376eaa2facc49d7"
+    }
+  ]
+}

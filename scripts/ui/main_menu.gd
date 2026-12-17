@@ -8,6 +8,7 @@ var _story: VBoxContainer
 var _spin: Node3D
 var _controls: Label
 var _continue: Button
+var _title: Label
 
 
 func _ready() -> void:
@@ -20,14 +21,11 @@ func _ready() -> void:
 
 
 func _build_backdrop() -> void:
-	var bg := ColorRect.new()
-	bg.color = Color(0.12, 0.17, 0.26)
-	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
-	add_child(bg)
+	UI.backdrop(self)
 	var tr := UI.cover(self)
-	tr.modulate = Color(1, 1, 1, 0.21)
-	tr.position = Vector2(612, 34)
-	tr.size = Vector2(632, 652)
+	tr.modulate = Color(1, 1, 1, 0.5)
+	tr.position = Vector2(600, 44)
+	tr.size = Vector2(650, 632)
 
 
 func _build_models() -> void:
@@ -70,22 +68,26 @@ func _build_models() -> void:
 
 func _build_ui() -> void:
 	var box := VBoxContainer.new()
-	box.position = Vector2(64, 85)
+	box.position = Vector2(64, 52)
 	box.custom_minimum_size = Vector2(510, 0)
-	box.add_theme_constant_override("separation", 12)
+	box.add_theme_constant_override("separation", 10)
 	add_child(box)
-	var t := Label.new()
-	t.text = GameConfig.TITLE
-	t.add_theme_font_size_override("font_size", 44)
-	t.add_theme_color_override("font_color", Color(1, 0.88, 0.45))
-	t.add_theme_color_override("font_outline_color", Color.BLACK)
-	t.add_theme_constant_override("outline_size", 10)
-	box.add_child(t)
+	var parts := GameConfig.TITLE.split(":", false, 1)
+	UI.label(box, "WELCOME TO MINNESOTA  /  ST. CLOUD EDITION", 13, UI.ICE)
+	_title = UI.label(box, parts[0].strip_edges().to_upper() if parts.size() > 1 else GameConfig.TITLE, 78, UI.GOLD)
+	if parts.size() > 1:
+		var t2 := UI.label(box, parts[1].strip_edges().to_upper(), 46, Color("#eaf6ff"))
+		t2.add_theme_color_override("font_outline_color", Color("#0a3b66"))
+	UI.label(box, "Cold nights. Hot takes. Zero chill.", 18, UI.GOLD)
 	var s := Label.new()
 	s.text = GameConfig.SUBTITLE
 	s.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	s.add_theme_font_size_override("font_size", 14)
+	s.add_theme_color_override("font_color", Color("#a9c8da"))
 	box.add_child(s)
+	var gap := Control.new()
+	gap.custom_minimum_size.y = 6
+	box.add_child(gap)
 	_home = VBoxContainer.new()
 	_home.add_theme_constant_override("separation", 10)
 	box.add_child(_home)
@@ -102,9 +104,18 @@ func _build_ui() -> void:
 	_continue.disabled = not SaveManager.has_save()
 	UI.button(_story, "Back", _show_home)
 	_story.hide()
-	_controls = UI.label(box, GameConfig.CONTROLS_TEXT, 14, UI.FROST)
+	_controls = UI.label(self, GameConfig.CONTROLS_TEXT, 14, Color("#eaf4fb"))
+	_controls.position = Vector2(614, 440)
+	_controls.custom_minimum_size.x = 620
+	_controls.size = Vector2(620, 0)
 	_controls.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	var pad := UI.style(Color(0.03, 0.08, 0.13, 0.94), 14)
+	pad.set_border_width_all(2)
+	pad.border_color = UI.GOLD
+	_controls.add_theme_stylebox_override("normal", pad)
+	_controls.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	_controls.hide()
+	UI.finish(self)
 
 
 func _show_home() -> void:
@@ -138,6 +149,9 @@ func _continue_game() -> void:
 	get_tree().change_scene_to_file("res://scenes/loading.tscn")
 
 
-func _process(delta: float) -> void:
+func _process(_delta: float) -> void:
+	if _title:
+		var g := 0.5 + 0.5 * sin(Time.get_ticks_msec() / 900.0)
+		_title.add_theme_color_override("font_outline_color", Color(0.04, 0.25 + 0.2 * g, 0.45 + 0.35 * g, 1.0))
 	if _spin:
 		_spin.rotation.y = PI + sin(Time.get_ticks_msec() / 1500.0) * 0.5

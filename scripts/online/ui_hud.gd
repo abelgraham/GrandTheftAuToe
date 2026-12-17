@@ -7,6 +7,7 @@ const UI := preload("res://scripts/online/ui_theme.gd")
 signal leave_requested
 signal chat_submitted(text: String, nearby: bool)
 signal controls_changed(enabled: bool)
+signal avatar_requested
 signal admin_action(action: String, fields: Dictionary)
 
 const MAX_LINES := 8
@@ -35,6 +36,7 @@ var _scope_button: Button
 var _toast: Label
 var _toast_until := 0
 var _pause_panel: PanelContainer
+var _health_label: Label  # server-authoritative hp, bottom right
 var _radio_label: Label  # dash readout, shown only while a car radio exists
 
 
@@ -56,6 +58,16 @@ func _build() -> void:
 	_radio_label.offset_left = 16
 	_radio_label.offset_top = -34
 	_radio_label.offset_bottom = -8
+	_health_label = UI.label(self, "", 18, UI.GOLD)
+	_health_label.anchor_left = 1.0
+	_health_label.anchor_right = 1.0
+	_health_label.anchor_top = 1.0
+	_health_label.anchor_bottom = 1.0
+	_health_label.offset_left = -220
+	_health_label.offset_right = -16
+	_health_label.offset_top = -40
+	_health_label.offset_bottom = -12
+	_health_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_list_panel = PanelContainer.new()
 	_list_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_list_panel.add_theme_stylebox_override("panel", UI.style(Color(UI.INK, 0.72), 10))
@@ -129,6 +141,9 @@ func _build() -> void:
 	var title := UI.label(box, "Paused", 22, UI.GOLD)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	UI.button(box, "Resume", _resume, true)
+	UI.button(box, "Avatar  (F8)", func() -> void:
+		_resume()
+		avatar_requested.emit())
 	UI.button(box, "Leave game", func() -> void: leave_requested.emit())
 	_admin_panel = load("res://scripts/online/admin_panel.gd").new()
 	_admin_panel.visible = false
@@ -216,6 +231,24 @@ func receive(id: int, sender: String, text: String, nearby: bool) -> void:
 		_lines.pop_front()[0].queue_free()
 
 
+func set_health(hp: int, max_hp: int, invuln: bool) -> void:
+	_health_label.text = "HP %d/%d%s" % [hp, max_hp, "  (protected)" if invuln else ""]
+	_health_label.add_theme_color_override("font_color", Color(0.95, 0.3, 0.25) if hp * 4 <= max_hp else UI.GOLD)
+
+
+## Short toast for combat events that involve the local player.
+func combat(kind: String, data: Dictionary) -> void:
+	var me := int(data.get("id", 0)) == _my_id
+	if kind == "hit" and me:
+		notice("-%d HP" % clampi(int(data.get("dmg", 0)), 0, 999))
+	elif kind == "down" and me:
+		notice("You are down. Respawning...")
+	elif kind == "arrest" and me:
+		notice("Busted    •    $%d fine" % maxi(0, int(data.get("fine", 0))))
+	elif kind == "respawn" and me:
+		notice("Back on your feet")
+
+
 func notice(message: String) -> void:
 	_toast.text = message
 	_toast.visible = true
@@ -248,6 +281,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		if key == KEY_ESCAPE or key == KEY_F9:
 			_close_admin()
 			get_viewport().set_input_as_handled()
+		return
+	if key == KEY_F8 and not _paused:
+		avatar_requested.emit()
+		get_viewport().set_input_as_handled()
 		return
 	if key == KEY_F9 and _is_admin and not _paused:
 		_open_admin()

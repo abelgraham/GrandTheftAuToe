@@ -2,6 +2,18 @@
 
 The game reads local Godot resources from `assets/audio/voices/<character>/`. No network, credentials or subscription are needed to play the dialogue. The manifest links stable dialogue IDs to subtitle text and audio files. The recordings are public in the GitHub release. Use only voices and recordings authorized for that distribution.
 
+## Voice direction for the next recording session
+
+Give the cast a natural central Minnesota sound. Listen for the rhythm of everyday conversation around St. Cloud and Sauk Rapids. Use local place names, dry understatement and occasional regional expressions where they fit the character. Vary the accent across speakers and avoid exaggerated spellings or a running "you betcha" gag.
+
+Keep the authorized Johnny, Aaron and Oz voice IDs. Audition new supporting voices for a Minnesota or Upper Midwest accent. Before each batch, listen to a short sample for accent, pacing and local pronunciation. Keep performance notes out of the spoken text. Leave existing recordings cached.
+
+## Control hints and NPC speech
+
+Keep button prompts in subtitles. The generator removes bracketed key hints like (J) and [E] before calculating cost and cache keys. Use spoken_text for sentences that need rewriting, especially instructions like "Press J". Run python3 -B -m unittest tools.test_speech_text after changing the filter.
+
+For additional speakers, use a directory matching the prefix of the stable category in scripts/core/npc_lines.gd. Append lines to preserve existing IDs. The character argument selects the directory. Test playback before batch generation and run tests/npc_lines_test.gd to check the recordings against their in-game text and HUD routing.
+
 ## Development
 
 The commands below default to Aaron. Append `--character johnny` to each command to work on Johnny. Use `--character oz` for Oz. His cached clips are loudness-normalized with FFmpeg and stored as 22.05 kHz mono PCM for mouth animation. Each character has a separate test and manifest. If the subtitle contains a keyboard hint, an optional `spoken_text` field supplies the words sent to the voice service.

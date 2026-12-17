@@ -1,0 +1,64 @@
+{
+  "character": "Pedestrian (man)",
+  "voice_id": "bIHbv24MWmeRgasZH58o",
+  "model_id": "eleven_multilingual_v2",
+  "test_id": "ped_m.greet.0",
+  "lines": [
+    {
+      "id": "ped_m.greet.0",
+      "text": "Hey there, how's it going?",
+      "audio": "res://assets/audio/voices/ped_m/ped_m.greet.0.res",
+      "request_sha256": "bf0f944b4ca42c4db42c9642f769e45efe634229a9dadeaba9195c2a95828ceb",
+      "audio_sha256": "0d8ac23630ac0f5dbbd96c5f0e917367d69139f07c7ca2cfe085b288fec4acbb"
+    },
+    {
+      "id": "ped_m.greet.1",
+      "text": "Mornin'! Or whatever it is.",
+      "audio": "res://assets/audio/voices/ped_m/ped_m.greet.1.res",
+      "request_sha256": "1fa9888a9ea3002e959a5b56cecfc997efaa24806997ade38aaaf937be6ac68a",
+      "audio_sha256": "b9f28ed7d5db77c6a3c3c70a2ba809d96770dc21807cfb7238d19cbd6d237fc5"
+    },
+    {
+      "id": "ped_m.greet.2",
+      "text": "Hi, Aaron! Love the show.",
+      "audio": "res://assets/audio/voices/ped_m/ped_m.greet.2.res",
+      "request_sha256": "a7844e915b09a9a0c84724cd4f26c887b65dd743e2b88fe45cb2b491044c717a",
+      "audio_sha256": "a1fc13af3cfad1c4dbac1adf4bfe110e28b863800466fa2d48bb6fd655faf26d"
+    },
+    {
+      "id": "ped_m.greet.3",
+      "text": "You betcha, nice day for it.",
+      "audio": "res://assets/audio/voices/ped_m/ped_m.greet.3.res",
+      "request_sha256": "aeda1e290178520a7d862dda9567a9b88fd8db1b3ddccbcd9d29d8758aaf47a0",
+      "audio_sha256": "942411cce7b4a0e931a35fa36d61e5bfb66d5def8cd6582325962e3958f35cfe"
+    },
+    {
+      "id": "ped_m.weather.0",
+      "text": "Gonna snow again, you watch.",
+      "audio": "res://assets/audio/voices/ped_m/ped_m.weather.0.res",
+      "request_sha256": "95cb5b7be35783ecc43de4a435ebc772e969d9be417c62fae219de84846f47a2",
+      "audio_sha256": "ee3807a9ec1ff48224182087c152b0958ae86f46fb754127dcfc1af466745e22"
+    },
+    {
+      "id": "ped_m.weather.1",
+      "text": "Only ten below. Practically shorts weather.",
+      "audio": "res://assets/audio/voices/ped_m/ped_m.weather.1.res",
+      "request_sha256": "23f48be5a097404785404bbb41dd020d1dc98b125a8be6e909dcef718c3080d2",
+      "audio_sha256": "3680df7156ce1111bc7f042bb35012c9b64616751f7fe7b45015f2c7f1cee9c6"
+    },
+    {
+      "id": "ped_m.weather.2",
+      "text": "I scraped my windshield with a credit card. Don't judge.",
+      "audio": "res://assets/audio/voices/ped_m/ped_m.weather.2.res",
+      "request_sha256": "5d423ba0d4e9b75fd56054cd5646f658421d950165089e9095682e408c4d5938",
+      "audio_sha256": "f7dd9f8127ca818cdb895fe493e8d6c490932b7ee3059ede7a713e7ce9b84ee6"
+    },
+    {
+      "id": "ped_m.weather.3",
+      "text": "Wind chill's the only thing with chill around here.",
+      "audio": "res://assets/audio/voices/ped_m/ped_m.weather.3.res",
+      "request_sha256": "2f53a550235b10864b0b9d053345d302efb3088df2fbaafffb3d2e010a0899c5",
+      "audio_sha256": "cc41b3b0876cd2d7e734943490746ac9f57eec7f2066d54674aa23d30a15615d"
+    }
+  ]
+}

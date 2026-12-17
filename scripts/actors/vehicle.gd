@@ -22,6 +22,9 @@ var player_driven := false
 var ai_active := false          # police AI etc.
 var speed := 0.0                # signed forward speed (m/s)
 var stolen := false
+var occupant: Node3D = null    # visible seated driver of an ambient car (carjackable)
+var jacked := false            # taken by force: the player's entry is a carjacking, not plain theft
+const JACK_MAX_SPEED := 4.5    # you can only yank someone out of a nearly stopped car
 var throttle := 0.0
 var steer := 0.0
 var handbrake := false
@@ -96,6 +99,42 @@ func set_radio_display(text: String) -> void:
 	var l := model.find_child("RadioLabel", true, false) as Label3D if model else null
 	if l:
 		l.text = text
+
+
+## Gives an ambient car a visible driver so it can be carjacked.
+func seat_occupant(skin_seed: int) -> void:
+	if occupant != null:
+		return
+	var rng := RandomNumberGenerator.new()
+	rng.seed = skin_seed
+	occupant = CharacterBuilder.build_person(Color.from_hsv(rng.randf(), 0.5, 0.7), Color(0.2, 0.2, 0.28), Color(0, 0, 0, 0) if rng.randf() < 0.5 else Color.from_hsv(rng.randf(), 0.6, 0.5))
+	occupant.name = "Occupant"
+	occupant.scale = Vector3.ONE * 0.76
+	occupant.position = Vector3(0, -0.94 * 0.76, 0)
+	driver_seat.add_child(occupant)
+	CharacterBuilder.seat_pose(occupant)
+
+
+func can_be_jacked() -> bool:
+	return occupant != null and driver == null and absf(speed) <= JACK_MAX_SPEED
+
+
+## Removes the occupant, who is handed back for the caller to put on the pavement. The car stops
+## being ambient traffic (so the AI stops steering it) and becomes the thief's. Safe to call twice.
+func eject_occupant() -> Node3D:
+	var o := occupant
+	if o == null:
+		return null
+	occupant = null
+	jacked = true
+	traffic = false
+	enterable = true
+	owned = false
+	stolen = true
+	throttle = 0.0
+	steer = 0.0
+	o.get_parent().remove_child(o)
+	return o
 
 
 func set_driver(d: Node, is_player: bool) -> void:
@@ -329,7 +368,17 @@ func ai_follow_path(delta: float, max_spd: float, arrive := 4.0, mid_arrive := 7
 		return true
 	var wp := _path[_path_i]
 	var last := _path_i == _path.size() - 1
-	if ai_drive_to(wp, max_spd, delta, arrive if last else mid_arrive):
+	var reach := arrive if last else mid_arrive
+	if not last:
+		# a sharp corner (junction on the road graph) is driven to its centre. Cutting it at the
+		# usual mid-path radius clips whatever stands on the inside of the corner (kerbside props)
+		var d_in := wp - global_position
+		var d_out := _path[_path_i + 1] - wp
+		d_in.y = 0.0
+		d_out.y = 0.0
+		if d_in.length() > 0.1 and d_out.length() > 0.1 and d_in.normalized().dot(d_out.normalized()) < 0.7:
+			reach = minf(reach, 3.5)
+	if ai_drive_to(wp, max_spd, delta, reach):
 		_path_i += 1
 		return _path_i >= _path.size()
 	return false

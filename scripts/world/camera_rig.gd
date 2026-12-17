@@ -10,6 +10,10 @@ var yaw := 0.0
 var pitch := -0.25
 var distance := 4.2
 var driving := false
+var aiming := false      # over-the-shoulder: closer, narrower, shifted right
+var _aim_k := 0.0
+var drunk := 0.0          # 0..1 intoxication: slow roll and FOV swim (Player sets it)
+var _drunk_clock := 0.0
 var _since_mouse := 10.0
 var _pivot_smooth := Vector3.ZERO
 var shake := 0.0
@@ -69,6 +73,9 @@ func _process(delta: float) -> void:
 		if target is Player:
 			run_fov += clampf((( target as Player).get_speed() - GameConfig.WALK_SPEED) / (GameConfig.SPRINT_SPEED - GameConfig.WALK_SPEED), 0.0, 1.0) * 6.0
 		cam.fov = lerpf(cam.fov, run_fov, 1.0 - exp(-4.0 * delta))
+	_aim_k = move_toward(_aim_k, 1.0 if (aiming and not driving) else 0.0, 6.0 * delta)
+	want_dist = lerpf(want_dist, 2.9, _aim_k)
+	cam.fov = lerpf(cam.fov, 56.0, _aim_k * clampf(8.0 * delta, 0.0, 1.0))
 	distance = lerpf(distance, want_dist, 4.0 * delta)
 	var tp := target.get_global_transform_interpolated().origin
 	_pivot_smooth = _pivot_smooth.lerp(tp, 1.0 - exp(-GameConfig.CAM_FOLLOW * delta))
@@ -77,14 +84,21 @@ func _process(delta: float) -> void:
 	_cp = lerpf(_cp, pitch, look_k)
 	var pivot := _pivot_smooth + Vector3(0, height, 0)
 	var b := Basis.from_euler(Vector3(_cp, _cy, 0.0))
-	var desired := pivot + b * Vector3(0, 0, distance)
+	var desired := pivot + b * Vector3(1.0 * _aim_k, 0, distance)   # shoulder offset while aiming
 	var space := get_world_3d().direct_space_state
 	var q := PhysicsRayQueryParameters3D.create(pivot, desired, 1)
 	var hit := space.intersect_ray(q)
 	if not hit.is_empty():
 		desired = (hit["position"] as Vector3) + (hit["normal"] as Vector3) * 0.25
 	cam.global_position = desired
-	cam.look_at(pivot + Vector3(0, 0.1, 0), Vector3.UP)
+	# Aiming: look at a point 15 m down Aaron's firing line instead of at Aaron, so the reticle sits on
+	# where shots go (not on his head) and he drops to the lower left of the frame.
+	var look_target := (pivot + Vector3(0, 0.1, 0)).lerp(pivot + b * Vector3(0, 0.05, -15.0), _aim_k)
+	cam.look_at(look_target, Vector3.UP)
+	if drunk > 0.02:
+		_drunk_clock += delta
+		cam.rotate_object_local(Vector3.FORWARD, sin(_drunk_clock * 0.9) * 0.08 * drunk)
+		cam.fov += sin(_drunk_clock * 1.3) * 3.0 * drunk
 	if _snow:
 		_snow.global_position = tp + Vector3(0, 9, 0)
 

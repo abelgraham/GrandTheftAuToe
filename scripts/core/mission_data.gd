@@ -52,12 +52,12 @@ const PAST_DUE := {
 			]},
 		{"id": "deliver", "type": "event", "event": "interact:johnny_door", "pos": "johnny_door",
 			"on_exit": "pay_due", "on_enter": "johnny_waits",
-			"text": "Bring Johnny the $300 (E at his door)",
+			"text": "Bring Johnny the $300 (E at his door). Or, if you dare: [T] toss the rubber rooster",
 			"say": [["Johnny", "I'm home. Come on over, and don't get followed."]]},
 		{"id": "epilogue", "type": "dialogue", "text": "Johnny is talking...", "say": [
 			["Johnny", "Three hundred. Exactly. I'm... genuinely impressed."],
 			["Aaron", "Oz did most of the work."], ["Oz", "I take payment in cheese curds."],
-			["Johnny", "Don't let it go to his head. Call me (J) when you want more work."],
+			["Johnny", "Don't let it go to his head. Ring me (J) when you want more work."],
 		]},
 	],
 }
@@ -75,7 +75,7 @@ static func make_job(spot: Dictionary, payout: int) -> Dictionary:
 			{"id": "go", "type": "reach", "pos_vec": spot["pos"], "radius": 25.0, "vehicle_ok": true,
 				"on_enter": "spawn_job_item",
 				"text": "Johnny's tip: head to the %s" % spot["label"],
-				"say": [["Johnny", "Got a lead. Easy money. Probably."], ["Aaron", aaron_text("mission.odd_job")]]},
+				"say": [["Johnny", NpcLines.pick("johnny.job")["text"]], ["Aaron", aaron_text("mission.odd_job")]]},
 			{"id": "steal", "type": "event", "event": "interact:job_item", "pos_vec": spot["pos"],
 				"on_exit": "job_item_taken",
 				"text": "Hold E to steal the %s" % spot["label"]},
@@ -85,6 +85,86 @@ static func make_job(spot: Dictionary, payout: int) -> Dictionary:
 				"text": "Sell the goods at the garage (E)"},
 		],
 	}
+
+
+## Favors NPCs ask for in conversation (see scripts/world/favors.gd).
+static func make_favor(kind: String) -> Dictionary:
+	if kind == "doris_pie":
+		return {
+			"id": "favor_doris_pie", "title": "Doris's Pie", "rollback": false, "reward": 35,
+			"steps": [
+				{"id": "pie_enter", "type": "event", "event": "entered:diner",
+					"text": "Doris wants pie: go into the Hotdish Hut"},
+				{"id": "pie_buy", "type": "event", "event": "bagged:pie",
+					"text": "Buy a Slice of Pie at the counter (it'll be bagged, don't eat it)"},
+				{"id": "pie_deliver", "type": "reach", "pos": "doris", "radius": 3.5, "vehicle_ok": false,
+					"on_exit": "pie_delivered", "text": "Take the pie to Doris"},
+			],
+		}
+	if kind == "cold_arrival":
+		return {
+			"id": "cold_arrival", "title": "Cold on Arrival", "rollback": false, "reward": 40,
+			"steps": [
+				{"id": "cold_enter", "type": "event", "event": "entered:diner",
+					"text": "A vendor at The Clearing wants a hot order: go into the Hotdish Hut",
+					"say": [["Johnny", "A guy at The Clearing wants hotdish. Hot."], ["Aaron", "Across the river?"], ["Oz", "Please say we're taking the bridge."]]},
+				{"id": "cold_buy", "type": "event", "event": "bagged:hotdish",
+					"text": "Buy a Tater Tot Hotdish (it gets bagged, don't eat it)"},
+				{"id": "cold_deliver", "type": "reach", "pos": "cold_vendor", "radius": 3.5, "vehicle_ok": false,
+					"on_exit": "cold_delivered", "text": "Take it to the vendor at The Clearing in Sauk Rapids. Either bridge works"},
+			],
+		}
+	return {}
+
+
+## The short side jobs Johnny hands out with J, in rotation after the odd job. Each has a start,
+## an objective with feedback, a way to fail, a reward and a clean reset (see Game._side_job_*).
+const SIDE_JOBS := ["curds_run", "hold_up", "getaway"]
+
+
+static func make_side_job(kind: String) -> Dictionary:
+	match kind:
+		"curds_run":
+			return {
+				"id": "job_curds_run", "title": "Curds Run", "rollback": false, "reward": 45,
+				"steps": [
+					{"id": "curds_enter", "type": "event", "event": "entered:curd_shop",
+						"text": "Johnny's hungry: go into the Cheese Curd Emporium",
+						"say": [["Johnny", "Get my curds. No drive-by snacking."], ["Aaron", "You think I'd eat your curds?"], ["Oz", "He's asking me to lie."]]},
+					{"id": "curds_buy", "type": "event", "event": "bagged:curds",
+						"text": "Buy a Basket of Squeaky Curds at the counter"},
+					{"id": "curds_deliver", "type": "reach", "pos": "johnny_home", "radius": 4.0, "vehicle_ok": false,
+						"text": "Deliver the curds to Johnny. Don't eat anything on the way!",
+						"on_exit": "curds_delivered",
+						"say": [["Johnny", "Can I hear the bag squeak?"], ["Aaron", "That's my seat belt."], ["Oz", "That was me. I'm excited."]]},
+				],
+			}
+		"hold_up":
+			return {
+				"id": "job_hold_up", "title": "Hold-Up", "rollback": false, "reward": 60,
+				"steps": [
+					{"id": "hold_rob", "type": "event", "event": "robbed:curd_shop",
+						"text": "Rob the Cheese Curd Emporium: aim (hold right mouse) at the clerk, then empty the register (hold E)",
+						"say": [["Johnny", "The Emporium's till is full."], ["Aaron", "They'll know my voice."], ["Oz", "Try your indoor voice."]]},
+					{"id": "hold_escape", "type": "clear_heat", "text": "Lose the cops"},
+					{"id": "hold_home", "type": "reach", "pos": "safehouse", "radius": 6.0, "vehicle_ok": true,
+						"text": "Get back to the safehouse"},
+				],
+			}
+		"getaway":
+			return {
+				"id": "job_getaway", "title": "Getaway Driver", "rollback": false, "reward": 80,
+				"steps": [
+					{"id": "get_jack", "type": "event", "event": "carjacked",
+						"text": "Carjack a car off the road (E on a stopped car)",
+						"say": [["Johnny", "Steal me something quiet."], ["Aaron", "How quiet?"], ["Oz", "One without a podcast."]]},
+					{"id": "get_drive", "type": "reach", "pos": "garage_fence", "radius": 7.0, "vehicle_ok": true, "need_jacked": true,
+						"text": "Drive the stolen car to the garage (it has to be that car)",
+						"say": [["Johnny", "Bring it to the garage."], ["Aaron", "What's that smell?"], ["Oz", "Somebody left fries. I'm on it."]]},
+					{"id": "get_cool", "type": "clear_heat", "text": "Shake the cops"},
+				],
+			}
+	return {}
 
 
 # Pre-rendered Piper dialogue. Unvoiced lines retain the subtitle cue.
@@ -105,7 +185,7 @@ const VOICES := {
 	"Cops? Run, you beautiful idiot!": preload("res://audio/dialogue/johnny4.res"),
 	"I'm home. Come on over, and don't get followed.": preload("res://audio/dialogue/johnny5.res"),
 	"Three hundred. Exactly. I'm... genuinely impressed.": preload("res://audio/dialogue/johnny6.res"),
-	"Don't let it go to his head. Call me (J) when you want more work.": preload("res://audio/dialogue/johnny7.res"),
+	"Don't let it go to his head. Ring me (J) when you want more work.": preload("res://audio/dialogue/johnny7.res"),
 	"Got a lead. Easy money. Probably.": preload("res://audio/dialogue/johnny8.res"),
 	"I'm a broadcaster, Johnny. Rockin' 101, WHMH. I deal in content.": preload("res://audio/dialogue/aaron0.res"),
 	"Oz. Oz! Come on, buddy.": preload("res://audio/dialogue/aaron1.res"),
@@ -153,4 +233,5 @@ static func voice_for(speaker: String, text: String) -> AudioStream:
 			var clip := load(path) as AudioStream
 			if clip and clip.get_meta("dialogue_text", "") == text:
 				return clip
-	return VOICES.get(text)
+	var npc_clip := NpcLines.for_subtitle(speaker, text)
+	return npc_clip if npc_clip else VOICES.get(text)

@@ -6,6 +6,8 @@ extends Node3D
 ## Contract
 ##   var r = load("res://scripts/online/roam.gd").new(); add_child(r); r.setup(my_id)
 ##   r.apply_snapshot({players:[{id,name,guest,x,y,z,yaw,speed,car}], cars:[{id,x,y,z,yaw,speed,driver}]})
+##   Player rows may carry "look" (small-int dict, see avatar_look.gd); it is validated and applied to the
+##   avatar (rows without one keep the default model). r.set_own_look(look) shows my own pick at once.
 ##   r.read_input() -> {x, z, run, jump}   on foot: world-space WASD direction, camera relative;
 ##                                          driving: x = steer (right +), z = throttle (forward NEGATIVE)
 ##   r.set_controls_enabled(false)          while chat / pause owns the keyboard and mouse
@@ -17,6 +19,10 @@ extends Node3D
 ## gently reconciled to the server position; the local car is interpolated.
 
 signal interact_requested
+signal action_requested(payload: Dictionary)
+const District := preload("res://scripts/online/district.gd")
+var district: District
+signal attack_requested  ## attack key/button: the server decides whether it hits
 
 const SEAT_SCALE := 0.76
 const SEAT_DRIVER := Vector3(-0.45, 0.52, 0.25)
@@ -46,6 +52,8 @@ var radio: RadioPlayer     # exists only while the local player rides in any car
 var radio_enabled := true  # tests/headless can skip the stream
 var clock_override := -1.0 # tests: fixed clock in seconds (>= 0)
 
+var own_look := {}         # my chosen look (validated); wins over the server echo while set
+var _look_keys := {}       # player id -> AvatarLook.key of the model currently shown ("" = default model)
 var _tracks := {}          # player id -> Array[Dictionary] samples {t, p, yaw, speed}
 var _car_tracks := {}      # car id -> Array[Dictionary] samples
 var _meta := {}            # player id -> {name, guest, car}
@@ -77,6 +85,8 @@ func setup(id: int) -> void:
 	_local_pos = GameConfig.loc("start")
 	var root := _make_avatar(my_id, "You", true)
 	root.position = _local_pos
+	if not own_look.is_empty():
+		apply_look(my_id, own_look)
 	cam_rig.yaw = 0.0
 	set_controls_enabled(controls_enabled)
 	_set_camera(1)
@@ -97,7 +107,23 @@ func set_controls_enabled(value: bool) -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if controls_enabled and event.is_action_pressed("interact"):
-		interact_requested.emit()
+		if district and local_car_id() == 0 and district.can_deliver(_local_pos) and not Input.is_key_pressed(KEY_SHIFT):
+			action_requested.emit({"type": "activity"})
+		else:
+			# Holster before boarding: the server ignores equip while seated and would keep the pistol drawn on exit.
+			if district and local_car_id() == 0 and district.armed.get(my_id, false) and nearest_car_id() != 0:
+				action_requested.emit({"type": "equip", "armed": false})
+			interact_requested.emit()
+	elif controls_enabled and district and local_car_id() == 0 and event is InputEventKey and event.pressed and not event.echo:
+		if event.keycode in [KEY_1, KEY_2]:
+			action_requested.emit({"type": "equip", "armed": event.keycode == KEY_2})
+	elif controls_enabled and event.is_action_pressed("attack") and local_car_id() == 0:
+		if district and district.armed.get(my_id, false):
+			action_requested.emit({"type": "shoot", "aim": cam_rig.yaw})
+		else:
+			if district:
+				district.punch(my_id)
+			attack_requested.emit()
 
 
 ## True while the server says the local player sits in a car.
@@ -140,6 +166,11 @@ func read_input() -> Dictionary:
 # --------------------------------------------------------------- snapshots
 func apply_snapshot(state: Dictionary) -> void:
 	var t := _now()
+	if state.get("officers") is Array:
+		if district == null:
+			district = District.new()
+			add_child(district)
+		district.accept(self, state, t)
 	var seen_cars := {}
 	for c in state.get("cars", []):
 		if typeof(c) != TYPE_DICTIONARY:
@@ -174,6 +205,8 @@ func apply_snapshot(state: Dictionary) -> void:
 			m["admin"] = admin
 			_refresh_label(pid)
 		m["car"] = int(p.get("car", 0))
+		if pid != my_id or own_look.is_empty():
+			apply_look(pid, p.get("look", {}))
 		_push(_tracks, pid, t, p)
 	for pid in avatars.keys():
 		if pid != my_id and not seen.has(pid):
@@ -244,6 +277,8 @@ func update_frame(delta: float) -> void:
 		if pid != my_id:
 			_update_remote(pid, rt, delta)
 		_apply_seat(pid)
+	if district:
+		district.render(self, rt, delta)
 	_update_camera(delta, lc)
 	_sync_radio(lc)
 
@@ -309,6 +344,57 @@ func _update_remote(pid: int, rt: float, delta: float) -> void:
 		CharacterBuilder.animate(model, float(s["speed"]), float(_anim[pid]), absf(float(s.get("vy", 0.0))) > 2.0)
 
 
+# -------------------------------------------------------------------- look
+## Shows `look` on player `pid`'s avatar. An empty/invalid look keeps whatever is shown (a model that
+## never had one stays the default). Rebuilds only when the look actually changed.
+func apply_look(pid: int, raw) -> void:
+	if not avatars.has(pid):
+		return
+	var look := AvatarLook.clean(raw)
+	if look.is_empty():
+		return
+	var key := AvatarLook.key(look)
+	if _look_keys.get(pid, "") == key:
+		return
+	_look_keys[pid] = key
+	_swap_model(pid, AvatarLook.build(look))
+
+
+## My own pick, shown immediately and kept until clear_own_look() (server echoes are ignored meanwhile).
+func set_own_look(raw) -> void:
+	own_look = AvatarLook.clean(raw)
+	if not own_look.is_empty():
+		apply_look(my_id, own_look)
+
+
+func clear_own_look() -> void:
+	own_look = {}
+
+
+func _swap_model(pid: int, fresh: Node3D) -> void:
+	var root: Node3D = avatars[pid]
+	var old: Node3D = root.get_node_or_null("Model")
+	var seated := old == null
+	if seated:
+		old = _find_seated_model(pid)
+	fresh.name = "Model" if not seated else "Model_%d" % pid
+	if old == null:
+		root.add_child(fresh)
+		fresh.name = "Model"
+		return
+	var parent := old.get_parent()
+	fresh.position = old.position
+	fresh.rotation = old.rotation
+	if seated:
+		fresh.scale = Vector3.ONE * SEAT_SCALE * (fresh.get_meta("base_scale") as Vector3)
+	parent.remove_child(old)
+	old.queue_free()
+	parent.add_child(fresh)
+	fresh.name = "Model_%d" % pid if seated else "Model"
+	if seated:
+		CharacterBuilder.seat_pose(fresh)
+
+
 # ------------------------------------------------------------------ seats
 func _apply_seat(pid: int) -> void:
 	var car_id := int(_meta.get(pid, {}).get("car", 0))
@@ -338,7 +424,10 @@ func _seat_in(pid: int, car: Node3D, driver: bool) -> void:
 	model.name = "Model_%d" % pid
 	model.position = Vector3(0, -0.94 * SEAT_SCALE, 0)
 	model.rotation = Vector3.ZERO
-	model.scale = Vector3.ONE * SEAT_SCALE
+	model.scale = Vector3.ONE * SEAT_SCALE * _base_scale(model)
+	var held := (model.get_meta("parts")["elbowR"] as Node3D).get_node_or_null("OnlineCork") as Node3D
+	if held:
+		held.hide()
 	CharacterBuilder.seat_pose(model)
 	_seated_in[pid] = int(car.get_meta("car_id"))
 
@@ -353,6 +442,12 @@ func _find_seated_model(pid: int) -> Node3D:
 	return null
 
 
+## Customised avatars carry their build scale in meta; every other model is drawn at 1.
+func _base_scale(model: Node3D) -> Vector3:
+	var b = model.get_meta("base_scale", Vector3.ONE)
+	return b if b is Vector3 else Vector3.ONE
+
+
 func _unseat(pid: int) -> void:
 	var model := _find_seated_model(pid)
 	_seated_in.erase(pid)
@@ -363,7 +458,7 @@ func _unseat(pid: int) -> void:
 	root.add_child(model)
 	model.name = "Model"
 	model.position = Vector3.ZERO
-	model.scale = Vector3.ONE
+	model.scale = _base_scale(model)
 	model.rotation = Vector3.ZERO
 	var track: Array = _tracks.get(pid, [])
 	if not track.is_empty():
@@ -440,6 +535,7 @@ func _remove_avatar(pid: int) -> void:
 	_tracks.erase(pid)
 	_meta.erase(pid)
 	_anim.erase(pid)
+	_look_keys.erase(pid)
 
 
 func _remove_car(cid: int) -> void:
@@ -458,6 +554,9 @@ func _remove_car(cid: int) -> void:
 
 ## Removes every remote player and car (e.g. after a disconnect).
 func clear_remote() -> void:
+	if district:
+		district.queue_free()
+		district = null
 	for pid in avatars.keys():
 		if pid != my_id:
 			_remove_avatar(pid)

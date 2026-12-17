@@ -4,7 +4,11 @@ func _initialize() -> void:
 	_run.call_deferred()
 
 
+var HO: GDScript
+
+
 func _run() -> void:
+	HO = load("res://scripts/ui/hud_overlay.gd")
 	var hud = load("res://scripts/ui/hud.gd").new()
 	root.add_child(hud)
 	hud.set_process(false)
@@ -27,4 +31,22 @@ func _run() -> void:
 					push_error("%s outside %s at %s" % [child, screen, resolution])
 					failed = true
 		print("Checked ", root.size, " logical bounds ", screen)
+	# minimap / radio / weapon badge geometry across aspect ratios (pure layout, no window needed)
+	for view in [Vector2(1280, 720), Vector2(1920, 1080), Vector2(800, 600), Vector2(1024, 768), Vector2(600, 1000), Vector2(1080, 1920), Vector2(2560, 1440)]:
+		var screen_r := Rect2(Vector2.ZERO, view)
+		var lay: Dictionary = HO.map_layout(view)
+		var map_r: Rect2 = lay["rect"]
+		var legend_r: Rect2 = lay["legend"]
+		var ok := screen_r.encloses(map_r) and screen_r.encloses(legend_r)
+		for driving in [false, true]:
+			var radio_r = HO.radio_rect(view, driving)
+			ok = ok and screen_r.encloses(radio_r) and not radio_r.intersects(map_r) and not radio_r.intersects(legend_r)
+		var badge_r = HO.badge_rect(view)
+		ok = ok and screen_r.encloses(badge_r) and not badge_r.intersects(map_r) and not badge_r.intersects(legend_r)
+		ok = ok and map_r.size.x >= 120.0 and absf(map_r.size.x - map_r.size.y) < 0.01
+		if not ok:
+			push_error("minimap layout bad at %s: map %s legend %s" % [view, map_r, legend_r])
+			failed = true
+		else:
+			print("minimap layout ok at ", view, " map ", map_r, " legend ", legend_r)
 	quit(1 if failed else 0)

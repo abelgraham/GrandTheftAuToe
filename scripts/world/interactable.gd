@@ -13,6 +13,7 @@ signal triggered(source: Interactable)
 var blocked_prompt := ""               # shown instead of `prompt` while unavailable
 var available := true                  # may be flipped by game logic each frame
 var availability_check: Callable = Callable()
+var is_shown_override: Callable = Callable()   # optional extra gate for showing the blocked prompt
 
 
 func _ready() -> void:
@@ -20,7 +21,13 @@ func _ready() -> void:
 
 
 func is_shown() -> bool:
-	return active and (available_now() or blocked_prompt != "")
+	if not active:
+		return false
+	if available_now():
+		return true
+	if blocked_prompt == "":
+		return false
+	return not is_shown_override.is_valid() or bool(is_shown_override.call())
 
 
 func available_now() -> bool:

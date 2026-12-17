@@ -6,6 +6,7 @@ const PATH := "user://save.json"
 var spawn: Vector3 = GameConfig.LOC["safehouse"]
 var last_error := ""
 var arsenal := {}  # owned gun id -> ammo; fists are implicit
+var weight := 0.0   # 0..GameConfig.WEIGHT_MAX; saves written before this existed load as 0
 
 
 func has_save() -> bool:
@@ -14,14 +15,21 @@ func has_save() -> bool:
 
 func save_game(spawn_pos: Vector3 = spawn) -> bool:
 	spawn = spawn_pos
+	# Continue restarts Past Due. Never persist its temporary envelope or
+	# goods bought with it independently of the mission's payment.
+	var state := Economy.snapshot()
+	if Economy.envelope_pending() and Missions.checkpoint.has("economy"):
+		state = Missions.checkpoint["economy"]
 	var data := {
 		"version": GameConfig.SAVE_VERSION,
-		"cash": Economy.cash,
-		"fund": Economy.fund,
-		"contributions": Economy.contributions,
+		"cash": state["cash"],
+		"fund": state["fund"],
+		"contributions": state["contributions"],
 		"completed": Missions.completed.keys(),
 		"spawn": [spawn.x, spawn.y, spawn.z],
-		"arsenal": arsenal,
+		"arsenal": state["arsenal"],
+		"weight": state["weight"],
+		"tills": Economy.tills,
 	}
 	var tmp := PATH + ".tmp"
 	var f := FileAccess.open(tmp, FileAccess.WRITE)
@@ -30,7 +38,9 @@ func save_game(spawn_pos: Vector3 = spawn) -> bool:
 		return false
 	f.store_string(JSON.stringify(data, "\t"))
 	f.close()
-	DirAccess.rename_absolute(tmp, PATH)
+	if DirAccess.rename_absolute(tmp, PATH) != OK:
+		last_error = "cannot replace save"
+		return false
 	return true
 
 
@@ -53,6 +63,13 @@ func load_game() -> bool:
 			or typeof(sp) != TYPE_ARRAY or (sp as Array).size() != 3:
 		_quarantine("missing fields")
 		return false
+	Economy.tills.clear()
+	var balances: Variant = d.get("tills", {})
+	if balances is Dictionary:
+		for shop in GameConfig.BUILDINGS:
+			var balance: Variant = balances.get(shop)
+			if balance is float and is_finite(balance):
+				Economy.tills[shop] = clampf(balance, 0.0, GameConfig.TILL_CAP)
 	Economy.restore({
 		"cash": maxi(0, int(d["cash"])),
 		"fund": clampi(int(d["fund"]), 0, 1_000_000),
@@ -65,8 +82,9 @@ func load_game() -> bool:
 	var ars: Variant = d.get("arsenal", {})
 	if typeof(ars) == TYPE_DICTIONARY:
 		for k in (ars as Dictionary):
-			if Weapons.is_gun(str(k)):
-				arsenal[str(k)] = clampi(int((ars as Dictionary)[k]), 0, 999)
+			if Weapons.is_gun(str(k)) and ars[k] is float:
+				arsenal[str(k)] = clampi(int(ars[k]), 0, int(Weapons.DEFS[k]["cap"]))
+	weight = clampf(float(d.get("weight", 0.0)), 0.0, GameConfig.WEIGHT_MAX) if typeof(d.get("weight", 0.0)) == TYPE_FLOAT else 0.0
 	var arr: Array = sp
 	spawn = Vector3(float(arr[0]), float(arr[1]), float(arr[2]))
 	return true

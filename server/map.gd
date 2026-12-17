@@ -1,5 +1,6 @@
 extends SceneTree
 # Export static collision footprints for the headless simulation.
+# Optional: pass `-- /abs/out.json` to write elsewhere (used by server/test_collision.py).
 func _initialize() -> void:
 	_run.call_deferred()
 
@@ -16,7 +17,9 @@ func _run() -> void:
 		if box.end.y < 0.55 or box.position.y > 1.8:
 			continue
 		boxes.append([box.position.x, box.position.z, box.end.x, box.end.z])
-	var file := FileAccess.open("res://server/map.json", FileAccess.WRITE)
+	var user_args := OS.get_cmdline_user_args()
+	var out: String = user_args[0] if user_args.size() > 0 else "res://server/map.json"
+	var file := FileAccess.open(out, FileAccess.WRITE)
 	file.store_string(JSON.stringify(boxes, "", false, false))
 	file.close()
 	print("Exported ", boxes.size(), " collision footprints")

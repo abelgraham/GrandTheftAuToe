@@ -16,6 +16,21 @@ CACHE = Path(os.getenv("XDG_CACHE_HOME") or Path.home() / ".cache") / "GrandThef
 FORMAT = "mp3_44100_128"
 
 
+_KEY = r"(?:[A-Z0-9]|F(?:[1-9]|1[0-2])|(?i:space|enter|esc|escape|shift|ctrl|tab|lmb|rmb))"
+_HINT = re.compile(rf"\({_KEY}(?: at (?:his|her|the) door)?\)|\[{_KEY}\]")
+
+
+def speech_text(line):
+    """Keep control prompts in the subtitle only, before hashing or billing."""
+    text = line.get("spoken_text", line["text"])
+    if _HINT.search(text):
+        text = re.sub(r"[ \t]+", " ", _HINT.sub("", text)).strip()
+        text = re.sub(r" +([,.!?;:])", r"\1", text)
+    if not text.strip():
+        raise SystemExit("Control-only subtitle needs a spoken_text override.")
+    return text
+
+
 def digest(data):
     return hashlib.sha256(data).hexdigest()
 
@@ -70,7 +85,7 @@ def run_godot(character, mode, *args):
     with tempfile.TemporaryDirectory() as tmp:
         env.update(XDG_DATA_HOME=tmp, ROCKIN101_RADIO="off")
         result = subprocess.run([godot, "--headless", "--path", ROOT, "-s",
-            "tools/voice_check.gd", "--", character, mode, *args], env=env, timeout=45,
+            "tools/voice_check.gd", "--", character, mode, *args], env=env, timeout=360 if mode == "play" and args[0] == "all" else 45,
             stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
         print(result.stdout.strip())
         if result.returncode or "VOICE_OK" not in result.stdout or "SCRIPT ERROR" in result.stdout:
@@ -80,7 +95,8 @@ def run_godot(character, mode, *args):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("action", choices=["estimate", "test", "batch", "verify"])
-    parser.add_argument("--character", choices=["aaron", "johnny", "oz"], default="aaron")
+    voices = sorted(p.parent.name for p in (ROOT / "assets/audio/voices").glob("*/manifest.json"))
+    parser.add_argument("--character", choices=voices, default="aaron")
     options = parser.parse_args()
     action, character = options.action, options.character
     folder = ROOT / "assets/audio/voices" / character
@@ -100,7 +116,7 @@ def main():
                 or line["audio"] != f"res://assets/audio/voices/{character}/{name}.res"
                 or not line["text"].strip()):
             raise SystemExit("Invalid or duplicate dialogue entry.")
-        body = {"model_id": model, "text": line.get("spoken_text", line["text"])}
+        body = {"model_id": model, "text": speech_text(line)}
         fingerprint = digest(json.dumps([voice, FORMAT, body], sort_keys=True).encode())
         cache = CACHE / (fingerprint + ".mp3")
         target = folder / (name + ".res")

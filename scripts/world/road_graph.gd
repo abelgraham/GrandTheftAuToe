@@ -31,6 +31,42 @@ func build(x_lines: Array, z_lines: Array, x_min: float, x_max: float, z_min: fl
 		_chain(row)
 
 
+## Continues the east-west road at `z` past the old east dead end: that end node is moved to xs[0]
+## and the road runs on through the rest of `xs` (the last one becomes the new dead end). `shared`
+## maps Vector2(x, z) -> existing node ids so Benton Drive's junctions are the same nodes.
+func extend_east(z: float, xs: Array, shared: Dictionary) -> void:
+	# the old east end of this row: the dead end on this row with the largest x (get_closest_point
+	# with a distant probe loses float precision and can return another row's end)
+	var first := -1
+	for id in ends:
+		var ep := node_pos(id)
+		if absf(ep.z - z) < 0.01 and (first < 0 or ep.x > node_pos(first).x):
+			first = id
+	astar.set_point_position(first, Vector3(xs[0], 0, z))
+	ends.erase(first)
+	shared[Vector2(xs[0], z)] = first
+	var prev := first
+	for i in range(1, xs.size()):
+		var key := Vector2(xs[i], z)
+		var id: int = shared[key] if shared.has(key) else _add(Vector3(xs[i], 0, z), i == xs.size() - 1)
+		shared[key] = id
+		astar.connect_points(prev, id)
+		prev = id
+
+
+## A new north-south road at x through the given z values; the first and last are dead ends unless
+## already present in `shared`.
+func add_column(x: float, zs: Array, shared: Dictionary) -> void:
+	var prev := -1
+	for i in zs.size():
+		var key := Vector2(x, zs[i])
+		var id: int = shared[key] if shared.has(key) else _add(Vector3(x, 0, zs[i]), i == 0 or i == zs.size() - 1)
+		shared[key] = id
+		if prev >= 0:
+			astar.connect_points(prev, id)
+		prev = id
+
+
 func _add(p: Vector3, is_end: bool) -> int:
 	var id := count
 	count += 1

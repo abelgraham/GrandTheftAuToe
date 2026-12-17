@@ -1,0 +1,162 @@
+{
+  "character": "Cheeto",
+  "voice_id": "pqHfZKP75CvOlQylNhV4",
+  "model_id": "eleven_multilingual_v2",
+  "test_id": "cheeto.thanks.1",
+  "lines": [
+    {
+      "id": "cheeto.greet.2",
+      "text": "Well, look what the cat dragged in.",
+      "audio": "res://assets/audio/voices/cheeto/cheeto.greet.2.res",
+      "request_sha256": "47d411f48598e4d92dae753bad0280a0fd4dc0ee4bff051be99672af7f1a42e4",
+      "audio_sha256": "05b539febd6916d58879b1d905a81c419f590256cf79e4d7800f11ca76b9113f"
+    },
+    {
+      "id": "cheeto.serve.0",
+      "text": "Here you go, fresh and frosty.",
+      "audio": "res://assets/audio/voices/cheeto/cheeto.serve.0.res",
+      "request_sha256": "f6a067f86266c39cd381885373a8aa00ac7b2748c607ac14e70caec3596bc90a",
+      "audio_sha256": "47d8c2fe0de814f63477f8232dba69f9003f9c2e13bdd939872f80e2f6b255a7"
+    },
+    {
+      "id": "cheeto.drunk.0",
+      "text": "Easy there, buddy. You're listing to port.",
+      "audio": "res://assets/audio/voices/cheeto/cheeto.drunk.0.res",
+      "request_sha256": "95ead6adba3632f7b3ae6ae9ecaf73a39a677d063287dea539c4a9936b9f78f2",
+      "audio_sha256": "8c4aaa697a29c0620d82f6672b79d28d7292d24ab70c78caac458274b7e7a243"
+    },
+    {
+      "id": "cheeto.last_call.0",
+      "text": "Last call! Finish 'em up, folks.",
+      "audio": "res://assets/audio/voices/cheeto/cheeto.last_call.0.res",
+      "request_sha256": "d16117eb472b7c4ff3881b16784594e0ec8f840a335aeea307b65bf8e051314c",
+      "audio_sha256": "c72671cedcd7a000aca4358699e82927486c384c6443c56fb41f85dd6890a017"
+    },
+    {
+      "id": "cheeto.thanks.1",
+      "text": "You're a good egg.",
+      "audio": "res://assets/audio/voices/cheeto/cheeto.thanks.1.res",
+      "request_sha256": "31ec03244dc7f4fc04695de5a2fd5ee1b8ce3c1bffc1d3df6ea8b8509d0a222a",
+      "audio_sha256": "1592f45a6bf390aee1cd873021eea981b5cece9537d52ef57822aa3d3ee08ade"
+    },
+    {
+      "id": "cheeto.robbed.0",
+      "text": "Hey! That's the college fund!",
+      "audio": "res://assets/audio/voices/cheeto/cheeto.robbed.0.res",
+      "request_sha256": "b96a4e6615817eeb8ad963a0414bb68551e6cf314500d940980d883dc8031c30",
+      "audio_sha256": "eb06e97f25274928b3f29b8cce32ca96957a8a02beb72f1ff4cd5ea7513e0be6"
+    },
+    {
+      "id": "cheeto.greet.0",
+      "text": "Welcome to Stoney's! Grab a stool, I'll be right with ya.",
+      "audio": "res://assets/audio/voices/cheeto/cheeto.greet.0.res",
+      "request_sha256": "1839680d69492013ce90b413ba48cde9b5beca0834d18e6f99e896f78e666a81",
+      "audio_sha256": "afc756ce7414d728ee60286605258bb904cdacb1fa7f4ebbcee77190a7b330b8"
+    },
+    {
+      "id": "cheeto.greet.1",
+      "text": "Hey there, pal. First one's on the house. Kidding. Nothing's on the house.",
+      "audio": "res://assets/audio/voices/cheeto/cheeto.greet.1.res",
+      "request_sha256": "1aae3e12644553501cebb475cb26943ba8bddb8987b3e715ce4c03a1d7ee5a66",
+      "audio_sha256": "d50c7811ccbad265135b61309e62c7cc19df770515e6d0dbc33e2ff349c0d467"
+    },
+    {
+      "id": "cheeto.greet.3",
+      "text": "Cheeto's the name, cold beer's the game.",
+      "audio": "res://assets/audio/voices/cheeto/cheeto.greet.3.res",
+      "request_sha256": "39ff12c2f637d9776d9e17a588f9427289fda61429ced7d5571e05d515cf301d",
+      "audio_sha256": "512fc5eb7ad981f04bc66c1b4b5f913bb4c51b3050788ae4bf3339b329722c9f"
+    },
+    {
+      "id": "cheeto.serve.1",
+      "text": "One cold one, comin' up.",
+      "audio": "res://assets/audio/voices/cheeto/cheeto.serve.1.res",
+      "request_sha256": "b90ec9dc8c9d5619f532e65399c5b026b8e38dfee1d453bb703fbd791140af75",
+      "audio_sha256": "c884f56c4106da74279c594b6335479483e8acc19432ee7414d7f9058cde431a"
+    },
+    {
+      "id": "cheeto.serve.2",
+      "text": "Sip it slow, friend.",
+      "audio": "res://assets/audio/voices/cheeto/cheeto.serve.2.res",
+      "request_sha256": "fe20ad4e1ad497a72c757dd64005c76963be742e74d4228d14dbb139d423f9d6",
+      "audio_sha256": "a03cc76e9440b06284d217f4b8377887bf8be982b10d9e70bbb3397ade41fab4"
+    },
+    {
+      "id": "cheeto.serve.3",
+      "text": "Hotdish special's still warm, if you're hungry.",
+      "audio": "res://assets/audio/voices/cheeto/cheeto.serve.3.res",
+      "request_sha256": "046d753a986781677419b71c92ea30b15233a67d4945e38f0f56c3b677cac682",
+      "audio_sha256": "54d238bc23b1dff0279fe07e6087d511e622da32bcf360cd4d3bd23e818270c4"
+    },
+    {
+      "id": "cheeto.thanks.0",
+      "text": "Appreciate it. Come back soon.",
+      "audio": "res://assets/audio/voices/cheeto/cheeto.thanks.0.res",
+      "request_sha256": "a8b822ec2c0bf2f1ec01376b6571aacefe84a94530ed0ec58e0f7cc4847ebea1",
+      "audio_sha256": "ae3cf2cb5ef49d31539f7f91eb62d3b938609d9cf0eed4c3f528739e39f9c94f"
+    },
+    {
+      "id": "cheeto.thanks.2",
+      "text": "Thanks, pal. Tip jar's the one with the moose.",
+      "audio": "res://assets/audio/voices/cheeto/cheeto.thanks.2.res",
+      "request_sha256": "abc42a799730f57ba54dbe0b49af25b2a1255cdb56968f08827e0aef299fdc52",
+      "audio_sha256": "1fa663fe68412c0cd98364082dbe032eb312bf206ac138774f9a5f1e63ef6529"
+    },
+    {
+      "id": "cheeto.wanted.0",
+      "text": "Cops outside? Not in my bar, pal.",
+      "audio": "res://assets/audio/voices/cheeto/cheeto.wanted.0.res",
+      "request_sha256": "39949593c48437a42bf10907e0a52970131922fd521c3a98b5ad73027d48f088",
+      "audio_sha256": "bcfd6840d798edf4f21c5c8cf66d1445f09a771fe229f287cdcea88b05acc215"
+    },
+    {
+      "id": "cheeto.wanted.1",
+      "text": "Go out the back. I didn't see you.",
+      "audio": "res://assets/audio/voices/cheeto/cheeto.wanted.1.res",
+      "request_sha256": "377234732bad1b92e565ef14b2f738eedd78f1a34ef3177382ce243e68e07404",
+      "audio_sha256": "f39d05f2a8456f02dcfc528bce0786cf8a3597c7a3e5c69e0865084dcf735563"
+    },
+    {
+      "id": "cheeto.drunk.1",
+      "text": "I'm gonna water that one down. For your own good.",
+      "audio": "res://assets/audio/voices/cheeto/cheeto.drunk.1.res",
+      "request_sha256": "6a0507c045b10df486a14d5a451bf2db3fe94cdbe70cb78e781300a20dca46e5",
+      "audio_sha256": "666525461acdc4b66e36b4e8b135b4982d53484de62fb9a480fc07c6a156dede"
+    },
+    {
+      "id": "cheeto.drunk.2",
+      "text": "You okay? You're leaning on the jukebox.",
+      "audio": "res://assets/audio/voices/cheeto/cheeto.drunk.2.res",
+      "request_sha256": "75bb01510c80b15bae7e02febf7897145ab72b590205d249830149d076d30c5e",
+      "audio_sha256": "9174a66667ae3a5c78311da40e805b713f98604cea057dd08a93127239ef9797"
+    },
+    {
+      "id": "cheeto.drunk.3",
+      "text": "Aaron, you've got a bandana in your beer.",
+      "audio": "res://assets/audio/voices/cheeto/cheeto.drunk.3.res",
+      "request_sha256": "99513ce0972e4e770def87b46660149abb891a8e861e9e37747ee349b45a09d9",
+      "audio_sha256": "09b0bf470257b539927f680593e9be864040230d1e15eea54c8a8656546990dc"
+    },
+    {
+      "id": "cheeto.drunk.4",
+      "text": "Maybe a glass of water, eh?",
+      "audio": "res://assets/audio/voices/cheeto/cheeto.drunk.4.res",
+      "request_sha256": "f025ed88824ebbd44729f067653221d455d588cec76bb124e63ba772a4fb99c7",
+      "audio_sha256": "9776ea4a7351ead7affdeafc0fc4440c3ddc2ec4a3100452c29a6f5aa855ece7"
+    },
+    {
+      "id": "cheeto.last_call.1",
+      "text": "Last call, Aaron. Make it a good one.",
+      "audio": "res://assets/audio/voices/cheeto/cheeto.last_call.1.res",
+      "request_sha256": "6b81dad6dd1b6ea05bb0cd9a687a9efff2e8f9770c1b46868eb8d0f2d16391ec",
+      "audio_sha256": "88f40e89605781d99f15bc55d2402d25728201a284e523df2753934f52e31f13"
+    },
+    {
+      "id": "cheeto.last_call.2",
+      "text": "Closing time. You don't have to go home, but you can't stay here.",
+      "audio": "res://assets/audio/voices/cheeto/cheeto.last_call.2.res",
+      "request_sha256": "4ab843c9bebdb53cde8a8b0027364b5ef4096e6e3bc38336b720e1b5224d7cc9",
+      "audio_sha256": "50fd99e8939062fa2c620c8a8504a939f327837d37e4de2c55087b0a98753cba"
+    }
+  ]
+}

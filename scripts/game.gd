@@ -1,5 +1,7 @@
 extends Node3D
 const PointerLock := preload("res://scripts/ui/web_pointer_lock.gd")
+const GunStoreInterior := preload("res://scripts/world/gun_store_interior.gd")
+const ShopMenu := preload("res://scripts/ui/shop_menu.gd")
 ## Game root: builds the district, spawns actors, wires missions/police/UI together.
 
 var world: WorldBuilder
@@ -26,6 +28,9 @@ var radio: RadioPlayer
 var music: AudioStreamPlayer
 const MUSIC_DB := -20.0
 var _busted_lock := false
+var shop_menu: CanvasLayer
+var interior_id := ""        # building the player is inside ("" = outside)
+var _transition := false     # a door fade is running
 
 
 func _ready() -> void:
@@ -41,9 +46,16 @@ func _ready() -> void:
 	_spawn_player_and_dog()
 	_spawn_vehicles()
 	_spawn_npcs()
+	# Ambient named pedestrians (story world only; never touches the story peds above).
+	var crowd := AmbientCrowd.new()
+	crowd.name = "AmbientCrowd"
+	add_child(crowd)
+	crowd.setup(player, actors)
 	_spawn_interactables()
 	_register_hooks()
 	_build_ui()
+	_setup_buildings()
+	_setup_markers()
 	_start_game()
 	var ambient := Timer.new()
 	ambient.wait_time = 100.0
@@ -90,6 +102,7 @@ func _spawn_player_and_dog() -> void:
 	Missions.abort()
 	Missions.hooks.clear()
 	Wanted.busted.connect(_on_busted)
+	Wanted.state_changed.connect(_police_warning)
 	Missions.mission_completed.connect(_on_mission_completed)
 
 
@@ -107,6 +120,8 @@ func _make_car(pos: Vector3, yaw: float, color: Color, car_name: String, owned :
 		v.enterable = false
 		v.owned = true
 	actors.add_child(v)
+	if traffic:
+		v.seat_occupant(int(pos.x * 31.0 + pos.z * 17.0))   # a visible driver: carjackable
 	return v
 
 
@@ -153,6 +168,7 @@ func _spawn_npcs() -> void:
 func _make_interactable(id: String, prompt: String, pos: Vector3, radius := 2.5, hold := 0.0) -> Interactable:
 	var it := Interactable.new()
 	it.id = id
+	it.name = id
 	it.prompt = prompt
 	it.radius = radius
 	it.hold_time = hold
@@ -161,7 +177,33 @@ func _make_interactable(id: String, prompt: String, pos: Vector3, radius := 2.5,
 	return it
 
 
+## Cold on Arrival: the vendor at The Clearing offers the favor once (never again after it pays out).
+func _setup_vendor() -> void:
+	var pos := GameConfig.loc("cold_vendor")
+	vendor_it = _make_interactable("cold_vendor", "Talk to the vendor", pos, 3.0)
+	var body := CharacterBuilder.build_person(Color(0.8, 0.25, 0.2), Color(0.2, 0.22, 0.3), Color(0.15, 0.3, 0.2), Color(0.9, 0.72, 0.6), 4242, "ped")
+	body.rotation.y = PI   # faces the road
+	vendor_it.add_child(body)
+	CharacterBuilder.label(vendor_it, "VENDOR", Vector3(0, 2.4, 0), 0.4, Color(1, 0.9, 0.5)).billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	vendor_it.availability_check = func() -> bool:
+		return Missions.completed.has("past_due") and not Missions.completed.has("cold_arrival") and not Missions.is_active()
+	vendor_it.triggered.connect(func(_i: Interactable) -> void:
+		_carrying_order = false
+		Missions.start(MissionData.make_favor("cold_arrival"))
+		hud.show_hint("Favor: Cold on Arrival"))
+
+
+## The vendor remarks on the route the first time the player is on a bridge with the order.
+func _cold_route_comment() -> void:
+	if not _carrying_order or _cold_comment_done or not TownLayout.on_bridge(player.global_position):
+		return
+	_cold_comment_done = true
+	var north: bool = absf(player.global_position.z - float(TownLayout.BRIDGE_Z[1])) < 10.0
+	hud.show_subtitle("Vendor", "North bridge? Scenic. It'd better still be hot." if north else "Veterans bridge, the sensible way. Mind the ice.", 4.0)
+
+
 func _spawn_interactables() -> void:
+	_setup_vendor()
 	var door := _make_interactable("station_door", "Try the Rockin' 101 studio door", GameConfig.loc("station_door"), 3.0)
 	door.availability_check = func() -> bool: return Missions.current_step_id() == "door"
 	door.triggered.connect(func(_i: Interactable) -> void: hud.show_hint("Locked. Somebody changed the locks."))
@@ -218,6 +260,21 @@ func _register_hooks() -> void:
 	Missions.register_hook("pay_due", _pay_due)
 	Missions.register_hook("spawn_job_item", _spawn_job_item)
 	Missions.register_hook("job_item_taken", _job_item_taken)
+	Economy.changed.connect(func() -> void:
+		if Missions.current_step_id() in ["curds_enter", "curds_buy"] and Economy.cash < 6 and not _carrying_curds:
+			Missions.fail("You can't afford the curds any more."))
+	Missions.mission_started.connect(func(_id: String) -> void: _cancel_rooster())
+	Missions.mission_failed.connect(func(_id: String, _r: String) -> void: _cancel_rooster())
+	Missions.register_hook("curds_delivered", func() -> void: _carrying_curds = false)
+	Missions.mission_failed.connect(func(_id: String, _r: String) -> void: _carrying_curds = false)
+	Missions.mission_completed.connect(func(_id: String) -> void: _carrying_curds = false)
+	Missions.register_hook("cold_delivered", func() -> void: _carrying_order = false)
+	Missions.mission_failed.connect(func(_id: String, _r: String) -> void: _carrying_order = false)
+	Missions.mission_completed.connect(func(id: String) -> void:
+		_carrying_order = false
+		if id == "cold_arrival":
+			Missions.completed["cold_arrival"] = true   # one payout only; saved with the other completions
+			SaveManager.save_game())
 	Missions.register_hook("enable_fence", func() -> void: fence_it.active = true)
 	Missions.register_hook("pay_job", func() -> void: fence_it.active = false)
 	Missions.mission_failed.connect(func(_id: String, _r: String) -> void: _clear_job_props())
@@ -245,6 +302,11 @@ func _envelope_taken() -> void:
 
 
 func _pay_due() -> void:
+	if _rooster_kept:
+		# The alternate ending: the envelope money stays in Aaron's pocket. No payment, no bonus.
+		_rooster_kept = false
+		hud.show_hint("You kept the $%d. Johnny kept a rubber rooster." % GameConfig.PAYMENT_DUE)
+		return
 	var paid := Economy.contribute(GameConfig.PAYMENT_DUE)
 	hud.show_hint("$%d to Johnny's chair fund" % paid)
 
@@ -270,8 +332,114 @@ func _clear_job_props() -> void:
 
 func _on_mission_completed(id: String) -> void:
 	_clear_job_props()
+	if id.begins_with("job_"):
+		Missions.say([["Johnny", NpcLines.pick("johnny.react")["text"]]])
+	elif id == "cold_arrival":
+		Missions.say([["Vendor", NpcLines.pick("vendor.thanks")["text"]]])
 	if id == "past_due":
 		hud.show_hint("Press J to ask Johnny for more work")
+
+
+# ------------------------------------------------------- rubber rooster (alternate ending)
+func _rooster_available() -> bool:
+	return Missions.current_step_id() == "deliver" and not _rooster_busy and not _rooster_kept \
+		and player.in_vehicle == null and player.input_enabled and interior_id == "" \
+		and player.global_position.distance_to(johnny.global_position) < 9.0
+
+
+func _process(_delta: float) -> void:
+	_cold_route_comment()
+	_update_bar_presence()
+	if johnny == null:
+		return
+	if _rooster_tag == null:
+		_rooster_tag = CharacterBuilder.label(johnny, "[T] Toss rubber rooster\n(keep the money, no payment)", Vector3(0, 2.8, 0), 0.26, Color(1.0, 0.7, 0.3))
+		_rooster_tag.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		_rooster_tag.visible = false
+	_rooster_tag.visible = _rooster_available()
+
+
+func _toss_rooster() -> void:
+	if not _rooster_available():
+		return
+	_rooster_busy = true
+	var rooster := _build_rooster()
+	_rooster_node = rooster
+	add_child(rooster)
+	var from: Vector3 = player.global_position + Vector3(0, 1.4, 0)
+	var to: Vector3 = johnny.global_position + Vector3(0, 1.9, 0)
+	rooster.global_position = from
+	hud.show_hint("You wind up...")
+	var tw := create_tween()
+	_rooster_tween = tw
+	tw.tween_method(func(t: float) -> void:
+		var p := from.lerp(to, t)
+		p.y += sin(t * PI) * 2.2   # a visible arc
+		rooster.global_position = p
+		rooster.rotation.z = t * TAU * 2.0
+		rooster.rotation.y = t * 3.0, 0.0, 1.0, 0.9)
+	tw.tween_callback(func() -> void: _rooster_lands(rooster))
+
+
+func _build_rooster() -> Node3D:
+	var r := Node3D.new()
+	r.name = "RubberRooster"
+	var body := CharacterBuilder.mat(Color(0.95, 0.75, 0.1), 0.6)
+	CharacterBuilder.mesh(r, CharacterBuilder.sphere(0.2), Vector3.ZERO, body)
+	CharacterBuilder.mesh(r, CharacterBuilder.sphere(0.12), Vector3(0, 0.2, -0.1), body)
+	CharacterBuilder.mesh(r, CharacterBuilder.box(Vector3(0.04, 0.1, 0.14)), Vector3(0, 0.34, -0.1), CharacterBuilder.mat(Color(0.9, 0.1, 0.1), 0.6))
+	CharacterBuilder.mesh(r, CharacterBuilder.box(Vector3(0.05, 0.04, 0.1)), Vector3(0, 0.2, -0.24), CharacterBuilder.mat(Color(1.0, 0.5, 0.1), 0.6))
+	CharacterBuilder.mesh(r, CharacterBuilder.box(Vector3(0.04, 0.2, 0.12)), Vector3(0, 0.1, 0.22), CharacterBuilder.mat(Color(0.85, 0.3, 0.1), 0.6))
+	return r
+
+
+## Drops an in-flight toss without any effect (E, restart, arrest or a new mission during the arc).
+func _cancel_rooster() -> void:
+	if _rooster_tween != null and _rooster_tween.is_valid():
+		_rooster_tween.kill()
+	_rooster_tween = null
+	if _rooster_node != null and is_instance_valid(_rooster_node) and _rooster_node.get_parent() == self:
+		_rooster_node.queue_free()
+	_rooster_node = null
+	_rooster_busy = false
+	_rooster_kept = false
+	Missions.skip_reward = false
+
+
+func _rooster_lands(rooster: Node3D) -> void:
+	_rooster_tween = null
+	_rooster_node = null
+	if Missions.current_step_id() != "deliver" or _rooster_kept:
+		# the delivery was settled some other way while the rooster was in the air
+		rooster.queue_free()
+		_rooster_busy = false
+		return
+	# harmless squawk and a flinch; the rooster ends up on Johnny's head
+	rooster.get_parent().remove_child(rooster)
+	johnny.add_child(rooster)
+	rooster.position = Vector3(0, 2.05, 0)
+	rooster.rotation = Vector3.ZERO
+	var squawk := AudioStreamPlayer3D.new()
+	squawk.stream = AudioGen.bark()
+	squawk.pitch_scale = 2.4
+	squawk.volume_db = -4.0
+	rooster.add_child(squawk)
+	squawk.play()
+	var flinch := create_tween()
+	flinch.tween_property(johnny.model, "rotation:z", 0.35, 0.12)
+	flinch.tween_property(johnny.model, "rotation:z", -0.25, 0.12)
+	flinch.tween_property(johnny.model, "rotation:z", 0.0, 0.2)
+	_rooster_kept = true
+	Missions.skip_reward = true   # no bonus on top of the money Aaron already holds
+	Missions.override_say = [
+		["Johnny", "AAAARGH! Is that a ROOSTER?!"],
+		["Aaron", "It's rubber. Mostly."],
+		["Johnny", "Keep the money! Just... take the bird off my head."],
+		["Johnny", "Ring me (J) when you want more work. And bring NO poultry."],
+	]
+	Missions.notify("interact:johnny_door")
+	_rooster_busy = false
+	hud.show_hint("SQUAWK! Johnny wears a rubber rooster now.")
 
 
 func start_job() -> void:
@@ -281,9 +449,386 @@ func start_job() -> void:
 	if Missions.is_active():
 		hud.show_hint("Finish what you're doing first.")
 		return
+	# Johnny rotates: odd job, then the three side jobs (curds, hold-up, getaway), then repeat.
+	var pick := _job_rotation % (MissionData.SIDE_JOBS.size() + 1)
+	if pick > 0:
+		var kind: String = MissionData.SIDE_JOBS[pick - 1]
+		if kind == "hold_up" and not player.owns_any_gun():
+			hud.show_hint("Johnny: \"You need a gun for that one. Walleye Arms.\" Press J for a different job.")
+			_job_rotation += 1
+			return
+		if kind == "curds_run" and (Economy.cash < 6 or SaveManager.weight >= GameConfig.WEIGHT_MAX - 0.001):
+			hud.show_hint("Johnny: \"You can't even afford a basket, or you're too stuffed. Ask again.\"")
+			_job_rotation += 1   # skip it cleanly; the next J offers the next job
+			return
+		_job_rotation += 1
+		_carrying_curds = false
+		Missions.start(MissionData.make_side_job(kind))
+		hud.show_hint("Job: %s" % Missions.active["title"])
+		return
+	_job_rotation += 1
 	var spot: Dictionary = GameConfig.JOB_SPOTS[randi() % GameConfig.JOB_SPOTS.size()]
 	var payout := randi_range(GameConfig.JOB_PAYOUT_MIN, GameConfig.JOB_PAYOUT_MAX)
 	Missions.start(MissionData.make_job(spot, payout))
+
+
+# ------------------------------------------------------------ enterable buildings
+## Every entry of GameConfig.BUILDINGS gets an interior room far outside the district, a door, an
+## exit and a counter. The kind picks the room dressing and the menu logic.
+const FoodInterior := preload("res://scripts/world/food_interior.gd")
+const Robbery := preload("res://scripts/world/robbery.gd")
+const Favors := preload("res://scripts/world/favors.gd")
+var _interiors := {}   # building id -> interior root node
+var robbery: Node
+var favors: Node
+var _rooster_kept := false     # the slapstick alternate Past Due ending was chosen
+var _rooster_busy := false
+var _rooster_tag: Label3D
+var _rooster_tween: Tween
+var _rooster_node: Node3D
+var _job_rotation := 0
+var _stand_msec := -10000
+var _carrying_order := false   # Cold on Arrival hotdish, not yet eaten
+var _cold_comment_done := false
+var vendor_it: Interactable
+var _carrying_curds := false   # the Curds Run delivery, not yet eaten
+
+
+func _setup_buildings() -> void:
+	shop_menu = ShopMenu.new()
+	add_child(shop_menu)
+	shop_menu.closed.connect(func() -> void: player.input_enabled = not player.seated)
+	shop_menu.purchased.connect(_on_purchased)
+	player.remark.connect(func(t: String) -> void: hud.show_hint(t))
+	for id in GameConfig.BUILDINGS:
+		_setup_building(id)
+	_setup_bar()
+	favors = Favors.new()
+	favors.name = "Favors"
+	add_child(favors)
+	favors.setup(self)
+	robbery = Robbery.new()
+	robbery.name = "Robbery"
+	add_child(robbery)
+	robbery.setup(self)
+	Wanted.heat_changed.connect(func(level: int) -> void:
+		if level > 0 and interior_id != "":
+			hud.show_hint("Cops outside! The clerk shoves you out the door.")
+			_force_exit())
+
+
+func _setup_building(id: String) -> void:
+	var b: Dictionary = GameConfig.BUILDINGS[id]
+	var origin: Vector3 = b["origin"]
+	var guns: bool = b["kind"] == "guns"
+	var interior: Node3D = GunStoreInterior.build() if guns else FoodInterior.build(id)
+	interior.position = origin
+	add_child(interior)
+	_interiors[id] = interior
+	var exit_local: Vector3 = GunStoreInterior.EXIT_LOCAL if guns else FoodInterior.EXIT_LOCAL
+	var counter_local: Vector3 = GunStoreInterior.COUNTER_LOCAL if guns else FoodInterior.COUNTER_LOCAL
+	var door := _make_interactable(id + "_door", "Enter %s" % b["name"], b["door"], 2.6)
+	door.availability_check = func() -> bool: return interior_id == "" and Wanted.heat == 0
+	door.blocked_prompt = "Locked up: cops outside"
+	door.triggered.connect(func(_i: Interactable) -> void: _enter_building(id))
+	var leave := _make_interactable(id + "_exit", "Leave %s" % b["name"], origin + exit_local, 1.7)
+	leave.triggered.connect(func(_i: Interactable) -> void: _leave_building())
+	if not guns:
+		for j in FoodInterior.STOOLS.size():
+			var stool := _make_interactable("%s_stool_%d" % [id, j], "Sit at the counter", origin + (FoodInterior.STOOLS[j] as Vector3) + Vector3(0, 0, 0.8), 0.9)
+			stool.availability_check = func() -> bool: return interior_id == id and not player.seated and not shop_menu.visible
+			var jj := j
+			stool.triggered.connect(func(_i: Interactable) -> void: _sit(id, jj))
+	var counter := _make_interactable(id + "_counter", "Browse the guns" if guns else "Order at the counter", origin + counter_local, 2.6)
+	counter.availability_check = func() -> bool: return interior_id == id and not shop_menu.visible and not _robbery_active(id)
+	counter.triggered.connect(func(_i: Interactable) -> void: open_shop(id))
+
+
+# --------------------------------------------------- Stoney's Bar and Grill (seamless building)
+var bar: WalkInBuilding
+var _in_bar := false
+var _bar_seat := -1
+var drunk_fx: CanvasLayer
+
+
+## Walk-in building: no fade or teleport. Presence is derived from the player's position every frame,
+## so arrests, respawns and teleports can never leave the state stale.
+func _setup_bar() -> void:
+	bar = world.get_extra("stoneys") as WalkInBuilding
+	if bar == null:
+		return
+	drunk_fx = load("res://scripts/ui/drunk_fx.gd").new()
+	add_child(drunk_fx)
+	player.drunk_changed.connect(func(l: float) -> void: drunk_fx.set_level(l))
+	var order := _make_interactable("stoneys_counter", "Order at the bar", bar.local_to_world(bar.anchors["counter"]), 2.4)
+	order.availability_check = func() -> bool: return _in_bar and not shop_menu.visible and not player.seated
+	order.triggered.connect(func(_i: Interactable) -> void: open_bar())
+	var stools: Array = bar.anchors["stools"]
+	for j in stools.size():
+		var s: Vector3 = stools[j]
+		var st := _make_interactable("stoneys_stool_%d" % j, "Sit at the bar", bar.local_to_world(Vector3(s.x, 0, s.z + 0.8)), 0.9)
+		st.availability_check = func() -> bool: return _in_bar and not player.seated and not shop_menu.visible
+		var jj := j
+		st.triggered.connect(func(_i: Interactable) -> void: _sit_bar(jj))
+
+
+func _update_bar_presence() -> void:
+	if bar == null or player == null:
+		return
+	var inside := player.in_vehicle == null and bar.contains(player.global_position)
+	if inside == _in_bar:
+		return
+	_in_bar = inside
+	bar.roof.visible = not inside
+	player.combat_locked = inside or interior_id != ""
+	if inside:
+		hud.show_hint("Stoney's Bar and Grill. Order at the bar, or take a stool.")
+		_cheeto_says("cheeto.greet", "Hey there. Grab a stool, I'm Cheeto.")
+		Missions.notify("entered:stoneys")
+	else:
+		if shop_menu.visible:
+			shop_menu.close_menu()
+		_bar_seat = -1
+
+
+func _cheeto_says(category: String, fallback: String) -> void:
+	var line := NpcLines.pick(category)
+	hud.show_subtitle("Cheeto", line["text"] if line["text"] != "" else fallback, 3.2)
+
+
+func open_bar() -> void:
+	if not _in_bar or shop_menu.visible:
+		return
+	if Wanted.heat > 0:
+		_cheeto_says("cheeto.wanted", "Not with the cops circling, pal. Sit tight or go out the back, there is no back.")
+		return
+	shop_menu.setup(BarShop.title("stoneys"), BarShop.blurb("stoneys"), "What'll it be?",
+		BarShop.catalog("stoneys"), BarShop.status.bind("stoneys"), BarShop.buy.bind("stoneys"))
+	player.input_enabled = false
+	player.velocity = Vector3.ZERO
+	shop_menu.open_menu()
+	if player.drunk >= BarShop.CUT_OFF:
+		_cheeto_says("cheeto.last_call", "Water and coffee for you, bud.")
+	elif player.drunk > 0.3:
+		_cheeto_says("cheeto.drunk", "You doing okay there, Aaron?")
+
+
+func _sit_bar(stool: int) -> void:
+	if not _in_bar or player.seated or _transition or Time.get_ticks_msec() - _stand_msec < 500:
+		return
+	var s: Vector3 = (bar.anchors["stools"] as Array)[stool]
+	_bar_seat = stool
+	player.seated = true
+	player.velocity = Vector3.ZERO
+	player.teleport_to(bar.local_to_world(Vector3(s.x, 0.0, s.z + 0.05)))
+	player.model.rotation.y = bar.yaw_facing(Vector3(0, 0, -1))
+	player.model.position.y = -0.27
+	CharacterBuilder.seat_pose(player.model)
+	cam_rig.yaw = player.model.rotation.y
+	player.prompt = ""
+	player.prompt_changed.emit("")
+	open_bar()
+	hud.show_hint("Seated. Press E to stand up.")
+
+
+func _on_bar_purchase(result: Dictionary) -> void:
+	var alcohol := float(result.get("alcohol", 0.0))
+	if alcohol > 0.0:
+		player.add_drunk(alcohol)
+		_cheeto_says("cheeto.serve", "There you go.")
+	else:
+		_cheeto_says("cheeto.thanks", "Good call.")
+	var sober := float(result.get("sober", 0.0))
+	if sober > 0.0:
+		player.sober_up(sober)
+	shop_menu.close_menu()
+	player.start_eating(str(result["name"]), float(result["gain"]))
+	hud.show_hint("%s.%s" % [result["name"], " Aaron sways." if player.drunk > 0.5 else ""])
+
+
+## Direction pointing from the door out into the street (-Z unless the entry says otherwise).
+func _door_out(id: String) -> Vector3:
+	return GameConfig.BUILDINGS[id].get("out", Vector3(0, 0, -1))
+
+
+func _door_exit_pos(id: String) -> Vector3:
+	return (GameConfig.BUILDINGS[id]["door"] as Vector3) + Vector3(0, 0.1, 0) + _door_out(id) * 0.4
+
+
+func _out_yaw(id: String) -> float:
+	var o := _door_out(id)
+	return atan2(-o.x, -o.z)
+
+
+func _enter_building(id: String) -> void:
+	if _transition or interior_id != "" or Wanted.heat > 0 or player.in_vehicle != null:
+		return
+	_transition = true
+	player.input_enabled = false
+	hud.fade_to(1.0, 0.25)
+	await get_tree().create_timer(0.3).timeout
+	var b: Dictionary = GameConfig.BUILDINGS[id]
+	interior_id = id
+	dog.wait_at((b["door"] as Vector3) + _door_out(id) * 1.5 + Vector3(2.5, 0, 0))
+	player.teleport_to((b["origin"] as Vector3) + (b["inside"] as Vector3))
+	player.model.rotation.y = 0.0   # facing -Z, into the shop
+	player.combat_locked = true
+	cam_rig.yaw = 0.0
+	cam_rig.set_target(player, false)
+	hud.show_hint("%s. Talk to the clerk at the counter, or leave through the door." % b["name"])
+	hud.fade_to(0.0, 0.25)
+	player.input_enabled = true
+	_transition = false
+	Missions.notify("entered:" + id)
+
+
+func _leave_building() -> void:
+	if _transition or interior_id == "":
+		return
+	_transition = true
+	player.input_enabled = false
+	shop_menu.close_menu()
+	player.input_enabled = false
+	hud.fade_to(1.0, 0.25)
+	await get_tree().create_timer(0.3).timeout
+	_exit_now()
+	hud.fade_to(0.0, 0.25)
+	player.input_enabled = true
+	_transition = false
+
+
+## Instant exit with no fade; shared by the door, arrest, cops and respawn so the interior
+## state can never outlive a teleport.
+func _exit_now() -> void:
+	var id := interior_id
+	if id == "":
+		return
+	interior_id = ""
+	player.seated = false
+	player.model.position.y = 0.0
+	if robbery:
+		robbery.reset_visit(id)
+	player.combat_locked = false
+	var pos := _door_exit_pos(id)
+	player.teleport_to(pos)
+	player.model.rotation.y = _out_yaw(id)   # facing away from the shop
+	dog.place_near(pos)
+	cam_rig.yaw = _out_yaw(id)
+	cam_rig.set_target(player, false)
+
+
+func _force_exit() -> void:
+	if shop_menu.visible:
+		shop_menu.close_menu()
+	_exit_now()
+	player.input_enabled = true
+
+
+## Sit on a counter stool facing the counter: seated pose, the menu opens, E stands up again.
+func _sit(id: String, stool: int) -> void:
+	if interior_id != id or player.seated or _transition or Time.get_ticks_msec() - _stand_msec < 500:
+		return   # (the half second stops the E that stood him up from sitting him straight back down)
+	var origin: Vector3 = GameConfig.BUILDINGS[id]["origin"]
+	player.seated = true
+	player.velocity = Vector3.ZERO
+	player.teleport_to(origin + (FoodInterior.STOOLS[stool] as Vector3) + Vector3(0, 0.0, 0.05))
+	player.model.rotation.y = 0.0
+	player.model.position.y = -0.27
+	CharacterBuilder.seat_pose(player.model)
+	cam_rig.yaw = 0.0
+	player.prompt = ""
+	player.prompt_changed.emit("")   # the "Sit at the counter" prompt must not linger while seated
+	open_shop(id)
+	hud.show_hint("Seated. Press E to stand up.")
+
+
+func _stand_up() -> void:
+	if not player.seated:
+		return
+	_stand_msec = Time.get_ticks_msec()
+	player.seated = false
+	player.model.position.y = 0.0
+	if interior_id != "":
+		var b: Dictionary = GameConfig.BUILDINGS[interior_id]
+		var o: Vector3 = b["origin"]
+		player.teleport_to(Vector3(player.global_position.x, o.y + 0.1, o.z - 0.9))   # step back from the stool
+	elif _bar_seat >= 0 and bar != null:
+		var s: Vector3 = (bar.anchors["stools"] as Array)[_bar_seat]
+		player.teleport_to(bar.local_to_world(Vector3(s.x, 0.1, s.z + 0.9)))   # step back from the stool
+	_bar_seat = -1
+	player.input_enabled = not shop_menu.visible
+
+
+func open_shop(id: String) -> void:
+	if interior_id != id or shop_menu.visible or _transition:
+		return
+	var b: Dictionary = GameConfig.BUILDINGS[id]
+	if b["kind"] == "guns":
+		shop_menu.setup("WALLEYE ARMS", "Corks, casseroles and the occasional fish. Cash only.", "Welcome in. Cork guns are $60 and up.",
+			GunShop.catalog(), GunShop.status, GunShop.buy)
+	else:
+		shop_menu.setup(FoodShop.title(id), FoodShop.blurb(id), "Hi hon. What can I get you?",
+			FoodShop.catalog(id), FoodShop.status.bind(id), FoodShop.buy.bind(id))
+	player.input_enabled = false
+	player.velocity = Vector3.ZERO
+	shop_menu.open_menu()
+	_clerk_speaks(id)
+
+
+## Contextual clerk talk when the counter opens: a greeting, or a remark on Aaron's weight.
+func _clerk_speaks(id: String) -> void:
+	var kind: String = GameConfig.BUILDINGS[id]["kind"]
+	var tier := FoodShop.tier(SaveManager.weight)
+	var cat := "clerk_greet_guns" if kind == "guns" else "clerk_greet_food"
+	if kind == "food" and tier > 0 and randf() < 0.7:
+		cat = "clerk_weight_%d" % tier
+	var line := NpcLines.pick(cat)
+	if line["text"] != "":
+		hud.show_subtitle("Clerk", line["text"], 3.2)
+
+
+func _on_purchased(result: Dictionary) -> void:
+	if str(result.get("kind", "")) == "drink":
+		_on_bar_purchase(result)
+		return
+	if favors != null and favors.on_purchase(result):
+		return
+	if str(result.get("kind", "")) == "food":
+		var thanks := NpcLines.pick("clerk_thanks")
+		hud.show_subtitle("Clerk", thanks["text"], 2.5)
+		# Curds Run: the first basket is the delivery and goes in a bag, uneaten.
+		if Missions.current_step_id() == "curds_buy" and str(result.get("item", "")) == "curds_basket":
+			_carrying_curds = true
+			shop_menu.close_menu()
+			hud.show_hint("Basket bagged. Now deliver it to Johnny, and don't touch it.")
+			Missions.notify("bagged:curds")
+			return
+		if Missions.current_step_id() == "cold_buy" and str(result.get("item", "")) == "hotdish":
+			_carrying_order = true
+			_cold_comment_done = false
+			shop_menu.close_menu()
+			hud.show_hint("Hotdish bagged. Take it across the river to The Clearing, hot.")
+			Missions.notify("bagged:hotdish")
+			return
+		if _carrying_order:
+			_carrying_order = false
+			Missions.fail("You ate the vendor's hotdish. It was supposed to arrive hot.", "JOB FAILED")
+		if _carrying_curds:
+			_carrying_curds = false
+			Missions.fail("You ate Johnny's curds. He can smell it on you.", "JOB FAILED")
+		shop_menu.close_menu()
+		player.start_eating(str(result["name"]), float(result["gain"]))
+		hud.show_hint("%s. Nom." % result["name"])
+		return
+	var weapon := str(result.get("weapon", ""))
+	var kind := str(result.get("kind", ""))
+	hud.show_hint("%s bought. %s" % [Weapons.label(weapon), "Hold Tab to switch weapons." if kind == "gun" else "Ammo: %d" % player.ammo_of(weapon)])
+	if kind == "gun":
+		player.equip(weapon)
+
+
+func _robbery_active(id: String) -> bool:
+	return robbery != null and robbery.is_threatening(id)   # nobody serves you while they have their hands up
 
 
 # --------------------------------------------------------------------- UI
@@ -347,6 +892,8 @@ func _start_game() -> void:
 		Economy.reset()
 		Missions.completed.clear()
 		SaveManager.arsenal.clear()
+		SaveManager.weight = 0.0
+	player.refresh_weight()
 	player.teleport_to(start_pos)
 	dog.place_near(start_pos)
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
@@ -357,6 +904,18 @@ func _start_game() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if player != null and player.seated and not shop_menu.visible and not get_tree().paused \
+			and (event.is_action_pressed("interact") or event.is_action_pressed("move_back")):
+		_stand_up()
+		get_viewport().set_input_as_handled()
+		return
+	if event.is_action_pressed("toss_rooster") and not get_tree().paused:
+		_toss_rooster()
+		return
+	if event.is_action_pressed("pause") and shop_menu != null and shop_menu.visible:
+		shop_menu.close_menu()   # Esc leaves the counter first; pause needs a second press
+		get_viewport().set_input_as_handled()
+		return
 	if event.is_action_pressed("pause"):
 		if OS.has_feature("web") and PointerLock.just_released():
 			return
@@ -394,7 +953,9 @@ func _reset_mission_car_forced() -> void:
 
 
 func _quit_to_title() -> void:
-	if Wanted.heat == 0 and player.in_vehicle == null:
+	if interior_id != "":
+		SaveManager.spawn = _door_exit_pos(interior_id)   # never save a spot inside the shop room
+	elif Wanted.heat == 0 and player.in_vehicle == null:
 		SaveManager.spawn = player.global_position + Vector3(0, 0.1, 0)
 	SaveManager.save_game()
 	get_tree().paused = false
@@ -404,6 +965,28 @@ func _quit_to_title() -> void:
 
 
 # ------------------------------------------------- arrest / checkpoint flow
+var _last_police_line := -15000
+
+
+func _police_warning(state: int) -> void:
+	if state != Wanted.State.PURSUIT or not player.input_enabled:
+		return
+	if Time.get_ticks_msec() - _last_police_line < 15000:
+		return
+	var car := player.in_vehicle
+	var category := "cop.warning" if car == null else "cop.chase"
+	var choices := [0, 2] if car == null else [0, 2, 3, 4]
+	if car != null:
+		if car.velocity.x > 3.0:
+			choices.append(1)  # Heading east.
+	elif player.weapon_id != Weapons.FISTS:
+		choices.append(1)  # Put the weapon away.
+	elif player._nearest_vehicle() != null:
+		choices.append(3)  # Step away from the vehicle.
+	if Missions.say_if_quiet("Cop", NpcLines.BANK[category][choices.pick_random()]):
+		_last_police_line = Time.get_ticks_msec()
+
+
 func _on_busted() -> void:
 	if _busted_lock:
 		return
@@ -411,6 +994,7 @@ func _on_busted() -> void:
 	player.input_enabled = false
 	hud.fade_to(1.0, 0.6)
 	hud.show_banner("BUSTED", "")
+	Missions.say_if_quiet("Cop", NpcLines.pick("cop.arrest")["text"])
 	await get_tree().create_timer(1.4).timeout
 	var spawn: Variant = Missions.on_arrest()
 	var loss := Economy.apply_arrest_penalty()
@@ -432,6 +1016,17 @@ func _restart_checkpoint() -> void:
 ## Safe respawn: leaves any car, clears police, moves Oz next to Aaron and
 ## returns the story car to its street so a mission can never lose its vehicle.
 func _respawn(pos: Vector3) -> void:
+	_cancel_rooster()
+	player.set("seated", false)
+	_bar_seat = -1
+	player.model.position.y = 0.0
+	player.sober_up(1.0)   # the cells sober you up
+	if interior_id != "":
+		if shop_menu.visible:
+			shop_menu.close_menu()
+		interior_id = ""
+		player.combat_locked = false
+		player.input_enabled = true
 	Wanted.reset()
 	player.teleport_to(pos)
 	dog.place_near(pos)
@@ -463,3 +1058,9 @@ func spawn_officer(pos: Vector3) -> void:
 		p = NavigationServer3D.map_get_closest_point(world.nav_map, pos)
 	o.position = p + Vector3(0, 0.1, 0)
 	actors.add_child(o)
+
+
+func _setup_markers() -> void:
+	var mm := MapMarkers.new()
+	add_child(mm)
+	mm.setup(self)

@@ -25,7 +25,8 @@ var _stuck_t := 0.0
 var _last_pos := Vector3.ZERO
 var _stay_pos := Vector3.ZERO
 # distraction task
-var _task_target: PedNPC = null
+var _task_target: Node3D = null   # lookout (PedNPC) or an on-foot officer
+var _task_lure := Vector3.ZERO
 var _task_phase := 0
 var _task_t := 0.0
 var _separated_t := 0.0
@@ -94,8 +95,9 @@ func toggle_stay() -> void:
 func distract_nearest() -> void:
 	if mode == Mode.IN_CAR:
 		return
-	var best: PedNPC = null
+	var best: Node3D = null
 	var best_d := GameConfig.DOG_DISTRACT_RANGE
+	var busy_cops := 0
 	for n in get_tree().get_nodes_in_group("distractable"):
 		var npc := n as PedNPC
 		if npc == null:
@@ -104,10 +106,23 @@ func distract_nearest() -> void:
 		if d < best_d:
 			best = npc
 			best_d = d
+	# On-foot officers are fair game too: the nearest target wins, lookout or cop.
+	for n in get_tree().get_nodes_in_group("officers"):
+		var cop := n as Node3D
+		if cop == null or not cop.has_method("can_be_distracted"):
+			continue
+		if not cop.call("can_be_distracted"):
+			busy_cops += 1
+			continue
+		var d2 := cop.global_position.distance_to(player.global_position)
+		if d2 < best_d:
+			best = cop
+			best_d = d2
 	if best == null:
 		_do_bark()
-		player.hint.emit("Nothing to distract nearby. Oz barks at nothing.")
+		player.hint.emit("Oz needs a breather. Try again in a moment." if busy_cops > 0 else "Nothing to distract nearby. Oz barks at nothing.")
 		return
+	_task_lure = _officer_lure(best) if best.is_in_group("officers") else GameConfig.loc("lure")
 	_task_target = best
 	_task_phase = 0
 	_task_t = 0.0
@@ -227,17 +242,41 @@ func _task(delta: float) -> void:
 	if _task_phase == 0:
 		if _move_to(_task_target.global_position, GameConfig.DOG_RUN_SPEED, delta, 2.2) or _task_t > 8.0:
 			_do_bark()
-			_task_target.distract(self, GameConfig.loc("lure"), GameConfig.DISTRACT_DURATION)
+			var cop := _task_target.is_in_group("officers")
+			_task_target.call("distract", self, _task_lure, GameConfig.OFFICER_DISTRACT_TIME if cop else GameConfig.DISTRACT_DURATION)
+			if not _task_target.call("is_distracted"):   # he got hit, left or was already busy
+				mode = Mode.FOLLOW
+				_task_target = null
+				return
+			if cop:
+				player.hint.emit("Oz barks! An officer chases after him.")
 			_task_phase = 1
 			_task_t = 0.0
 	else:
-		var lure := GameConfig.loc("lure")
-		_move_to(lure, GameConfig.DOG_RUN_SPEED, delta, 1.5)
+		_move_to(_task_lure, GameConfig.DOG_RUN_SPEED, delta, 1.5)
 		if _task_t > 2.0 and int(_task_t * 2.0) % 4 == 0 and not _bark.playing:
 			_do_bark()
-		if _task_t > GameConfig.DISTRACT_DURATION or not _task_target.is_distracted():
+		var limit := GameConfig.OFFICER_DISTRACT_TIME if _task_target.is_in_group("officers") else GameConfig.DISTRACT_DURATION
+		if _task_t > limit or not _task_target.call("is_distracted"):
 			mode = Mode.FOLLOW
 			_task_target = null
+
+
+## A point on the navmesh well away from Aaron, on the side of the officer that is open.
+func _officer_lure(cop: Node3D) -> Vector3:
+	var away := cop.global_position - player.global_position
+	away.y = 0.0
+	away = away.normalized() if away.length() > 0.1 else Vector3.RIGHT
+	var best := cop.global_position
+	var best_d := -1.0
+	for turn in [0.0, 0.6, -0.6, 1.2, -1.2]:
+		var raw: Vector3 = cop.global_position + away.rotated(Vector3.UP, turn) * GameConfig.OFFICER_LURE_DISTANCE
+		var p: Vector3 = NavigationServer3D.map_get_closest_point(nav_map, raw) if nav_map.is_valid() else raw
+		var score := p.distance_to(player.global_position)
+		if p.distance_to(cop.global_position) > 5.0 and score > best_d:
+			best = p
+			best_d = score
+	return best
 
 
 ## Moves toward dest using the navmesh. Returns true when within `stop` meters.

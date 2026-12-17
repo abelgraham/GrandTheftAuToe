@@ -22,6 +22,24 @@ var hold_progress := 0.0
 var target: Node3D = null  # current interaction target (what the crosshair reflects)
 var target_state := 0      # 0 none, 1 ready, 2 blocked
 var input_enabled := true
+var combat_locked := false  # inside a shop: no punching or shooting
+var last_jacked: Vehicle = null   # the car most recently taken by force (Getaway job)
+var aiming := false         # right mouse held with a gun: aim pose, tighter camera, slower walk
+const AIM_WALK_FACTOR := 0.45
+var _burn_accum := 0.0
+var _weight_shown := -1.0
+var _eat_t := 0.0
+var seated := false   # on a shop stool: stays put, input handled by the game scene
+var _eat_text := ""
+signal weight_changed(w: float, tier_up: bool)
+signal ate(item_name: String)
+signal drunk_changed(level: float)
+
+## Intoxication 0..1 (Stoney's drinks). Wobbles steering of the feet and the camera, recovers on its
+## own (DRUNK_RECOVER_PER_SEC) and faster with water, coffee and food. Not saved: a reload sobers up.
+var drunk := 0.0
+const DRUNK_RECOVER_PER_SEC := 1.0 / 90.0
+var _drunk_t := 0.0
 
 var _col: CollisionShape3D
 var _travelled := 0.0
@@ -84,8 +102,10 @@ func get_speed() -> float:
 
 func _physics_process(delta: float) -> void:
 	if not input_enabled:
+		_set_aiming(false)
 		return
 	if in_vehicle != null:
+		_set_aiming(false)
 		close_wheel(false)
 		target = null
 		target_state = 0
@@ -93,17 +113,50 @@ func _physics_process(delta: float) -> void:
 		_vehicle_controls()
 		return
 	_update_wheel()
+	_update_aim()
 	_walk(delta)
 	_update_combat(delta)
 	_update_interaction(delta)
 	_oz_controls()
 
 
+func add_drunk(amount: float) -> void:
+	_set_drunk(drunk + amount)
+
+
+func sober_up(amount: float) -> void:
+	_set_drunk(drunk - amount)
+
+
+func _set_drunk(v: float) -> void:
+	var before := drunk
+	drunk = clampf(v, 0.0, 1.0)
+	BarShop.drunk_now = drunk
+	if cam_rig != null:
+		cam_rig.drunk = drunk
+	if not is_equal_approx(before, drunk):
+		drunk_changed.emit(drunk)
+
+
+func _tick_drunk(delta: float) -> void:
+	if drunk <= 0.0:
+		return
+	_drunk_t += delta
+	_set_drunk(drunk - DRUNK_RECOVER_PER_SEC * delta)
+
+
 func _walk(delta: float) -> void:
+	_tick_drunk(delta)
 	var input := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
+	if drunk > 0.05:
+		# stumbling: the intended direction drifts side to side, slower when drunker
+		input = input.rotated(sin(_drunk_t * 1.7) * 0.55 * drunk + sin(_drunk_t * 0.63) * 0.25 * drunk)
+		input *= 1.0 - 0.25 * drunk
 	var yaw := cam_rig.yaw if cam_rig else 0.0
 	var dir := Basis(Vector3.UP, yaw) * Vector3(input.x, 0, input.y)
-	var spd := GameConfig.SPRINT_SPEED if Input.is_action_pressed("sprint") else GameConfig.WALK_SPEED
+	var spd := GameConfig.SPRINT_SPEED if Input.is_action_pressed("sprint") and not aiming else GameConfig.WALK_SPEED
+	if aiming:
+		spd = GameConfig.WALK_SPEED * AIM_WALK_FACTOR
 	var want := dir * spd
 	var on_floor := is_on_floor()
 	var cur := Vector2(velocity.x, velocity.z)
@@ -131,12 +184,16 @@ func _walk(delta: float) -> void:
 	var before := global_position
 	move_and_slide()
 	var flat := Vector2(velocity.x, velocity.z)
-	if flat.length() > 0.3:
+	if aiming:
+		model.rotation.y = lerp_angle(model.rotation.y, cam_rig.yaw, clampf(18.0 * delta, 0.0, 1.0))   # face where the camera looks
+	elif flat.length() > 0.3:
 		var target_yaw := atan2(-velocity.x, -velocity.z)
 		model.rotation.y = lerp_angle(model.rotation.y, target_yaw, clampf(GameConfig.TURN_RESPONSE * delta, 0.0, 1.0))
 	_anim_t += delta
 	CharacterBuilder.animate(model, flat.length(), _anim_t, not is_on_floor())
 	_apply_punch_pose()
+	_apply_aim_pose()
+	_burn_weight((global_position - before).length())
 	_travelled += (global_position - before).length()
 	if Missions.current_step_id() == "move" and _travelled >= GameConfig.MOVED_DISTANCE_GOAL:
 		_travelled = 0.0
@@ -171,12 +228,21 @@ func _update_interaction(delta: float) -> void:
 	target_state = 0
 	if veh != null and (best == null or (best_d > 2.0 and best.id != "job_item")):
 		var theft := not veh.owned and not veh.stolen
-		text = "[E] %s %s" % ["Steal" if theft else "Enter", veh.display_name]
+		var jack := veh.occupant != null
+		text = "[E] %s %s" % ["Carjack" if jack else ("Steal" if theft else "Enter"), veh.display_name]
 		hold_progress = 0.0
 		target = veh
 		target_state = 1
-		if Input.is_action_just_pressed("interact"):
-			enter_vehicle(veh)
+		if jack and not veh.can_be_jacked():
+			text = "%s is moving too fast to jack" % veh.display_name
+			target_state = 2
+		elif Input.is_action_just_pressed("interact"):
+			if jack:
+				carjack(veh)
+			else:
+				enter_vehicle(veh)
+			if in_vehicle != null:
+				return  # Entry already cleared the HUD. Discard the on-foot prompt.
 	elif best != null:
 		text = ("[E] " if best.available_now() else "") + best.current_prompt()
 		target = best
@@ -229,7 +295,7 @@ func _nearest_vehicle() -> Vehicle:
 	var best_d := GameConfig.ENTER_RANGE
 	for n in get_tree().get_nodes_in_group("vehicles"):
 		var v := n as Vehicle
-		if v == null or not v.enterable or v.driver != null:
+		if v == null or v.driver != null or not (v.enterable or v.occupant != null):
 			continue
 		var l := v.to_local(global_position)
 		var d := Vector2(maxf(absf(l.x) - 0.98, 0.0), maxf(absf(l.z) - 2.35, 0.0)).length()
@@ -253,8 +319,38 @@ func _oz_controls() -> void:
 
 
 # ------------------------------------------------------------------ vehicles
+## Pulls the driver out of an occupied car: they land on the pavement beside the door, scared and
+## running, and the car becomes the player's. The witnesses decide whether it becomes heat.
+func carjack(v: Vehicle) -> void:
+	if not v.can_be_jacked():
+		return
+	var spot := v.find_exit_point(0.45, -1.0)
+	var victim := v.eject_occupant()
+	var ped := PedNPC.new()
+	ped.npc_id = "jacked_%d" % Time.get_ticks_msec()
+	ped.display_name = "Shaken driver"
+	ped.role = "ped"
+	ped.position = spot
+	ped.carjack_victim = true
+	if victim != null:
+		victim.free()
+	get_parent().add_child(ped)
+	ped.scare(global_position, 9.0)
+	ped.say_line(NpcLines.pick("carjack_victim")["text"])
+	last_jacked = v
+	hint.emit("Carjacked %s!" % v.display_name)
+	Wanted.commit_crime("carjacking", v.global_position, false, "the driver")
+	Missions.notify("carjacked")
+	enter_vehicle(v)
+
+
 func enter_vehicle(v: Vehicle) -> void:
-	if not v.owned and not v.stolen:
+	if v is PoliceCar:
+		(v as PoliceCar).hijack()
+		hint.emit("You stole a police cruiser! Every cop in town wants it back.")
+		Wanted.commit_crime("police_car_theft", v.global_position, true, "the police")
+		Missions.notify("stole_police_car")
+	elif not v.owned and not v.stolen:
 		v.stolen = true
 		Wanted.commit_crime("car_theft", v.global_position)
 	in_vehicle = v
@@ -264,6 +360,11 @@ func enter_vehicle(v: Vehicle) -> void:
 	velocity = Vector3.ZERO
 	global_position = v.global_position
 	cam_rig.set_target(v, true)
+	target = null
+	target_state = 0
+	_hold_target = null
+	_hold_t = 0.0
+	hold_progress = 0.0
 	prompt = ""
 	prompt_changed.emit("")
 	if dog:
@@ -350,6 +451,13 @@ func ammo_of(id: String) -> int:
 	return -1 if id == Weapons.FISTS else int(SaveManager.arsenal.get(id, 0))
 
 
+func owns_any_gun() -> bool:
+	for id in SaveManager.arsenal:
+		if Weapons.is_gun(str(id)):
+			return true
+	return false
+
+
 func grant_weapon(id: String, ammo: int) -> void:
 	if Weapons.is_gun(id):
 		SaveManager.arsenal[id] = int(SaveManager.arsenal.get(id, 0)) + ammo
@@ -373,7 +481,9 @@ func _refresh_held() -> void:
 	var armR: Node3D = (model.get_meta("parts", {}) as Dictionary).get("elbowR", null)
 	if armR == null:
 		return
-	_held = CharacterBuilder.mesh(armR, CharacterBuilder.box(Vector3(0.08, 0.1, 0.34)), Vector3(0, -0.2, -0.16), CharacterBuilder.mat(Weapons.DEFS[weapon_id]["color"]))
+	_held = WeaponBuilder.build(weapon_id)  # gun model in hand space, see weapon_builder.gd
+	_held.position = Vector3(0, -0.3, -0.02)
+	armR.add_child(_held)
 
 
 ## Hold the wheel key to open it; the mouse picks a sector, releasing equips it.
@@ -435,6 +545,10 @@ static func sector_at(v: Vector2) -> int:
 func _update_combat(delta: float) -> void:
 	_attack_cd = maxf(0.0, _attack_cd - delta)
 	_punch_t = maxf(0.0, _punch_t - delta)
+	if combat_locked:
+		if Input.is_action_just_pressed("attack") and not get_tree().paused:
+			hint.emit("The clerk glares at you. No fighting in here.")
+		return
 	if wheel_open or get_tree().paused or _attack_cd > 0.0:
 		return
 	if Input.is_action_just_pressed("attack") or (weapon_id == "hotdish_hose" and Input.is_action_pressed("attack")):
@@ -446,9 +560,7 @@ func attack() -> int:
 	var def: Dictionary = Weapons.DEFS[weapon_id]
 	_attack_cd = float(def["cooldown"])
 	_punch_t = 0.25
-	var fwd := -model.global_transform.basis.z
-	fwd.y = 0.0
-	fwd = fwd.normalized()
+	var fwd := facing_forward()
 	var hit := 0
 	if Weapons.is_gun(weapon_id):
 		if ammo_of(weapon_id) <= 0:
@@ -456,13 +568,19 @@ func attack() -> int:
 			return 0
 		SaveManager.arsenal[weapon_id] = ammo_of(weapon_id) - 1
 		var from := global_position + Vector3(0, 1.3, 0)
-		var q := PhysicsRayQueryParameters3D.create(from, from + fwd * float(def["range"]), 1 | 8)
+		var q := PhysicsRayQueryParameters3D.create(from, from + fwd * float(def["range"]), 1 | 4 | 8)
 		q.exclude = [get_rid()]
 		var r := get_world_3d().direct_space_state.intersect_ray(q)
-		if not r.is_empty() and r["collider"] is PedNPC:
-			if (r["collider"] as PedNPC).take_hit(float(def["damage"]), "gun", fwd):
+		var col: Object = r.get("collider", null)
+		Wanted.police_targeted(from, r.get("position", q.to), col)
+		if col is PedNPC:
+			if (col as PedNPC).take_hit(float(def["damage"]), "gun", fwd):
 				hit = 1
-				_report_attack(r["collider"], "gunfire")
+				_report_attack(col, "gunfire")
+		elif col is Node and (col as Node).is_in_group("officers") and (col as Node).has_method("take_hit"):
+			if col.call("take_hit", float(def["damage"]), "gun", fwd):
+				hit = 1
+				_report_officer(col as Node3D)
 		else:
 			Wanted.report_incident("gunfire:%d" % int(Time.get_ticks_msec() / 4000), "gunfire", global_position)
 		return hit
@@ -477,19 +595,151 @@ func attack() -> int:
 		if ped.take_hit(float(def["damage"]), "punch", fwd):
 			hit += 1
 			_report_attack(ped, "assault")
+	for n in get_tree().get_nodes_in_group("officers"):
+		var cop := n as Node3D
+		if cop == null or not cop.has_method("take_hit"):
+			continue
+		var od := cop.global_position - global_position
+		od.y = 0.0
+		if od.length() > float(def["range"]) or (od.length() > 0.5 and fwd.dot(od.normalized()) < 0.35):
+			continue
+		if cop.call("take_hit", float(def["damage"]), "punch", fwd):
+			hit += 1
+			_report_officer(cop)
 	return hit
+
+
+func _report_officer(cop: Node3D) -> void:
+	var downed: bool = cop.get("state") == "down"
+	Wanted.report_officer_attack(cop, downed)
+	if downed:
+		hint.emit("Officer down! The heat is rising.")
 
 
 func _report_attack(ped: PedNPC, kind: String) -> void:
 	Wanted.report_incident("%s:%s" % [kind, ped.npc_id], kind, ped.global_position)
 
 
+# ------------------------------------------------------------------ aiming (hold RMB)
+## Aiming needs an owned gun in hand and a player who is free to act (no menu, wheel, pause or car).
+func _update_aim() -> void:
+	var want := Input.is_action_pressed("aim") and input_enabled and not wheel_open and not get_tree().paused \
+		and Weapons.is_gun(weapon_id) and owns(weapon_id) and _eat_t <= 0.0
+	_set_aiming(want)
+
+
+func _set_aiming(on: bool) -> void:
+	if aiming == on:
+		return
+	aiming = on
+	if cam_rig:
+		cam_rig.aiming = on
+
+
+func _apply_aim_pose() -> void:
+	if _held != null and is_instance_valid(_held):
+		_held.rotation.x = -1.55 if aiming else 0.25  # barrel follows the forearm when aimed, low-ready otherwise
+	if not aiming or not model.has_meta("parts"):
+		return
+	var parts: Dictionary = model.get_meta("parts")
+	(parts["armR"] as Node3D).rotation.x = 1.5     # gun arm straight out front
+	(parts["armR"] as Node3D).rotation.z = 0.0
+	(parts["elbowR"] as Node3D).rotation.x = 0.05
+	(parts["armL"] as Node3D).rotation.x = 1.35    # support hand
+	(parts["armL"] as Node3D).rotation.z = 0.28
+	(parts["elbowL"] as Node3D).rotation.x = 0.5
+
+
+# ------------------------------------------------------------------ weight gag
+## Re-applies SaveManager.weight to the model (call after load, respawn or any change).
+func refresh_weight() -> void:
+	_weight_shown = SaveManager.weight
+	CharacterBuilder.apply_weight(model, SaveManager.weight)
+
+
+## Food adds, activity burns; both stay inside 0..WEIGHT_MAX. Returns true when a tier was crossed.
+func add_weight(delta: float) -> bool:
+	var before := SaveManager.weight
+	SaveManager.weight = clampf(before + delta, 0.0, GameConfig.WEIGHT_MAX)
+	refresh_weight()
+	var up: bool = FoodShop.tier(SaveManager.weight) > FoodShop.tier(before)
+	weight_changed.emit(SaveManager.weight, up)
+	return up
+
+
+func _burn_weight(moved: float) -> void:
+	if SaveManager.weight <= 0.0 or moved <= 0.0 or moved > 3.0:   # teleports are not exercise
+		return
+	_burn_accum += moved * GameConfig.WEIGHT_BURN_PER_METER * (1.5 if Input.is_action_pressed("sprint") else 1.0)
+	SaveManager.weight = maxf(0.0, SaveManager.weight - _burn_accum)
+	_burn_accum = 0.0
+	if absf(SaveManager.weight - _weight_shown) > 0.004:
+		refresh_weight()
+		weight_changed.emit(SaveManager.weight, false)
+
+
+## Eats on the spot: Aaron is frozen for EAT_SECONDS with a chewing pose, then the weight lands.
+func start_eating(item_name: String, gain: float) -> void:
+	_eat_t = GameConfig.EAT_SECONDS
+	_eat_text = item_name
+	input_enabled = false
+	velocity = Vector3.ZERO
+	_pending_gain = gain
+
+
+var _pending_gain := 0.0
+signal remark(text: String)
+
+
+func _weight_remark(tier_up: bool) -> void:
+	if tier_up:
+		remark.emit(FoodShop.REMARKS[FoodShop.tier(SaveManager.weight)])
+
+
+func _process(delta: float) -> void:
+	if _eat_t <= 0.0 or not model.has_meta("parts"):
+		return
+	_eat_t -= delta
+	var parts: Dictionary = model.get_meta("parts")
+	var bite := 0.5 + 0.5 * sin(_eat_t * 11.0)
+	(parts["armR"] as Node3D).rotation.x = 1.25 + 0.25 * bite   # hand to mouth, again and again
+	(parts["elbowR"] as Node3D).rotation.x = 2.0 - 0.5 * bite
+	(parts["armL"] as Node3D).rotation.x = 0.3                  # holding the basket
+	(parts["head"] as Node3D).rotation.x = -0.12 * bite          # chew
+	if _eat_t <= 0.0:
+		input_enabled = not seated
+		var up := add_weight(_pending_gain)
+		SaveManager.save_game()
+		ate.emit(_eat_text)
+		_weight_remark(up)
+
+
+## Flat unit vector Aaron faces. Hit detection, shots and the punch pose all use this one vector.
+## The rig faces -Z, so a +X shoulder rotation swings a hanging arm forward (-Z).
+func facing_forward() -> Vector3:
+	var fwd := -model.global_transform.basis.z
+	fwd.y = 0.0
+	return fwd.normalized() if fwd.length() > 0.001 else Vector3.FORWARD
+
+
 func _apply_punch_pose() -> void:
 	if _punch_t <= 0.0 or not model.has_meta("parts"):
 		return
-	var armR: Node3D = (model.get_meta("parts") as Dictionary).get("armR", null)
+	var parts: Dictionary = model.get_meta("parts")
+	var swing := sin(clampf(_punch_t / 0.25, 0.0, 1.0) * PI)
+	var armR: Node3D = parts.get("armR", null)
 	if armR:
-		armR.rotation.x = -1.5 * sin(clampf(_punch_t / 0.25, 0.0, 1.0) * PI)
+		armR.rotation.x = 1.45 * swing   # forward and up, straight at the target
+		armR.rotation.z = 0.0
+	var elbowR: Node3D = parts.get("elbowR", null)
+	if elbowR:
+		elbowR.rotation.x = lerpf(elbowR.rotation.x, 0.0, swing)  # arm extends rather than staying bent
+	var torso: Node3D = parts.get("torso", null)
+	if torso:
+		torso.rotation.y = 0.35 * swing  # shoulder drives through the punch
+	var armL: Node3D = parts.get("armL", null)
+	if armL:
+		armL.rotation.x = -0.5 * swing   # guard hand pulls back
 
 
 ## Closes the wheel (used by Esc before the pause menu sees it).

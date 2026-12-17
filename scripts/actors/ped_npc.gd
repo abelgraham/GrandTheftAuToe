@@ -30,6 +30,19 @@ var _flee_from := Vector3.ZERO
 var _last_hit_msec := -100000
 var _stars: Label3D
 var knockouts := 0
+var carjack_victim := false   # dropped out of a stolen car: keeps the player's clothes-colour out of it
+var _bark_t := 0.0
+# --- ambient crowd (AmbientCrowd owns these peds; fixed story peds leave them at defaults) ---
+var look_seed := -1            # >= 0: Appearance.roll seed, so each ambient ped looks different
+var ambient := false           # spawned/despawned by AmbientCrowd
+var ambient_goal := Vector3.ZERO
+var ambient_next := Callable() # func(ped, stuck: bool) -> Vector3  next sidewalk waypoint
+var walk_speed := 1.6
+var _pause_t := 0.0
+var _stuck_t := 0.0
+var _stuck_pos := Vector3.ZERO
+var _tag_t := 0.0
+const TAG_RANGE := 6.0
 
 const MAX_HP := 60.0
 const HIT_COOLDOWN_MSEC := 900   # one collision or punch can only register once
@@ -56,7 +69,10 @@ func _ready() -> void:
 		model.position = Vector3(0, -0.4, 0.02)
 		CharacterBuilder.seat_pose(model)
 	else:
-		model = CharacterBuilder.build_person(shirt, pants, hat)
+		if look_seed >= 0:
+			model = CharacterBuilder.build_person(shirt, pants, hat, Appearance.DEFAULT_SKIN, look_seed, "ped")
+		else:
+			model = CharacterBuilder.build_person(shirt, pants, hat)
 	add_child(model)
 	home = global_position
 	_label = CharacterBuilder.label(self, display_name, Vector3(0, 2.15, 0), 0.3, Color(1, 1, 1, 0.85))
@@ -64,6 +80,10 @@ func _ready() -> void:
 	_label.no_depth_test = false
 	if role == "ped":
 		add_to_group("pedestrians")
+	if ambient:
+		add_to_group("ambient_peds")
+		_label.visible = false   # name tag only when the player is close (see _update_tag)
+		_stuck_pos = global_position
 	if role in ["ped", "lookout", "witness"]:
 		add_to_group("witnesses")
 	if role == "lookout":
@@ -103,6 +123,48 @@ func take_hit(damage: float, kind: String, dir: Vector3) -> bool:
 	return true
 
 
+## Runs from `from` for `seconds` (a threat, a carjacking). Only ordinary pedestrians panic;
+## story characters keep their posts.
+func scare(from: Vector3, seconds: float) -> void:
+	if role != "ped" or state == "down":
+		return
+	var away := global_position - from
+	away.y = 0.0
+	if away.length() < 0.1:
+		away = Vector3.FORWARD
+	_flee_from = global_position - away.normalized() * 3.0
+	state = "flee"
+	_hit_t = seconds
+	_label.text = "%s (scared!)" % display_name
+
+
+## A short speech bubble over the head; also appears as a subtitle when the player is near.
+func say_line(text: String) -> void:
+	var l := get_node_or_null("Bark") as Label3D
+	if l == null:
+		l = CharacterBuilder.label(self, text, Vector3(0, 2.55, 0), 0.32, Color(1, 0.95, 0.6))
+		l.name = "Bark"
+		l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	l.text = text
+	l.visible = true
+	_bark_t = 3.0
+	var speaker := ("ped_m" if (look_seed & 1) == 0 else "ped_f") if ambient else display_name
+	var recording := NpcLines.for_subtitle(speaker, text)
+	var source := get_node_or_null("Speech") as AudioStreamPlayer3D
+	if source:
+		source.stop()
+	if recording:
+		if not source:
+			source = AudioStreamPlayer3D.new()
+			source.name = "Speech"
+			add_child(source)
+			source.position.y = 1.6
+			source.max_distance = 12.0
+		source.stream = recording
+		source.play()
+		_bark_t = recording.get_length() + 0.15
+
+
 func _go_down() -> void:
 	state = "down"
 	knockouts += 1
@@ -127,8 +189,24 @@ func _get_up() -> void:
 	_label.text = display_name
 
 
+## Pedestrians who find a gun pointed at them panic and run.
+func _watch_for_gun(delta: float) -> void:
+	if role != "ped" or state in ["flee", "down", "stagger"]:
+		return
+	var p := get_tree().get_first_node_in_group("player") as Player
+	if p == null or not p.aiming:
+		return
+	var to := global_position - p.global_position
+	to.y = 0.0
+	if to.length() > 9.0 or to.length() < 0.2 or p.facing_forward().dot(to.normalized()) < 0.9:
+		return
+	scare(p.global_position, 8.0)
+	say_line(NpcLines.pick("ped_gun")["text"])
+	Missions.notify("ped_threatened")
+
+
 func _recover() -> void:
-	state = "walk" if patrol.size() > 1 else "idle"
+	state = "walk" if (patrol.size() > 1 or ambient) else "idle"
 	_label.text = display_name
 
 
@@ -152,7 +230,7 @@ func distract(src: Node3D, lure: Vector3, duration: float) -> void:
 
 
 func reset_state() -> void:
-	state = "walk" if (role == "ped" and patrol.size() > 1) else "idle"
+	state = "walk" if (role == "ped" and (patrol.size() > 1 or ambient)) else "idle"
 	_label.text = display_name
 	model.rotation.x = 0.0
 	model.position.y = 0.0
@@ -167,6 +245,13 @@ func reset_state() -> void:
 
 func _physics_process(delta: float) -> void:
 	_anim_t += delta
+	if _bark_t > 0.0:
+		_bark_t -= delta
+		if _bark_t <= 0.0 and has_node("Bark"):
+			$Bark.visible = false
+	_watch_for_gun(delta)
+	if ambient:
+		_update_tag(delta)
 	var spd := 0.0
 	match state:
 		"stagger":
@@ -210,11 +295,14 @@ func _physics_process(delta: float) -> void:
 				state = "idle"
 				_label.text = display_name
 		"walk":
-			var goal2 := patrol[_patrol_i]
-			if Vector2(goal2.x - global_position.x, goal2.z - global_position.z).length() < 0.6:
-				_patrol_i = (_patrol_i + 1) % patrol.size()
-			else:
-				spd = _step_toward(goal2, 1.7, delta)
+			if ambient:
+				spd = _ambient_walk(delta)
+			elif patrol.size() > 1:
+				var goal2 := patrol[_patrol_i]
+				if Vector2(goal2.x - global_position.x, goal2.z - global_position.z).length() < 0.6:
+					_patrol_i = (_patrol_i + 1) % patrol.size()
+				else:
+					spd = _step_toward(goal2, 1.7, delta)
 		_:
 			if role == "johnny" and Wanted.player:
 				_face(Wanted.player.global_position, delta)
@@ -243,3 +331,46 @@ func _step_toward(goal: Vector3, spd: float, delta: float) -> float:
 func _face(goal: Vector3, delta: float) -> void:
 	var d := goal - global_position
 	model.rotation.y = lerp_angle(model.rotation.y, atan2(-d.x, -d.z), clampf(6.0 * delta, 0.0, 1.0))
+
+
+## True while AmbientCrowd may not remove or move this ped (story-safe: only calm walkers qualify).
+func ambient_busy() -> bool:
+	return state not in ["walk", "idle"] or carjack_victim or has_meta("protected") or has_meta("in_conversation")
+
+
+## Ambient sidewalk walk: follow waypoints supplied by AmbientCrowd, pause now and then,
+## and ask for a new route when stuck against a prop.
+func _ambient_walk(delta: float) -> float:
+	if _pause_t > 0.0:
+		_pause_t -= delta
+		return 0.0
+	if not ambient_next.is_valid():
+		return 0.0
+	if ambient_goal == Vector3.ZERO:
+		ambient_goal = ambient_next.call(self, false)
+	if Vector2(ambient_goal.x - global_position.x, ambient_goal.z - global_position.z).length() < 0.6:
+		ambient_goal = ambient_next.call(self, false)
+		if randf() < 0.12:
+			_pause_t = randf_range(1.5, 4.0)
+		_stuck_pos = global_position
+		_stuck_t = 0.0
+		return 0.0
+	_stuck_t += delta
+	if _stuck_t > 1.5:
+		if global_position.distance_to(_stuck_pos) < 0.4:
+			ambient_goal = ambient_next.call(self, true)
+		_stuck_pos = global_position
+		_stuck_t = 0.0
+	return _step_toward(ambient_goal, walk_speed, delta)
+
+
+## The name tag only shows when the player is within TAG_RANGE.
+func _update_tag(delta: float) -> void:
+	_tag_t -= delta
+	if _tag_t > 0.0:
+		return
+	_tag_t = 0.2
+	var p := Wanted.player
+	var near: bool = p != null and is_instance_valid(p) and p.global_position.distance_to(global_position) < TAG_RANGE
+	if _label != null:
+		_label.visible = near

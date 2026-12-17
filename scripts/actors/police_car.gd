@@ -20,6 +20,7 @@ var _flash := 0.0
 func _ready() -> void:
 	enterable = false
 	owned = true
+	display_name = "Police Cruiser"
 	body_color = Color(0.08, 0.08, 0.1)
 	super._ready()
 	ai_active = true
@@ -46,8 +47,25 @@ func _max_speed() -> float:
 ## The driver gets out (see Wanted._maintain_units). The car stops and stays parked.
 func dismount() -> void:
 	has_driver = false
+	enterable = true   # an abandoned cruiser can be stolen
+	owned = false
 	_path = PackedVector3Array()
 	throttle = 0.0
+
+
+## The player takes the abandoned cruiser. It stops being a police unit (no more dispatch, no
+## despawn, no stand-down timer) but keeps its livery and light bar, so everyone can see what it is.
+func hijack() -> void:
+	has_driver = false
+	leaving = false
+	ai_active = false
+	owned = false
+	stolen = true
+	remove_from_group("police_units")
+	remove_from_group("police_cars")
+	if _siren:
+		_siren.stop()
+	handbrake = false
 
 
 func stand_down() -> void:

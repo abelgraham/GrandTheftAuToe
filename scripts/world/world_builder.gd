@@ -33,11 +33,15 @@ func build(with_navigation := true) -> void:
 	_blocks()
 	_buildings()
 	_props()
+	MapDetail.build(self)
 	_river()
+	TownRoads.build(self)
+	TownLandmarks.build(self)
 	_boundaries()
 	_flush_windows()
 	_flush_sills()
 	graph.build(X_LINES, Z_LINES, -X_EDGE + 5.0, X_EDGE - 5.0, Z_NORTH + 5.0, Z_SOUTH)
+	TownRoads.extend_graph(graph)
 	if with_navigation:
 		_bake_nav()
 
@@ -132,7 +136,9 @@ func _environment() -> void:
 
 
 func _ground_and_roads() -> void:
-	_solid(Vector3(0, -0.5, 0), Vector3(260, 1, 260), Color(0.9, 0.93, 0.98), null, 1.0)
+	var gx0 := -130.0
+	var gx1 := TownLayout.X_MAX + 8.0
+	_solid(Vector3((gx0 + gx1) * 0.5, -0.5, 0), Vector3(gx1 - gx0, 1, 260), Color(0.9, 0.93, 0.98), null, 1.0)
 	var road := Color(0.17, 0.19, 0.23)
 	var len_v := Z_SOUTH - Z_NORTH
 	for x: float in X_LINES:
@@ -205,10 +211,10 @@ func _buildings() -> void:
 	# Block C: pawn shop (faces north to the main street), cheese curds, ice fishing
 	_building(-30, 13, 18, 9, 10, Color(0.5, 0.25, 0.2), "LUCKY LOOP PAWN\nWE BUY GOLD & REGRETS", "n")
 	_building(-13, 32, 14, 10, 30, Color(0.7, 0.55, 0.3), "CHEESE CURD\nEMPORIUM", "n")
-	_building(-34, 44, 26, 8, 16, Color(0.4, 0.5, 0.45), "ICE FISHING SUPPLY", "n")
+	_building(-34, 44, 26, 8, 16, Color(0.4, 0.5, 0.45), "WALLEYE ARMS\nGUNS & AMMO", "n")
 	# Block D: Johnny's accessible home, hotel, laundromat
 	var home := _building(30, 14, 14, 7, 10, Color(0.8, 0.75, 0.6), "", "n")
-	_solid(Vector3(27, 0.225, 5.75), Vector3(2.2, 0.15, 3.52), Color(0.55, 0.55, 0.58), statics).rotation.x = -0.128
+	_solid(Vector3(27, 0.225, 6.3), Vector3(2.2, 0.15, 2.5), Color(0.55, 0.55, 0.58), statics).rotation.x = -0.128
 	_solid(Vector3(27, 0.225, 8.25), Vector3(6, 0.45, 1.5), Color(0.55, 0.55, 0.58))
 	_label(home, "JOHNNY'S", Vector3(-3, 2.2, -5.05), 0.5, Color(0.2, 0.2, 0.25), PI)
 	_building(45, 38, 18, 11, 22, Color(0.5, 0.5, 0.55), "HOTEL GRANITE", "n")
@@ -226,6 +232,8 @@ func _buildings() -> void:
 	for i in 14:
 		var a := TAU * i / 14.0
 		var r := 118.0
+		if cos(a) * r > 80.0:
+			continue   # the east side is the real town now
 		_building(cos(a) * r, sin(a) * r, 16, _rng.randf_range(20, 42), 16, Color(0.25, 0.3, 0.4), "", "s", false)
 
 
@@ -464,7 +472,8 @@ func _props() -> void:
 	# road-closed barriers at the ends of every road + beyond-the-map snowbanks
 	for z: float in Z_LINES:
 		_barrier(-X_EDGE + 1.0, z, PI / 2.0)
-		_barrier(X_EDGE - 1.0, z, PI / 2.0)
+		if not TownLayout.EAST_ROAD_Z.has(z):
+			_barrier(X_EDGE - 1.0, z, PI / 2.0)   # the two east roads run on across the bridges
 	for x: float in X_LINES:
 		_barrier(x, Z_NORTH + 1.0, 0.0)
 	# pawn-shop alley dressing + the envelope crate
@@ -477,15 +486,17 @@ func _props() -> void:
 	# graffiti wall on the pawn shop's west face
 	_label(self, "HOTDISH", Vector3(-39.1, 3.6, 12.5), 1.6, Color(0.9, 0.35, 0.55), -PI / 2.0)
 	# snow piles (plow berms)
-	for p in [Vector3(-58, 0, -8), Vector3(-2, 0, 8), Vector3(58, 0, -8), Vector3(14, 0, 8), Vector3(-34, 0, 8.6), Vector3(2, 0, -8)]:
+	for p in [Vector3(-50, 0, -10), Vector3(-10, 0, -11), Vector3(51, 0, -12),
+			Vector3(15, 0, 17), Vector3(-50, 0, 32), Vector3(12, 0, -12)]:
 		var pile := CharacterBuilder.mesh(self, CharacterBuilder.sphere(1.6), p + Vector3(0, 0.2, 0), _mat(Color(0.82, 0.86, 0.92), 1.0))
 		pile.scale = Vector3(1.4, 0.55, 1.0)
+		pile.add_to_group("plow_berms")
 	# billboard
-	_solid(Vector3(-20, 2.5, 64.2), Vector3(0.4, 5.0, 0.4), Color(0.3, 0.3, 0.32))
-	_solid(Vector3(-8, 2.5, 64.2), Vector3(0.4, 5.0, 0.4), Color(0.3, 0.3, 0.32))
-	_deco(Vector3(-14, 5.2, 64.2), Vector3(14, 3.0, 0.3), Color(0.1, 0.2, 0.45), self)
-	_label(self, "ST. CLOUD\nTHE GRANITE CITY\nUFF DA.", Vector3(-14, 5.2, 64.0), 1.1, Color(1, 1, 1), PI)
-	_label(self, "ST. CLOUD\nTHE GRANITE CITY\nUFF DA.", Vector3(-14, 5.2, 64.4), 1.1, Color(1, 1, 1), 0.0)
+	_solid(Vector3(-20, 2.5, 67.7), Vector3(0.4, 5.0, 0.4), Color(0.3, 0.3, 0.32))
+	_solid(Vector3(-8, 2.5, 67.7), Vector3(0.4, 5.0, 0.4), Color(0.3, 0.3, 0.32))
+	_deco(Vector3(-14, 5.2, 67.7), Vector3(14, 3.0, 0.3), Color(0.1, 0.2, 0.45), self)
+	_label(self, "ST. CLOUD\nTHE GRANITE CITY\nUFF DA.", Vector3(-14, 5.2, 67.5), 1.1, Color(1, 1, 1), PI)
+	_label(self, "ST. CLOUD\nTHE GRANITE CITY\nUFF DA.", Vector3(-14, 5.2, 67.9), 1.1, Color(1, 1, 1), 0.0)
 
 
 func _tree(x: float, z: float) -> void:
@@ -534,8 +545,9 @@ func _river() -> void:
 
 func _boundaries() -> void:
 	for spec in [
-		[Vector3(0, 3, -98), Vector3(204, 6, 6)], [Vector3(0, 3, 98), Vector3(204, 6, 6)],
-		[Vector3(-98, 3, 0), Vector3(6, 6, 204)], [Vector3(98, 3, 0), Vector3(6, 6, 204)],
+		[Vector3((TownLayout.X_MIN + TownLayout.X_MAX) * 0.5, 3, -98), Vector3(TownLayout.X_MAX - TownLayout.X_MIN + 12.0, 6, 6)],
+		[Vector3((TownLayout.X_MIN + TownLayout.X_MAX) * 0.5, 3, 98), Vector3(TownLayout.X_MAX - TownLayout.X_MIN + 12.0, 6, 6)],
+		[Vector3(-98, 3, 0), Vector3(6, 6, 204)], [Vector3(TownLayout.X_MAX + 3.0, 3, 0), Vector3(6, 6, 204)],
 	]:
 		_solid(spec[0], spec[1], Color(0.85, 0.9, 0.96), null, 1.0)
 

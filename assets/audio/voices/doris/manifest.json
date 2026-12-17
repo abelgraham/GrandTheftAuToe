@@ -1,0 +1,43 @@
+{
+  "character": "Doris",
+  "voice_id": "XrExE9yKIg1WjnnlVkGX",
+  "model_id": "eleven_multilingual_v2",
+  "test_id": "doris.greet.0",
+  "lines": [
+    {
+      "id": "doris.greet.0",
+      "text": "Well hello, dear.",
+      "audio": "res://assets/audio/voices/doris/doris.greet.0.res",
+      "request_sha256": "bbe7d72300597131142794f10be651452b9de5145d5897202466520c296385db",
+      "audio_sha256": "c619bbef2c039baeb1e756d84b2581b775f98faf21c9ea7d3aa7a71cd30ef899"
+    },
+    {
+      "id": "doris.greet.1",
+      "text": "Oh, it's you. Come closer, I can't see.",
+      "audio": "res://assets/audio/voices/doris/doris.greet.1.res",
+      "request_sha256": "a1ec8b6869b2ace134bda7d2a4c32326b48720d3fb9bf4dbce5de9bfbfc360df",
+      "audio_sha256": "e155dee9eb6f5a2c7ca1cdbb6429622a92fcdd00ba57664191ea63103a86cc55"
+    },
+    {
+      "id": "doris.greet.2",
+      "text": "Aaron. Did you eat today?",
+      "audio": "res://assets/audio/voices/doris/doris.greet.2.res",
+      "request_sha256": "68435d57d768e6d54679f7f5781c65b4a9f091e48e220b3a3f4149adae3271e5",
+      "audio_sha256": "9808a796b8ee9207ab411274e4d9dbd73650ecbc3d6d190f222c824cc7e07243"
+    },
+    {
+      "id": "doris.thanks.0",
+      "text": "Bless you, dear. The pie smells perfect.",
+      "audio": "res://assets/audio/voices/doris/doris.thanks.0.res",
+      "request_sha256": "c8261dd96a43539215e1205cbf3d1b44adfbb2323e31a2d49cea44c4c7316f88",
+      "audio_sha256": "346a9e91f2fbcaa14a03daae8b0544daeefb7b2cc64113801c45780e6d961bb9"
+    },
+    {
+      "id": "doris.thanks.1",
+      "text": "You're a good boy. Better than your reputation.",
+      "audio": "res://assets/audio/voices/doris/doris.thanks.1.res",
+      "request_sha256": "ab78fa0d0f821078a2c2843fce826c674b24de5630a802b35cff68c1575c1ae2",
+      "audio_sha256": "2299d5838697d9c73660a2518890494463153b57d327f1901abdd5bd2181ca5b"
+    }
+  ]
+}

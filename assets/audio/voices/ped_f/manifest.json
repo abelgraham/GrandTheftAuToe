@@ -1,0 +1,64 @@
+{
+  "character": "Pedestrian (woman)",
+  "voice_id": "cgSgspJ2msm6clMCkdW9",
+  "model_id": "eleven_multilingual_v2",
+  "test_id": "ped_f.greet.0",
+  "lines": [
+    {
+      "id": "ped_f.greet.0",
+      "text": "Oh hi, hon! Cold enough for ya?",
+      "audio": "res://assets/audio/voices/ped_f/ped_f.greet.0.res",
+      "request_sha256": "a3891258255c1a8b8bdbf8743b201ac387492d553cc04c321cec7a40481f7ff7",
+      "audio_sha256": "33844d6d4634bcea89997b8a1d48b83b03fdd2e47c0e9013c3b227e5150154ae"
+    },
+    {
+      "id": "ped_f.greet.1",
+      "text": "Well hello there!",
+      "audio": "res://assets/audio/voices/ped_f/ped_f.greet.1.res",
+      "request_sha256": "1b6c85e4b92624c70edee524bd45b0a648ad2ced4d5db58bc786e4bfd1cfd3c1",
+      "audio_sha256": "9ece7e344975d038e8995062a12eeb1e5f9a6a8145b0ca174ffc41fc9deb1293"
+    },
+    {
+      "id": "ped_f.greet.2",
+      "text": "Aaron! I listen every morning.",
+      "audio": "res://assets/audio/voices/ped_f/ped_f.greet.2.res",
+      "request_sha256": "a38f28b841771d700465bc9bb21583f35afc8d10412743ae7540b8dd42f92b6b",
+      "audio_sha256": "ebd4d47af516a0bdb96f0d9de9b8f817a6374fe45c7471efb4609ac1ebb2562e"
+    },
+    {
+      "id": "ped_f.greet.3",
+      "text": "Hi! Don't slip, it's glare ice.",
+      "audio": "res://assets/audio/voices/ped_f/ped_f.greet.3.res",
+      "request_sha256": "9a5c70b2bb62b1b686ac10131add259b88f3f265ed83e1652efb3a18177c75f8",
+      "audio_sha256": "d9c6f71f21fdbc8c76172064c9517df7c15f8827591df2c33258ee80e1f01de8"
+    },
+    {
+      "id": "ped_f.weather.0",
+      "text": "They say snow by Tuesday. They always say that.",
+      "audio": "res://assets/audio/voices/ped_f/ped_f.weather.0.res",
+      "request_sha256": "7390185732a419289148fb12e1f5c70c90809fc0002592276fc14ca1afd5b558",
+      "audio_sha256": "ec7ee01ccaa963b443e53a23060944b9b7ec404bfd41deb11523b1d4d69c1181"
+    },
+    {
+      "id": "ped_f.weather.1",
+      "text": "I put the boots on at the door. Always the boots.",
+      "audio": "res://assets/audio/voices/ped_f/ped_f.weather.1.res",
+      "request_sha256": "a18e01bbc97d07b3ac3c0ec97ff26eaa86ec75070d0cd1d6123dc36106b5a8d2",
+      "audio_sha256": "c64aa66b01c151d3bff1d58e85740a30fed91ede24eb32a5f9c6d4c459e568e4"
+    },
+    {
+      "id": "ped_f.weather.2",
+      "text": "It's not the cold, it's the wind. Okay, it's the cold.",
+      "audio": "res://assets/audio/voices/ped_f/ped_f.weather.2.res",
+      "request_sha256": "6a8b7381356952aadd775f4cf58dc36ba89baefe5b74149b396318eef92926f2",
+      "audio_sha256": "020a8c6dbcacdd83fecd6737480b7d09a85e59f29c7be91fe0149e00c6593978"
+    },
+    {
+      "id": "ped_f.weather.3",
+      "text": "Looks like a three-scarf day.",
+      "audio": "res://assets/audio/voices/ped_f/ped_f.weather.3.res",
+      "request_sha256": "c19b013d35a811a8ac8c59aa9140db80222bc29b31162474ba099d0eb931eced",
+      "audio_sha256": "48a43a684b1d84cb56602b907036aa7d64f8c9f15520f93d0f54b0d3bffbb57c"
+    }
+  ]
+}

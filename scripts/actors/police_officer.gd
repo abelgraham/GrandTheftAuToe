@@ -18,8 +18,25 @@ var _last_pos := Vector3.ZERO
 var _stuck_count := 0
 var _leave_t := 0.0
 var _path_i := 0
+var _cs: CollisionShape3D
+var hp := GameConfig.OFFICER_HP
+var state := "chase"   # chase | distracted | stagger | down
+var knockouts := 0
+var _hit_t := 0.0
+var _last_hit_msec := -10000
+var _distract_t := 0.0
+var _distract_cd := 0.0
+var _lure := Vector3.ZERO
+var _flag: Label3D
 const ACCEL := 38.0  ## m/s^2: ramps up after leaving the car and eases through corners
 const TURN_RATE := 11.0
+const AIM_TIME := 1.05
+const SHOT_INTERVAL := 1.65
+var aim_time := 0.0
+var shots_fired := 0
+var _shot_delay := 0.0
+var _sidearm: MeshInstance3D
+var _aim_point := Vector3.ZERO
 
 
 func _ready() -> void:
@@ -32,6 +49,7 @@ func _ready() -> void:
 	cs.shape = cap
 	cs.position = Vector3(0, 0.9, 0)
 	add_child(cs)
+	_cs = cs
 	model = CharacterBuilder.build_person(Color(0.1, 0.14, 0.3), Color(0.07, 0.09, 0.2), Color(0.05, 0.07, 0.15))
 	add_child(model)
 	add_to_group("police_units")
@@ -41,14 +59,128 @@ func _ready() -> void:
 
 
 func stand_down() -> void:
+	_lower_weapon()
 	leaving = true
 	_leave_t = 6.0
 
 
+func is_incapacitated() -> bool:
+	return state == "stagger" or state == "down"
+
+
+func is_distracted() -> bool:
+	return state == "distracted"
+
+
+func can_be_distracted() -> bool:
+	return not leaving and state == "chase" and _distract_cd <= 0.0
+
+
+## Fist, bullet or spray. Returns false when ignored (already down, standing down, or inside the
+## tiny cooldown that stops one rapid-fire burst from counting twice).
+func take_hit(damage: float, _kind: String, dir: Vector3) -> bool:
+	var now := Time.get_ticks_msec()
+	if leaving or state == "down" or now - _last_hit_msec < 100:
+		return false
+	_last_hit_msec = now
+	_lower_weapon()
+	hp -= damage
+	var d := Vector3(dir.x, 0, dir.z).normalized()
+	velocity = d * clampf(damage * 0.1, 1.5, 7.0)
+	_path = PackedVector3Array()
+	_distract_t = 0.0
+	if hp <= 0.0:
+		_go_down()
+	else:
+		state = "stagger"
+		_hit_t = GameConfig.OFFICER_STAGGER_TIME
+		_set_flag("")
+	return true
+
+
+func _go_down() -> void:
+	state = "down"
+	knockouts += 1
+	_hit_t = GameConfig.OFFICER_DOWN_TIME
+	model.rotation.x = PI * 0.5   # knocked flat on his back
+	model.position.y = 0.25
+	if _cs:
+		_cs.set_deferred("disabled", true)   # nobody snags on a body
+	_set_flag("* * *", 0.9)   # dizzy stars hover over the body
+
+
+func _get_up() -> void:
+	state = "chase"
+	hp = GameConfig.OFFICER_HP * 0.6
+	model.rotation.x = 0.0
+	model.position.y = 0.0
+	if _cs:
+		_cs.set_deferred("disabled", false)
+	_set_flag("")
+	_path = PackedVector3Array()
+	_repath_t = 0.0
+
+
+## Oz drew him off: he heads for the lure instead of Aaron, sees nothing and arrests nobody for a
+## few seconds, then goes straight back to the chase.
+func distract(_src: Node3D, lure: Vector3, duration: float) -> void:
+	_lower_weapon()
+	if not can_be_distracted():
+		return
+	state = "distracted"
+	_lure = lure
+	_distract_t = duration
+	_path = PackedVector3Array()
+	_repath_t = 0.0
+	_set_flag("( ? )")
+
+
+func _set_flag(text: String, height := 2.3) -> void:
+	if text == "":
+		if _flag:
+			_flag.visible = false
+		return
+	if _flag == null:
+		_flag = CharacterBuilder.label(self, text, Vector3(0, 2.3, 0), 0.4, Color(1, 0.9, 0.3))
+		_flag.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	_flag.text = text
+	_flag.position.y = height
+	_flag.visible = true
+
+
+func _tick_incapacitated(delta: float) -> void:
+	velocity.x = move_toward(velocity.x, 0.0, (14.0 if state == "stagger" else 10.0) * delta)
+	velocity.z = move_toward(velocity.z, 0.0, (14.0 if state == "stagger" else 10.0) * delta)
+	if state == "down":
+		velocity.y = 0.0   # the collider is off while he lies there: gravity would drop him through the street
+	else:
+		velocity.y = -0.5 if is_on_floor() else velocity.y - GameConfig.GRAVITY * delta
+	move_and_slide()
+	if leaving:
+		_leave_t -= delta
+		if _leave_t <= 0.0:
+			queue_free()
+		return
+	_hit_t -= delta
+	if state == "stagger":
+		model.rotation.x = 0.35 * clampf(_hit_t / GameConfig.OFFICER_STAGGER_TIME, 0.0, 1.0)   # rocks back, then straightens
+		CharacterBuilder.animate(model, 0.0, _anim_t)
+		if _hit_t <= 0.0:
+			model.rotation.x = 0.0
+			state = "chase"
+	elif _hit_t <= 0.0:
+		_get_up()
+
+
 func _physics_process(delta: float) -> void:
 	_anim_t += delta
+	_shot_delay = maxf(0.0, _shot_delay - delta)
+	_distract_cd = maxf(0.0, _distract_cd - delta)
 	var player := Wanted.player
 	if player == null:
+		return
+	if is_incapacitated():
+		_tick_incapacitated(delta)
 		return
 	if leaving:
 		_leave_t -= delta
@@ -57,7 +189,7 @@ func _physics_process(delta: float) -> void:
 			queue_free()
 		return
 	_sight_t -= delta
-	if _sight_t <= 0.0:
+	if _sight_t <= 0.0 and state != "distracted":
 		_sight_t = 0.25
 		var eye := global_position + Vector3(0, 1.6, 0)
 		var target := player.global_position + Vector3(0, 1.0, 0)
@@ -65,7 +197,18 @@ func _physics_process(delta: float) -> void:
 			Wanted.report_sighting(player.global_position)
 	var dest := player.global_position
 	var spd := GameConfig.OFFICER_SPEED
-	if Wanted.state != Wanted.State.PURSUIT:
+	if state == "distracted":
+		_distract_t -= delta
+		if _distract_t <= 0.0:
+			state = "chase"
+			_distract_cd = GameConfig.OFFICER_DISTRACT_COOLDOWN
+			_set_flag("")
+			_path = PackedVector3Array()
+			_repath_t = 0.0
+		else:
+			dest = _lure
+			spd = GameConfig.OFFICER_SPEED * 0.7
+	elif Wanted.state != Wanted.State.PURSUIT:
 		_search_wait -= delta
 		if global_position.distance_to(_search_pt) < 1.5 or _search_pt == Vector3.ZERO:
 			if _search_wait <= 0.0:
@@ -78,8 +221,88 @@ func _physics_process(delta: float) -> void:
 		else:
 			dest = _search_pt
 			spd = GameConfig.OFFICER_SPEED * 0.6
+	if _engage(player, delta):
+		return
 	_move(dest, spd, delta)
 	_check_stuck(delta, spd)
+
+
+func _lower_weapon() -> void:
+	if aim_time > 0 and state == "chase":
+		_set_flag("")
+	aim_time = 0
+	if _sidearm:
+		_sidearm.visible = false
+
+
+func _clear_shot(origin: Vector3, target: Vector3) -> bool:
+	var query := PhysicsRayQueryParameters3D.create(origin, target, 1 | 4 | 8)
+	query.exclude = [get_rid()]
+	return get_world_3d().direct_space_state.intersect_ray(query).is_empty()
+
+
+## Return fire. Intentionally holds fire (and lowers the weapon) while the player is combat_locked:
+## shop and bar interiors such as Stoney's are safe from police bullets, just as the player cannot
+## shoot or punch there. Heat is untouched, so the chase resumes the moment he steps outside.
+## Anything on layers 1, 3 or 4 (walls, vehicles, pedestrians, other officers) blocks the line,
+## so a shot never passes through an NPC.
+func _engage(player: Player, delta: float) -> bool:
+	var target := player.global_position + Vector3.UP * 1.14
+	var eye := global_position + Vector3.UP * 1.45
+	var distance := eye.distance_to(target)
+	if state != "chase" or leaving or not Wanted.return_fire or Wanted.state != Wanted.State.PURSUIT \
+			or not Wanted.enabled or not player.input_enabled or player.in_vehicle or player.combat_locked \
+			or distance < 2.7 or distance > 22 or _shot_delay > 0 or not _clear_shot(eye, target):
+		_lower_weapon()
+		return false
+	if not _sidearm:
+		_sidearm = WeaponBuilder.build("mitten_popper")
+		var elbow: Node3D = model.get_meta("parts")["elbowR"]
+		elbow.add_child(_sidearm)
+		_sidearm.position = Vector3(0, -.3, -.02)
+		_sidearm.rotation.x = -1.55
+	if aim_time == 0:
+		_set_flag("AIMING")
+		_sidearm.show()
+		_aim_point = target
+	aim_time += delta
+	# Commit to the shot early enough for a sidestep to work.
+	if aim_time < AIM_TIME - .32:
+		_aim_point = target
+	_move(global_position, 0, delta)
+	var dir := _aim_point - global_position
+	model.rotation.y = lerp_angle(model.rotation.y, atan2(-dir.x, -dir.z), minf(1, delta * TURN_RATE))
+	var parts: Dictionary = model.get_meta("parts")
+	var lift := smoothstep(0, .36, aim_time)
+	parts.armR.rotation.x = lift * 1.49
+	parts.elbowR.rotation.x = lift * .06
+	parts.armL.rotation.x = lift * 1.26
+	parts.armL.rotation.z = lift * .32
+	parts.elbowL.rotation.x = lift * .64
+	if aim_time >= AIM_TIME:
+		var muzzle: Vector3 = _sidearm.get_node("Muzzle").global_position
+		if _clear_shot(eye, muzzle) and _clear_shot(muzzle, _aim_point):
+			shots_fired += 1
+			_trace(muzzle, _aim_point)
+			if target.distance_to(_aim_point) < .49:
+				Wanted.police_hit()
+		_shot_delay = SHOT_INTERVAL
+		_lower_weapon()
+	return true
+
+
+func _trace(origin: Vector3, target: Vector3) -> void:
+	var length := origin.distance_to(target)
+	if length < 0.05:
+		return   # zero-length look_at would error
+	var tracer := CharacterBuilder.mesh(self, CharacterBuilder.box(Vector3(.019, .019, length)),
+		Vector3.ZERO, CharacterBuilder.mat(Color(1, .61, .13), .5, true))
+	tracer.top_level = true
+	tracer.global_position = origin.lerp(target, .5)
+	tracer.look_at(target)
+	var tween := tracer.create_tween()
+	tween.tween_property(tracer, "scale", Vector3(.01, .01, 1), .13)
+	tween.tween_callback(tracer.queue_free)
 
 
 func _move(dest: Vector3, spd: float, delta: float) -> void:
@@ -89,8 +312,10 @@ func _move(dest: Vector3, spd: float, delta: float) -> void:
 		_repath_t -= delta
 		if _repath_t <= 0.0 or _path.is_empty():
 			_repath_t = 0.4
-			_path = NavigationServer3D.map_get_path(nav_map, global_position, dest, true) if nav_map.is_valid() else PackedVector3Array()
-			_path_i = 1 if _path.size() > 1 else 0
+			var route := NavigationServer3D.map_get_path(nav_map, global_position, dest, true) if nav_map.is_valid() else PackedVector3Array()
+			if not _keep_route(route, dest):
+				_path = route
+				_path_i = 1 if _path.size() > 1 else 0
 		var next := _next_waypoint(dest)
 		var dir := Vector3(next.x - global_position.x, 0, next.z - global_position.z).normalized()
 		want = Vector2(dir.x, dir.z) * spd
@@ -103,6 +328,24 @@ func _move(dest: Vector3, spd: float, delta: float) -> void:
 	velocity.y = -0.5 if is_on_floor() else velocity.y - GameConfig.GRAVITY * delta
 	move_and_slide()
 	CharacterBuilder.animate(model, Vector2(velocity.x, velocity.z).length(), _anim_t)
+
+
+## Two routes around a building can alternate as the target moves. Keep
+## rounding the current corner unless reversing saves meaningful distance.
+func _keep_route(route: PackedVector3Array, dest: Vector3) -> bool:
+	if route.size() < 2 or _path_i >= _path.size() - 1:
+		return false
+	var forward := Vector2(velocity.x, velocity.z)
+	var turn := Vector2(route[1].x - global_position.x, route[1].z - global_position.z)
+	if forward.length() < 1.0 or forward.normalized().dot(turn.normalized()) > -0.5:
+		return false
+	var remaining := global_position.distance_to(_path[_path_i]) + _path[-1].distance_to(dest)
+	for i in range(_path_i + 1, _path.size()):
+		remaining += _path[i - 1].distance_to(_path[i])
+	var proposed := 0.0
+	for i in range(1, route.size()):
+		proposed += route[i - 1].distance_to(route[i])
+	return remaining <= proposed + 3.0
 
 
 ## Next point to steer for. The index only moves forward along the path, so a path computed a

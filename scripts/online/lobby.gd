@@ -18,6 +18,8 @@ var _phase_text := ""
 var _connecting := false
 var _my_id := 0
 var _hud
+var district_hud: Control
+var _avatar_menu
 
 
 func _ready() -> void:
@@ -49,6 +51,7 @@ func _ready() -> void:
 	_credential.secret = true
 	_credential.virtual_keyboard_type = LineEdit.KEYBOARD_TYPE_PASSWORD
 	_join_button = UI.button(_fields, "Join free roam", _join, true)
+	UI.button(_fields, "Avatar", _open_avatar)
 	UI.button(_fields, "Back to title", _title)
 	_error = UI.label(_fields, "", 16, UI.ERROR)
 	_error.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -61,13 +64,18 @@ func _ready() -> void:
 	_phase.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	UI.button(_pending, "Cancel", _leave)
 	_pending.hide()
+	UI.finish(_form)
 	_change_mode(0)
 	_hud = load("res://scripts/online/ui_hud.gd").new()
 	UI.fill(_hud, layer)
+	district_hud = load("res://scripts/online/district_hud.gd").new()
+	_hud.add_child(district_hud)
+	_hud.move_child(district_hud, 0)
 	_hud.hide()
 	_hud.leave_requested.connect(_leave)
 	_hud.chat_submitted.connect(_send)
 	_hud.controls_changed.connect(_controls)
+	_hud.avatar_requested.connect(_open_avatar)
 	_hud.admin_action.connect(func(a: String, f: Dictionary) -> void: session.send_admin(a, f))
 	session = load("res://scripts/online/session.gd").new()
 	add_child(session)
@@ -76,7 +84,15 @@ func _ready() -> void:
 	session.snapshot.connect(_snapshot)
 	session.chat_received.connect(_hud.receive)
 	session.admin_info.connect(_hud.admin_info)
+	session.health_changed.connect(_hud.set_health)
+	session.combat_event.connect(_hud.combat)
 	session.disconnected.connect(_disconnected)
+	_avatar_menu = load("res://scripts/online/avatar_menu.gd").new()
+	UI.fill(_avatar_menu, layer)
+	_avatar_menu.z_index = 20
+	_avatar_menu.saved.connect(_avatar_saved)
+	_avatar_menu.cancelled.connect(_avatar_closed)
+	session.look_result.connect(_look_result)
 
 
 func _column(y: float) -> VBoxContainer:
@@ -157,6 +173,7 @@ func _joined(id: int) -> void:
 	_my_id = id
 	_form.hide()
 	_hud.start(id)
+	district_hud.set("view", session.roam)
 	_hud.set_admin(session.is_admin)
 	_controls(true)
 
@@ -193,6 +210,35 @@ func _disconnected(reason: String) -> void:
 		_nickname.grab_focus()
 
 
+func _open_avatar() -> void:
+	if _connecting or _avatar_menu.visible:
+		return
+	var current: Dictionary = session.my_look if _my_id else AvatarLook.load_saved()
+	if _my_id:
+		_controls(false)
+	_avatar_menu.open(current)
+	_avatar_menu.set_status("Others see this look." if _my_id else "Saved on this device and used when you join.")
+
+
+func _avatar_saved(look: Dictionary) -> void:
+	session.set_look(look)
+	if _my_id:
+		_hud.notice("Avatar saved")
+	_avatar_closed()
+
+
+func _avatar_closed() -> void:
+	if _my_id:
+		_controls(true)
+	elif _mode.selected == 0:
+		_nickname.grab_focus()
+
+
+func _look_result(ok: bool, _look: Dictionary) -> void:
+	if _my_id and not ok:
+		_hud.notice("The server did not accept that look.")
+
+
 func _leave() -> void:
 	session.leave()
 	_disconnected("")
@@ -204,6 +250,8 @@ func _title() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if _avatar_menu != null and _avatar_menu.visible:
+		return
 	if _my_id or not event.is_action_pressed("ui_cancel"):
 		return
 	if _connecting:

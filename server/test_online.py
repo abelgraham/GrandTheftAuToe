@@ -21,6 +21,7 @@ from websockets.asyncio.client import connect
 from websockets.exceptions import ConnectionClosed
 
 HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
 
 
 class TestServer:
@@ -121,6 +122,87 @@ class TestServer:
             self.work.cleanup()
 
 
+# ---- east-bank harness: closed-loop drivers so real sessions cross both bridges to Benton Drive ----
+import math  # noqa: E402
+import serve  # noqa: E402  (only for in_water / bounds: the server itself runs as a separate process)
+
+# parked cars at (14,-2) and (60,3): hug z=2.6 past the first, z=-1.5 past the second
+VETERANS = [(10, 2.6), (30, 2.6), (42, 2.2), (52, -1.5), (70, -1.5), (85, 0.9), (110, 0.9),
+            (137, 0.9), (170, 0.9), (186, 0.9)]
+NORTH = [(3, -30), (3, -58), (20, -62), (110, -62), (137, -62), (170, -62), (186, -62)]
+
+
+async def latest(ws):
+    """Next state message (drains whatever else arrives)."""
+    return await until(ws, "state", timeout=3)
+
+
+async def fresh(ws):
+    """Newest state: discards the backlog that built up while this client was not being read."""
+    state = await latest(ws)
+    while True:
+        try:
+            async with asyncio.timeout(.015):
+                state = await latest(ws)
+        except TimeoutError:
+            return state
+
+
+def wrap(a):
+    return (a + math.pi) % math.tau - math.pi
+
+
+async def walk_to(ws, uid, target, tol=1.0, limit=60):
+    """Walk straight at target; an x of None keeps the current x. Callers route round parked cars."""
+    for _ in range(limit * 20):
+        me = member(await latest(ws), uid)
+        if target[0] is None:
+            target = (me["x"], target[1])
+        dx, dz = target[0] - me["x"], target[1] - me["z"]
+        if os.environ.get("TRACE") and _ % 20 == 0:
+            print("walk", uid, round(me["x"], 1), round(me["z"], 1), me["car"], flush=True)
+        if math.hypot(dx, dz) < tol:
+            break
+        await send(ws, "input", x=dx / math.hypot(dx, dz), z=dz / math.hypot(dx, dz), run=True, jump=False)
+    else:
+        raise AssertionError(f"never reached {target}")
+    await send(ws, "input", x=0, z=0, run=False, jump=False)
+
+
+async def drive_route(ws, uid, car_id, route, seen, radius=5.0, limit=45, backup=0):
+    """Steer car_id through the waypoints; every sampled car position is appended to `seen`."""
+    index = 0
+    for _ in range(backup):  # reverse while turning right: swings the nose from north round to east
+        await send(ws, "input", x=-1, z=1, run=False, jump=False)
+        await latest(ws)
+    for _ in range(limit * 20):
+        state = await latest(ws)
+        car = next(c for c in state["cars"] if c["id"] == car_id)
+        seen.append((car["x"], car["z"], car["driver"]))
+        if os.environ.get("TRACE") and len(seen) % 5 == 0:
+            print(car_id, round(car["x"], 1), round(car["z"], 1), round(car["yaw"], 2), round(car["speed"], 1), index, flush=True)
+        tx, tz = route[index]
+        if math.hypot(tx - car["x"], tz - car["z"]) < radius:
+            index += 1
+            if index == len(route):
+                break
+            continue
+        want = math.atan2(-(tx - car["x"]), -(tz - car["z"]))
+        diff = wrap(want - car["yaw"])
+        await send(ws, "input", x=max(-1., min(1., -diff * 3)), z=-1 if abs(diff) < .5 else -.45,
+                   run=False, jump=False)
+    else:
+        raise AssertionError(f"car {car_id} stuck at {car['x']:.1f},{car['z']:.1f} heading for {route[index]}")
+    for _ in range(100):  # brake to a stop so the driver may leave
+        await send(ws, "input", x=0, z=0, run=False, jump=False)
+        car = next(c for c in (await latest(ws))["cars"] if c["id"] == car_id)
+        if os.environ.get("TRACE"):
+            print("brake", car["x"], car["speed"], flush=True)
+        if abs(car["speed"]) < 1.5:
+            return
+    raise AssertionError("car never stopped")
+
+
 async def send(ws, kind, **fields):
     await ws.send(json.dumps({"type": kind, **fields}, allow_nan=False))
 
@@ -200,6 +282,94 @@ class OnlineTests(unittest.IsolatedAsyncioTestCase):
             await a.close()
             done = await until(b, "state", lambda s: len(s["players"]) == 1)
             self.assertEqual(sedan(done)["driver"], 0)
+
+
+    async def test_two_clients_cross_both_bridges_to_benton_drive(self):
+        async with TestServer(limit=3) as server, server.client() as a, server.client() as b:
+            ua, ub = await guest(a, "Veterans"), await guest(b, "Northern")
+            # A takes the car beside the spawn; B walks to its own car on the north side.
+            await send(a, "interact")
+            car_a = (await until(a, "state", lambda s: member(s, ua)["car"]))["players"]
+            car_a = member(await latest(a), ua)["car"]
+            await walk_to(b, ub, (3, -8), tol=2)
+            await send(b, "interact")
+            car_b = member(await until(b, "state", lambda s: member(s, ub)["car"]), ub)["car"]
+            self.assertNotEqual(car_a, car_b)
+            seen_a, seen_b = [], []
+            await asyncio.gather(drive_route(a, ua, car_a, VETERANS, seen_a, backup=24),
+                                 drive_route(b, ub, car_b, NORTH, seen_b))
+            for seen, route in ((seen_a, VETERANS), (seen_b, NORTH)):
+                self.assertGreater(max(x for x, _, _ in seen), 157, "crossed the river")
+                self.assertFalse([p for p in seen if serve.in_water(p[0], p[1])], "car entered the water")
+                self.assertTrue(all(d in (ua, ub) for _, _, d in seen))  # ownership never changed hands
+            self.assertTrue(all(d == ua for _, _, d in seen_a) and all(d == ub for _, _, d in seen_b))
+            # both views agree at rest: players, cars and their drivers
+            await asyncio.sleep(.3)
+            sa, sb = await fresh(a), await fresh(b)
+            for uid in (ua, ub):
+                for k in ("x", "z", "car"):
+                    self.assertAlmostEqual(member(sa, uid)[k], member(sb, uid)[k], delta=.05, msg=f"{uid} {k}")
+            for cid, owner in ((car_a, ua), (car_b, ub)):
+                va = next(c for c in sa["cars"] if c["id"] == cid)
+                vb = next(c for c in sb["cars"] if c["id"] == cid)
+                self.assertEqual((va["driver"], vb["driver"]), (owner, owner))
+                self.assertAlmostEqual(va["x"], vb["x"], delta=.05)
+                self.assertAlmostEqual(va["z"], vb["z"], delta=.05)
+                self.assertGreater(va["x"], 170)
+            # a stranger cannot take B's occupied car from the passenger side
+            async with server.client() as c:
+                uc = await guest(c, "Stranger")
+                await send(c, "interact")
+                state = await latest(c)
+                self.assertNotIn(member(state, uc)["car"], (car_a, car_b))
+            # both step out on Benton Drive and walk; cars stay behind unowned
+            await asyncio.sleep(.5)
+            await send(a, "interact")
+            await send(b, "interact")
+            await walk_to(a, ua, (None, -4.5), tol=1.5)   # step clear of the parked car first
+            await walk_to(a, ua, (186, -4.5), tol=1.5)
+            await walk_to(b, ub, (None, -67.5), tol=1.5)
+            await walk_to(b, ub, (190, -67.5), tol=1.5)
+            await asyncio.sleep(.3)
+            sa, sb = await fresh(a), await fresh(b)
+            for uid in (ua, ub):
+                self.assertEqual(member(sa, uid)["car"], 0)
+                self.assertAlmostEqual(member(sa, uid)["x"], member(sb, uid)["x"], delta=.05)
+                self.assertAlmostEqual(member(sa, uid)["z"], member(sb, uid)["z"], delta=.05)
+            self.assertEqual([c["driver"] for c in sa["cars"] if c["id"] in (car_a, car_b)], [0, 0])
+            # cleanup: A disconnects, B sees one player left and A's car released
+            await a.close()
+            done = await until(b, "state", lambda s: len(s["players"]) == 1)
+            self.assertEqual(done["players"][0]["id"], ub)
+            self.assertEqual(next(c for c in done["cars"] if c["id"] == car_a)["driver"], 0)
+
+    async def test_member_reconnect_restores_east_bank_position_and_releases_car(self):
+        async with TestServer() as server, server.client() as obs:
+            uo = await guest(obs, "Watcher")
+            async with server.client() as m:
+                await send(m, "join", token=await server.ticket())
+                um = (await until(m, "welcome"))["id"]
+                await send(m, "interact")
+                car = member(await until(m, "state", lambda s: member(s, um)["car"]), um)["car"]
+                seen = []
+                await drive_route(m, um, car, VETERANS, seen, backup=24)
+                await asyncio.sleep(.5)
+                await send(m, "interact")
+                await walk_to(m, um, (None, -4.5), tol=1.5)
+                await walk_to(m, um, (186, -4.5), tol=1.5)
+                await asyncio.sleep(.3)
+                here = member(await fresh(m), um)
+                self.assertGreater(here["x"], 180)
+            gone = await until(obs, "state", lambda s: len(s["players"]) == 1)
+            self.assertEqual(next(c for c in gone["cars"] if c["id"] == car)["driver"], 0)
+            async with server.client() as m2:
+                await send(m2, "join", token=await server.ticket())
+                um2 = (await until(m2, "welcome"))["id"]
+                back = member(await until(m2, "state"), um2)
+                self.assertAlmostEqual(back["x"], here["x"], delta=.2)
+                self.assertAlmostEqual(back["z"], here["z"], delta=.2)
+                seen = member(await until(obs, "state", lambda s: any(p["id"] == um2 for p in s["players"])), um2)
+                self.assertGreater(seen["x"], 180)
 
     async def test_chat_delivery_and_limits(self):
         async with TestServer() as server, server.client() as a, server.client() as b:
@@ -365,6 +535,81 @@ class OnlineTests(unittest.IsolatedAsyncioTestCase):
                 gone = await until(victim, "error")
                 self.assertIn("admin", gone["message"])
                 await until(admin, "state", lambda s: len(s["players"]) == 2)
+
+    async def test_health_car_hit_punch_and_respawn_over_the_wire(self):
+        async with TestServer(extra=["--respawn-delay", "0.5"]) as server, server.client() as a, server.client() as b:
+            await send(a, "join", guest="DriverAA")
+            welcome = await until(a, "welcome")
+            self.assertEqual((welcome["hp"], welcome["max_hp"]), (100, 100))
+            owner, victim = welcome["id"], await guest(b, "WalkerBB")
+            await send(a, "interact")
+            await until(b, "state", lambda s: member(s, owner)["car"])
+            await step(b, -1, 0, 8)           # walk behind the car's reverse path
+            await send(b, "input", x=0, z=0, run=False, jump=False)
+            await step(a, 0, 1, 25)           # reverse at up to 8 m/s into the walker
+            hit = await until(b, "hit", lambda m: m["id"] == victim, timeout=4)
+            self.assertEqual((hit["src"], hit["by"]), ("car", owner))
+            self.assertGreater(hit["dmg"], 0)
+            health = await until(b, "health")
+            self.assertEqual(health["hp"], 100-hit["dmg"])
+            st = await until(a, "state", lambda s: member(s, victim)["hp"] < 100)
+            self.assertEqual(member(st, victim)["hp"], 100-hit["dmg"])
+            self.assertEqual(member(st, owner)["hp"], 100)
+            # a forged client damage message changes nothing
+            await send(a, "hit", id=victim, dmg=99)
+            await send(a, "input", x=0, z=0, run=False, jump=False)
+            await asyncio.sleep(.3)
+            st = await until(a, "state")
+            self.assertEqual(member(st, victim)["hp"], 100-hit["dmg"])
+
+    async def test_punch_down_and_respawn_over_the_wire(self):
+        async with TestServer(extra=["--respawn-delay", "0.5", "--officers", "0"]) as server, server.client() as a, server.client() as b:
+            puncher, victim = await guest(a, "PuncherAA"), await guest(b, "TargetBBB")
+            # slot 0 is at (-3,0) and slot 1 at (-1,0); face +x by walking right into the target
+            await step(a, 1, 0, 6)
+            seen = []
+            async def watch():
+                async for raw in b:
+                    m = json.loads(raw)
+                    seen.append(m["type"])
+                    if m["type"] == "respawn":
+                        self.assertEqual((m["id"], m["hp"]), (victim, 100))
+                        return
+            reader = asyncio.create_task(watch())
+            for _ in range(16):
+                await step(a, 1, 0, 4)   # knockback pushes the target away: follow it
+                await send(a, "punch")
+                await asyncio.sleep(.5)
+            await asyncio.wait_for(reader, 3)
+            self.assertIn("down", seen)
+            self.assertIn("hit", seen)
+
+    async def test_roam_fields_pistol_shot_and_officers_over_the_wire(self):
+        async with TestServer(extra=["--officers", "4"]) as server, server.client() as a, server.client() as b:
+            shooter, victim = await guest(a, "ShooterAA"), await guest(b, "TargetBBB")
+            state = await fresh(a)
+            self.assertEqual(len(state["officers"]), 4)
+            for o in state["officers"]:
+                self.assertEqual(set(o), {"id", "x", "z", "yaw", "speed", "target"})
+            me = member(state, shooter)
+            self.assertEqual((me["heat"], me["delivery"], me["cash"], me["armed"], me["ammo"]), (0, False, 0, False, 6))
+            await send(a, "equip", armed="yes")     # junk: ignored
+            await send(a, "shoot", aim=0.0)         # unarmed: nothing
+            await asyncio.sleep(.3)
+            self.assertFalse(member(await fresh(a), shooter)["armed"])
+            vx, vz = member(state, victim)["x"], member(state, victim)["z"]
+            dx, dz = vx-me["x"], vz-me["z"]
+            await send(a, "equip", armed=True)
+            await send(a, "shoot", aim=math.atan2(-dx, -dz) % math.tau)   # camera aim at the target
+            shot = await until(b, "shot", timeout=3)
+            self.assertEqual(shot["id"], shooter)
+            hit = await until(b, "hit", lambda m: m["src"] == "cork", timeout=3)
+            self.assertEqual((hit["id"], hit["by"], hit["hp"]), (victim, shooter, 88))
+            after = await fresh(a)
+            self.assertEqual((member(after, shooter)["ammo"], member(after, shooter)["armed"], member(after, shooter)["heat"]), (5, True, 1))
+            await send(a, "activity")               # not at a courier endpoint: only chat
+            note = await until(a, "chat", lambda m: m["sender"] == "Courier", timeout=3)
+            self.assertIn("WHMH", note["text"])
 
     async def test_plaintext_denies_registered_login(self):
         async with TestServer(tls=False) as server:

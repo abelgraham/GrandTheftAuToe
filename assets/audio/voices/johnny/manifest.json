@@ -2,7 +2,7 @@
   "character": "Johnny",
   "voice_id": "F1KnHakOhJTnj81Wfy9f",
   "model_id": "eleven_multilingual_v2",
-  "test_id": "mission.payment",
+  "test_id": "rooster.later",
   "lines": [
     {
       "id": "mission.payment",
@@ -55,11 +55,10 @@
     },
     {
       "id": "mission.call_again",
-      "text": "Don't let it go to his head. Call me (J) when you want more work.",
+      "text": "Don't let it go to his head. Ring me (J) when you want more work.",
       "audio": "res://assets/audio/voices/johnny/mission.call_again.res",
-      "spoken_text": "Don't let it go to his head. Call me when you want more work.",
-      "request_sha256": "3590a7cc2d899d32f595b1496af6b1db2fa96e4831bee6441e4d8bf661e0461d",
-      "audio_sha256": "85153ee51240d736d5c95901866f05a42813158db43a29e88857d60d9ca12f99"
+      "request_sha256": "3e530c4df97a4e1c7af9528f1393c651eb251c5b65dddc2671d160324be409f3",
+      "audio_sha256": "5ec2cf76a11068730d2a31ab56b2ce2683070b822ed794f7422c7e745c233c66"
     },
     {
       "id": "job.tip",
@@ -67,6 +66,147 @@
       "audio": "res://assets/audio/voices/johnny/job.tip.res",
       "request_sha256": "7cacab0090ddac78e36e21d69c651ff47fb2049e1022d68bbca9b84a3a5fdf52",
       "audio_sha256": "d83d763b8895bef4f0728a6f9c6b05b694277826fab199a1fca5fce7496a27b1"
+    },
+    {
+      "id": "rooster.yell",
+      "text": "AAAARGH! Is that a ROOSTER?!",
+      "audio": "res://assets/audio/voices/johnny/rooster.yell.res",
+      "request_sha256": "45d064f27fa41ee833301b1e26d41a638a055400d39f66dcaecc5c8e83a4e756",
+      "audio_sha256": "54b77c6c2f034782c6d6a2cf73e3088678460caa37d1ba4b84f85a5e4ba8cf67"
+    },
+    {
+      "id": "rooster.keep",
+      "text": "Keep the money! Just... take the bird off my head.",
+      "audio": "res://assets/audio/voices/johnny/rooster.keep.res",
+      "request_sha256": "33303f767db80f31a6afdb4c309d7b6cf3a3a76bbc16af44f150de188496536f",
+      "audio_sha256": "a164db507f575a364cc8cf577c74e1be1af048d85b1718a98a48381baa43cf6d"
+    },
+    {
+      "id": "rooster.later",
+      "text": "Ring me (J) when you want more work. And bring NO poultry.",
+      "audio": "res://assets/audio/voices/johnny/rooster.later.res",
+      "spoken_text": "Ring me when you want more work. And bring NO poultry.",
+      "request_sha256": "0551d7dac23051c8edde89bffff0eb779308b434b7883b34e048c772142fb74f",
+      "audio_sha256": "fcca93e87803a5453a22c2450f457c15fb7759901811dd1ef243f56b66d49335"
+    },
+    {
+      "id": "job.curds_enter",
+      "text": "Get my curds. No drive-by snacking.",
+      "audio": "res://assets/audio/voices/johnny/job.curds_enter.res",
+      "request_sha256": "5e45ddaa3f5f5e7ba0de56e0823959dda79b6d012182689f4856840348af09a0",
+      "audio_sha256": "626cc6d50565b8faa3ef787455c7ba3a2f3e234fea82e83376e7a58479df5c3c"
+    },
+    {
+      "id": "job.curds_deliver",
+      "text": "Can I hear the bag squeak?",
+      "audio": "res://assets/audio/voices/johnny/job.curds_deliver.res",
+      "request_sha256": "55cba194704ea93b7a094f16691a722a495aa5c0be69b48eee586784f890ec97",
+      "audio_sha256": "d8a9d8c9a009fd36ed126a56a7f3a990d09745a569522004d0bf981b057df344"
+    },
+    {
+      "id": "job.hold_rob",
+      "text": "The Emporium's till is full.",
+      "audio": "res://assets/audio/voices/johnny/job.hold_rob.res",
+      "request_sha256": "7d3d82dac271f3567b0774a2ae77fdc172f3ef89fd8ca9a68a99db42c2681008",
+      "audio_sha256": "ae05a110654394c1c74ed9a7f6357a49dafcfd5c40a59c4542372369395cac1d"
+    },
+    {
+      "id": "job.get_jack",
+      "text": "Steal me something quiet.",
+      "audio": "res://assets/audio/voices/johnny/job.get_jack.res",
+      "request_sha256": "0165255780acd81785fcb8ba73a9d9a97607a1f5b55952c04bf0189cbb8dfa20",
+      "audio_sha256": "3bf4c615af7d77350ee4c943afbcb9eb58525d9ed73f9b69e2b5c47f8b917091"
+    },
+    {
+      "id": "job.get_drive",
+      "text": "Bring it to the garage.",
+      "audio": "res://assets/audio/voices/johnny/job.get_drive.res",
+      "request_sha256": "80741551a6748424e9bb782d555f2bc747f98454ed4bf9dd8d3279b0c43ab96f",
+      "audio_sha256": "8200b2656c623850c450bf6ac30c958dc2ab044067d6020b99df02f504c3dd6c"
+    },
+    {
+      "id": "johnny.job.0",
+      "text": "Got something that pays. Don't ask where the money's from.",
+      "audio": "res://assets/audio/voices/johnny/johnny.job.0.res",
+      "request_sha256": "7fe59abf26bb5678952510d8b826aa587d2b4aa38c7494ba161d0206506b344a",
+      "audio_sha256": "8dd2c71a23a8c62de910e9583635a2e91157c09c3c6ae2f6dccf543c786702de"
+    },
+    {
+      "id": "johnny.job.1",
+      "text": "Easy money. Well. Easy-ish. Okay, not easy.",
+      "audio": "res://assets/audio/voices/johnny/johnny.job.1.res",
+      "request_sha256": "60537e49f39cb603f50d70de0f8508e0bbe53a2cdac7436287c0dd1d5c6ad3b8",
+      "audio_sha256": "6b111f8995721327b4fdbc054c53b4d2305932f4b89536bda12b1c9ca96595ce"
+    },
+    {
+      "id": "johnny.job.2",
+      "text": "I've got a guy who knows a guy. Interested?",
+      "audio": "res://assets/audio/voices/johnny/johnny.job.2.res",
+      "request_sha256": "47ddb4e20c871186c3a8340fd8ce949d10bd0add7763228872e28bd7abfdc27c",
+      "audio_sha256": "b121f6a9e6d263134ff5f518fdf48280d98e48dd9056f83b7375b60260d3436d"
+    },
+    {
+      "id": "johnny.job.3",
+      "text": "Cash, no receipts, no questions.",
+      "audio": "res://assets/audio/voices/johnny/johnny.job.3.res",
+      "request_sha256": "0f81eb1a8bcd8b465729442bb1213642e523af3e62e8546dc95675bceeb1ae51",
+      "audio_sha256": "db134ebdd736639e4f65b340c49c082931452343cd6b970c9477e77fd163daec"
+    },
+    {
+      "id": "johnny.job.4",
+      "text": "It's a small job. Smaller than your ambitions.",
+      "audio": "res://assets/audio/voices/johnny/johnny.job.4.res",
+      "request_sha256": "d910ff184db0f56f8b0dd23ee379a8180c5d114a5eb9dc938df13f95a83594a6",
+      "audio_sha256": "85959aaec8c59078c064608e80a96517dd2cc8b34df210d8a33bb4340831f181"
+    },
+    {
+      "id": "johnny.job.5",
+      "text": "Same deal as before. Try not to mess it up.",
+      "audio": "res://assets/audio/voices/johnny/johnny.job.5.res",
+      "request_sha256": "6f13085a418116c021634cd6bde423b6a7e6136cebd047c6d2368428fea5551d",
+      "audio_sha256": "6d78bc2df60972d2353ad4cc050e31b03acbcfc6959adaa504e09f94d8d3be73"
+    },
+    {
+      "id": "johnny.react.0",
+      "text": "Not bad, kid. Not great. Not bad.",
+      "audio": "res://assets/audio/voices/johnny/johnny.react.0.res",
+      "request_sha256": "c3bcb74fe65454f5b0a10222602c7c1e5f82090248bcd4f189b8c4a28c781fa4",
+      "audio_sha256": "257eeb310a5417bcc8e8a172b76da8719f57ef16eb5bfd0a45a7d3652e75ae5b"
+    },
+    {
+      "id": "johnny.react.1",
+      "text": "You're getting good at this. That worries me.",
+      "audio": "res://assets/audio/voices/johnny/johnny.react.1.res",
+      "request_sha256": "ce48920bdcda7739ceb214b42ef3c23962f8bd61666e804b2be22a79226603d1",
+      "audio_sha256": "99ec22e79e1c39911b9bd2600ce89f49e4dde9c67a119a267bcf711939b66fbc"
+    },
+    {
+      "id": "johnny.react.2",
+      "text": "Cash is cash. Pleasure doing business.",
+      "audio": "res://assets/audio/voices/johnny/johnny.react.2.res",
+      "request_sha256": "6ee8468e459002539176499a9aeb367bc14366ca4153e20dec7db9c988d24862",
+      "audio_sha256": "a5297e612bf96f25b9b431a027bc3c5af196830e2916acb08d39eae5d14a5c53"
+    },
+    {
+      "id": "johnny.react.3",
+      "text": "You didn't get caught. I'm proud. And suspicious.",
+      "audio": "res://assets/audio/voices/johnny/johnny.react.3.res",
+      "request_sha256": "f8402ec120b76422434cab3f289476639fc081fe26af5dfeb095aa1ec12e878e",
+      "audio_sha256": "6f5fb2ef54c05cf66e66e184de35c0e0d607af01453fcd7b7da360c54c8fb5ac"
+    },
+    {
+      "id": "johnny.react.4",
+      "text": "Next time, maybe fewer sirens.",
+      "audio": "res://assets/audio/voices/johnny/johnny.react.4.res",
+      "request_sha256": "7b923bad1bac851591cf7457dd83076b366e17a38953d1e18d9574aeac48393d",
+      "audio_sha256": "56698517b5d1a14ce66da67988642d5f3e3b674a3d66ecac360edfc21f691475"
+    },
+    {
+      "id": "johnny.react.5",
+      "text": "Nobody got hurt. Mostly.",
+      "audio": "res://assets/audio/voices/johnny/johnny.react.5.res",
+      "request_sha256": "922cd6ca31c342e5a29553fb5940b0273e6c3b9fb4352b77e3016c965ccd4d95",
+      "audio_sha256": "b64d6b4ae5ed10e73af4e5b10697ed9388fcf4ec4384d5ec8b0c884a3a204944"
     }
   ]
 }

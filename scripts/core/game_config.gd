@@ -112,6 +112,12 @@ const ARREST_TIME_CAR := 2.5
 const ARREST_RANGE_FOOT := 1.9
 const ARREST_RANGE_CAR := 6.0
 const HEAT_COOLDOWN := 8.0  # minimum seconds between heat increases
+const OFFICER_HP := 60.0
+const OFFICER_STAGGER_TIME := 0.6
+const OFFICER_DOWN_TIME := 9.0           # knocked-down officers lie still this long, then get up
+const OFFICER_DISTRACT_TIME := 6.0       # an officer chases Oz's lure this long, then resumes the chase
+const OFFICER_DISTRACT_COOLDOWN := 10.0  # the same officer cannot be distracted again right away
+const OFFICER_LURE_DISTANCE := 14.0
 
 # What each crime is and how much heat it carries when reported.
 const CRIMES := {
@@ -121,6 +127,10 @@ const CRIMES := {
 	"assault": {"label": "Assault", "heat": 1},
 	"hit_and_run": {"label": "Hit and run", "heat": 1},
 	"gunfire": {"label": "Gunfire", "heat": 1},
+	"assault_officer": {"label": "Assaulting an officer", "heat": 1},
+	"officer_down": {"label": "Officer down", "heat": 1},
+	"carjacking": {"label": "Carjacking", "heat": 1},
+	"police_car_theft": {"label": "Stealing a police car", "heat": 1},
 }
 
 # ------------------------------------------------------------------ world
@@ -137,6 +147,7 @@ const LOC := {
 	"doris": Vector3(-48, 0, 5.8),
 	"johnny_door": Vector3(28.5, 0, 7.0),
 	"johnny_home": Vector3(31.5, 0, 6.2),
+	"cold_vendor": Vector3(169.0, 0, -23.5),   # Sauk Rapids pavilion (TownLayout.THE_CLEARING + 6.5 m south)
 	"garage_fence": Vector3(30, 0, -8.0),
 	"safehouse": Vector3(30, 0.1, -6.5),
 }
@@ -148,6 +159,29 @@ const JOB_SPOTS := [
 	{"name": "bingo_urn", "label": "Bingo prize urn (Lutheran Bingo Nite door)", "pos": Vector3(44, 0, -30.5)},
 ]
 const JOB_HOLD_SECONDS := 3.0
+
+# Weight gag: 0 = Aaron as built, 1 = the maximum silly. Food adds, walking and running burns.
+const WEIGHT_MAX := 1.0
+const WEIGHT_BURN_PER_METER := 0.00012    # about 8 km on foot to work off a whole 1.0
+const WEIGHT_WIDTH := 0.55                # torso widening at weight 1
+const WEIGHT_DEPTH := 0.8                 # belly depth at weight 1
+const WEIGHT_TIERS := [0.15, 0.4, 0.7]    # remarks and NPC lines change at these
+const EAT_SECONDS := 2.4
+
+# Shop robberies: a till holds at most TILL_CAP, empties when robbed and refills slowly, so
+# coming back later is worth something but never unlimited money.
+const TILL_CAP := 140
+const TILL_REFILL_SECONDS := 300.0
+const ROBBERY_INTIMIDATE_SECONDS := 1.2
+const ROBBERY_SCARED_SECONDS := 14.0
+
+## Enterable buildings. The interior is a separate room built far outside the district; the
+## door spot is 1.4 m outside the storefront. Facing -Z is "away from the shop" at this door.
+const BUILDINGS := {
+	"gun_store": {"name": "Walleye Arms", "kind": "guns", "door": Vector3(-34, 0, 34.6), "origin": Vector3(300, 0, 300), "inside": Vector3(0, 0.1, 3.3)},
+	"curd_shop": {"name": "Cheese Curd Emporium", "kind": "food", "door": Vector3(-13, 0, 15.6), "origin": Vector3(340, 0, 300), "inside": Vector3(0, 0.1, 3.3)},
+	"diner": {"name": "Hotdish Hut", "kind": "food", "door": Vector3(-14, 0, -26.6), "origin": Vector3(380, 0, 300), "inside": Vector3(0, 0.1, 3.3), "out": Vector3(0, 0, 1)},
+}
 
 static func loc(key: String) -> Vector3:
 	return LOC.get(key, Vector3.ZERO)

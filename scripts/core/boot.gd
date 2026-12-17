@@ -12,6 +12,7 @@ const ACTIONS := {
 	"call_oz": [KEY_Q],
 	"oz_distract": [KEY_F],
 	"oz_stay": [KEY_Z],
+	"toss_rooster": [KEY_T],   # the deliberate slapstick alternate at the Past Due delivery
 	"reset_vehicle": [KEY_R],
 	"call_johnny": [KEY_J],
 	"pause": [KEY_ESCAPE, KEY_P],
@@ -38,6 +39,7 @@ func _enter_tree() -> void:
 			InputMap.action_add_event(action, ev)
 	_mouse("attack", MOUSE_BUTTON_LEFT)
 	_mouse("wheel_cancel", MOUSE_BUTTON_RIGHT)
+	_mouse("aim", MOUSE_BUTTON_RIGHT)   # hold to aim a gun; the weapon wheel still uses it to cancel
 
 
 func _mouse(action: String, button: MouseButton) -> void:

@@ -14,6 +14,8 @@ var active: Dictionary = {}
 var step_index := -1
 var checkpoint: Dictionary = {}
 var hooks: Dictionary = {}
+var skip_reward := false      # alternate endings that pay nothing extra (cleared when the mission ends)
+var override_say: Array = []   # replaces the next step's lines once (alternate endings)
 var game: Node = null  # set by the game scene (for player lookup)
 
 var _say_queue: Array = []
@@ -54,10 +56,22 @@ func start(mission: Dictionary) -> void:
 
 
 func abort() -> void:
+	skip_reward = false
 	active = {}
 	step_index = -1
 	_say_queue.clear()
 	objective_changed.emit("")
+
+
+## Ends a side job as failed (not for arrest, which has its own path). Hooks get a clean reset
+## through mission_failed; nothing is paid.
+func fail(reason: String, headline := "JOB FAILED") -> void:
+	if active.is_empty():
+		return
+	var id := str(active["id"])
+	abort()
+	banner.emit(headline, reason)
+	mission_failed.emit(id, "failed")
 
 
 func register_hook(name: String, c: Callable) -> void:
@@ -115,8 +129,9 @@ func _enter_step(i: int, silent: bool) -> void:
 		_save_checkpoint(s)
 	_call_hook(str(s.get("on_enter", "")))
 	objective_changed.emit(str(s.get("text", "")))
-	if not silent and s.has("say"):
-		say(s["say"])
+	if not silent and (s.has("say") or not override_say.is_empty()):
+		say(override_say if not override_say.is_empty() else s["say"])
+	override_say = []
 
 
 func _save_checkpoint(s: Dictionary) -> void:
@@ -140,7 +155,8 @@ func _complete_step() -> void:
 func _finish() -> void:
 	var m := active
 	var id := str(m["id"])
-	var reward := int(m.get("reward", 0))
+	var reward := 0 if skip_reward else int(m.get("reward", 0))
+	skip_reward = false
 	if reward > 0:
 		Economy.add_cash(reward)
 	var is_story := bool(m.get("rollback", false))
@@ -196,6 +212,8 @@ func _physics_process(delta: float) -> void:
 		return
 	_step_time += delta
 	var s := current_step()
+	if s.get("need_jacked", false):
+		_watch_getaway_car()
 	match str(s.get("type", "")):
 		"dialogue":
 			if _say_queue.is_empty() and _say_timer <= 0.0 and _step_time > 0.2:
@@ -209,12 +227,26 @@ func _physics_process(delta: float) -> void:
 				_complete_step()
 
 
+## The Getaway job is lost if the carjacked car is destroyed or left behind.
+func _watch_getaway_car() -> void:
+	var p: Node3D = Wanted.player
+	if p == null:
+		return
+	var car: Node3D = p.last_jacked
+	if car == null or not is_instance_valid(car):
+		fail("The getaway car is gone.")
+	elif p.in_vehicle != car and p.global_position.distance_to(car.global_position) > 30.0:
+		fail("You left the getaway car behind.")
+
+
 func _check_reach(s: Dictionary) -> void:
 	var p: Node3D = Wanted.player
 	if p == null:
 		return
 	if p.in_vehicle != null and not s.get("vehicle_ok", false):
 		return
+	if s.get("need_jacked", false) and not (p.in_vehicle != null and p.in_vehicle == p.last_jacked):
+		return   # only the carjacked car counts: not on foot, not in some other car
 	var tp: Variant = target_position()
 	if tp == null:
 		return
@@ -234,6 +266,6 @@ func _update_subtitles(delta: float) -> void:
 	var dur := clampf(1.6 + text.length() * 0.045, 2.2, 5.5)
 	var clip: AudioStream = MissionData.voice_for(str(line[0]), text)
 	if clip:
-		dur = clip.get_length() + 0.15 if line[0] in MissionData.MANIFESTS else maxf(dur, clip.get_length() + 0.15)
+		dur = clip.get_length() + 0.15 if clip.has_meta("dialogue_id") else maxf(dur, clip.get_length() + 0.15)
 	_say_timer = dur
 	subtitle.emit(str(line[0]), text, dur)

@@ -9,6 +9,9 @@ signal snapshot(data: Dictionary)
 signal chat_received(id: int, sender: String, text: String, nearby: bool)
 signal disconnected(reason: String)
 signal admin_info(data: Dictionary)
+signal health_changed(hp: int, max_hp: int, invuln: bool)  # server-authoritative, display only
+signal look_result(ok: bool, look: Dictionary)  # answer to set_look(); look = what the server kept
+signal combat_event(kind: String, data: Dictionary)        # "hit", "down", "respawn" (all players)
 
 static func account_endpoint(url: String) -> bool:
 	# The SSH tunnel terminates at a TLS server with our bundled public certificate.
@@ -22,6 +25,7 @@ const WELCOME_TIMEOUT := 12.0
 const SILENCE_TIMEOUT := 15.0
 const INPUT_INTERVAL := 1.0 / 30.0
 const CHAT_INTERVAL := 0.6
+const LOOK_INTERVAL := 2.2  # the server accepts one look change per 2 s
 
 enum Phase { IDLE, CONNECTING, WELCOME, ACTIVE }
 
@@ -36,6 +40,10 @@ var _last_chat := -10.0
 var _my_id := 0
 var is_admin := false  # only a hint for the UI; the server enforces every admin action
 var _controls := true
+var server_look := {}   # last look the server confirmed for me ({} = none / old server)
+var my_look := {}       # what I show: my local pick, else the server's
+var _last_look := -10.0
+var _look_due := false  # a local pick still has to reach the server
 
 
 func connect_to(endpoint: String, guest_name: String, credential: String) -> void:
@@ -93,6 +101,35 @@ func set_controls_enabled(value: bool) -> void:
 	_controls = value
 	if roam:
 		roam.set_controls_enabled(value)
+
+
+## Choose my avatar look (validated locally; sent as ints only). Before joining it is only remembered,
+## and goes out once the welcome arrives. Returns false when the look is unusable or too frequent.
+func set_look(raw: Dictionary) -> bool:
+	var look := AvatarLook.clean(raw)
+	if look.is_empty():
+		return false
+	AvatarLook.save_local(look)
+	my_look = look
+	if roam:
+		roam.set_own_look(look)
+	_look_due = true
+	return _flush_look()
+
+
+func _flush_look() -> bool:
+	if not _look_due or _phase != Phase.ACTIVE:
+		return false
+	var now := Time.get_ticks_msec() / 1000.0
+	if now - _last_look < LOOK_INTERVAL:
+		return false
+	_last_look = now
+	_look_due = false
+	var out := {}
+	for k in my_look:
+		out[k] = int(my_look[k])
+	_send({"type": "look", "look": out})
+	return true
 
 
 func send_chat(text: String, nearby: bool) -> void:
@@ -153,6 +190,8 @@ func _process(delta: float) -> void:
 				_fail("Lost contact with the server.")
 				return
 			_send_input(delta)
+			if _look_due:
+				_flush_look()
 	while _peer and _peer.get_available_packet_count() > 0:
 		var pkt := _peer.get_packet()
 		if pkt.size() > MAX_PACKET:
@@ -188,6 +227,21 @@ func _handle(text: String) -> void:
 			if _phase == Phase.ACTIVE:
 				chat_received.emit(int(msg.get("id", 0)), _clean(str(msg.get("sender", "?")), 24),
 					_clean(str(msg.get("text", "")), CHAT_MAX), bool(msg.get("nearby", false)))
+		"look_ack":
+			if _phase == Phase.ACTIVE:
+				_on_look_ack(msg)
+		"health":
+			if _phase == Phase.ACTIVE:
+				var mx := clampi(int(msg.get("max_hp", 100)), 1, 1000)
+				health_changed.emit(clampi(int(msg.get("hp", mx)), 0, mx), mx, bool(msg.get("invuln", false)))
+		"shot":
+			if _phase == Phase.ACTIVE and roam and roam.district:
+				roam.district.shot(msg)
+		"hit", "down", "respawn", "arrest":
+			if _phase == Phase.ACTIVE and roam and roam.district and msg.get("src") == "punch":
+				roam.district.punch(int(msg.get("by", 0)))
+			if _phase == Phase.ACTIVE:
+				combat_event.emit(str(msg.get("type")), msg)
 		"admin_info":
 			if _phase == Phase.ACTIVE and is_admin:
 				admin_info.emit(msg)
@@ -204,13 +258,46 @@ func _on_welcome(msg: Dictionary) -> void:
 	status_changed.emit("Loading St. Cloud")
 	roam = load("res://scripts/online/roam.gd").new()
 	add_child(roam)
+	server_look = AvatarLook.clean(msg.get("look", {}))
+	var saved := AvatarLook.load_saved()
+	my_look = saved if not saved.is_empty() else server_look
+	if not my_look.is_empty():
+		roam.set_own_look(my_look)
+	_look_due = not saved.is_empty() and saved != server_look
 	roam.setup(_my_id)
 	roam.set_controls_enabled(_controls)
 	roam.interact_requested.connect(_on_interact)
+	roam.action_requested.connect(_send)
+	roam.attack_requested.connect(func() -> void: _send({"type": "punch"}))
+	var mx := clampi(int(msg.get("max_hp", 100)), 1, 1000)
+	health_changed.emit(clampi(int(msg.get("hp", mx)), 0, mx), mx, false)
 	_phase = Phase.ACTIVE
 	_silence = 0.0
 	_input_clock = 0.0
 	joined.emit(_my_id)
+
+
+func _on_look_ack(msg: Dictionary) -> void:
+	if msg.get("ok", false) == true:
+		var kept := AvatarLook.clean(msg.get("look", {}))
+		if not kept.is_empty():
+			server_look = kept
+			my_look = kept
+			if roam:
+				roam.set_own_look(kept)
+		look_result.emit(true, kept)
+	elif str(msg.get("reason", "")) == "rate":
+		_look_due = true  # too soon: the next flush retries after the interval
+		_last_look = Time.get_ticks_msec() / 1000.0
+	else:
+		_look_due = false
+		my_look = server_look
+		if roam:
+			if server_look.is_empty():
+				roam.clear_own_look()
+			else:
+				roam.set_own_look(server_look)
+		look_result.emit(false, server_look)
 
 
 func send_admin(action: String, fields := {}) -> void:
@@ -248,6 +335,9 @@ func _teardown(close_socket: bool) -> void:
 	_phase = Phase.IDLE
 	_join_payload = ""
 	_my_id = 0
+	server_look = {}
+	my_look = {}
+	_look_due = false
 	is_admin = false
 	set_process(false)
 

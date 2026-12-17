@@ -1,0 +1,29 @@
+{
+  "character": "Vendor",
+  "voice_id": "CwhRBWXzGAHq8TQ4Fs17",
+  "model_id": "eleven_multilingual_v2",
+  "test_id": "vendor.thanks.0",
+  "lines": [
+    {
+      "id": "vendor.thanks.0",
+      "text": "Perfect, thank you! Here's your cut.",
+      "audio": "res://assets/audio/voices/vendor/vendor.thanks.0.res",
+      "request_sha256": "bbea3af42766fccad2f5a4c2ea42741ea5c32a9015a92b7cc5e4433537fa7c79",
+      "audio_sha256": "d600866cefc67d736a74a5128ded499c9f647318665dc0effa916d515b529966"
+    },
+    {
+      "id": "vendor.thanks.1",
+      "text": "Still warm! You're a lifesaver.",
+      "audio": "res://assets/audio/voices/vendor/vendor.thanks.1.res",
+      "request_sha256": "fc2b00fa28f10d4684f400b988bc41a51f671c76e630bbf80c81a3def08f8de6",
+      "audio_sha256": "08c3c375013fd947b55574698eb19c573cb611ef7a515d8a15d0a9e38ad8aa19"
+    },
+    {
+      "id": "vendor.thanks.2",
+      "text": "Now that's service. Take the cash.",
+      "audio": "res://assets/audio/voices/vendor/vendor.thanks.2.res",
+      "request_sha256": "d9ce664232f5a2bd19d1b60efd6268cffef84770f4126bcdd023df4e5712ed65",
+      "audio_sha256": "a25cbf7478456cd9c2de109e5fa02c581444ab3b9386f4f67d4cd9dc94a6387b"
+    }
+  ]
+}

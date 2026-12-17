@@ -14,6 +14,10 @@ config/name="St. Cloud: Aaron & Oz"
 config/description="Satirical single-player crime comedy sandbox (fictional characters)."
 run/main_scene="res://scenes/main_menu.tscn"
 config/features=PackedStringArray("4.8", "GL Compatibility")
+boot_splash/bg_color=Color(0.043, 0.094, 0.145, 1)
+boot_splash/stretch_mode=0
+boot_splash/image="res://assets/ui/cover_splash_16x9.png"
+config/icon="res://assets/ui/cover_icon_square.png"
 
 [autoload]
 

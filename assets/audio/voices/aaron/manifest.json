@@ -2,7 +2,7 @@
   "character": "Aaron",
   "voice_id": "CZnz7w3Yq3Rh0aQN1RuN",
   "model_id": "eleven_multilingual_v2",
-  "test_id": "oz.call",
+  "test_id": "job.curds_enter",
   "lines": [
     {
       "id": "mission.intro",
@@ -94,6 +94,41 @@
       "audio": "res://assets/audio/voices/aaron/oz.walk.res",
       "request_sha256": "083e02bbd8ee951df21efb448f56654d08812cf6b46f742e6a6030b41b7a94bf",
       "audio_sha256": "9567fe037351f4c71bdffba560b6dc6301d146ed4770f081d2fdf405749d16c2"
+    },
+    {
+      "id": "job.curds_enter",
+      "text": "You think I'd eat your curds?",
+      "audio": "res://assets/audio/voices/aaron/job.curds_enter.res",
+      "request_sha256": "ce9db89cd3c286c96166cc79496f1b90020016bd2ed19d062436275406d1a7ce",
+      "audio_sha256": "9f8a4009db504e92339d7429d5327ca240df1a7cbd72b83572145243a5efcbaa"
+    },
+    {
+      "id": "job.curds_deliver",
+      "text": "That's my seat belt.",
+      "audio": "res://assets/audio/voices/aaron/job.curds_deliver.res",
+      "request_sha256": "3446ad67a6de6e6601dfe1085ec179035b0ff33b6fe1f40dc8338db249044e9e",
+      "audio_sha256": "d9cc766d027396c93f53f1725fb377e60a733febac5881667f22de9752a3bd3c"
+    },
+    {
+      "id": "job.hold_rob",
+      "text": "They'll know my voice.",
+      "audio": "res://assets/audio/voices/aaron/job.hold_rob.res",
+      "request_sha256": "a862adc7791ba1e9ad3106e1ba353d2db7a87413509551057c2ad3dc63a6b096",
+      "audio_sha256": "acea0383a766f11086095b5a921e4545148d173cb6a71e2845fab532bd65c6e7"
+    },
+    {
+      "id": "job.get_jack",
+      "text": "How quiet?",
+      "audio": "res://assets/audio/voices/aaron/job.get_jack.res",
+      "request_sha256": "fd6392dce8b555611de9d43af0b08164b18b2d8cbc98b79e3ca18878227e27c9",
+      "audio_sha256": "3bc556f38de52b5e07cf8fe4a0b01a6c278c567abff8433a70fa6633b42d55c7"
+    },
+    {
+      "id": "job.get_drive",
+      "text": "What's that smell?",
+      "audio": "res://assets/audio/voices/aaron/job.get_drive.res",
+      "request_sha256": "bd81bcbf2eaf000b94af2467f29b8636b24f8b000dc2b66c0e12487c644a7ac3",
+      "audio_sha256": "62915ac51e5c0f4d1826e74ee019f31ab7dcb7f34657cd907cbb5a1053677025"
     }
   ]
 }

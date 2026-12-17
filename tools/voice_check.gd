@@ -8,8 +8,9 @@ func _initialize() -> void:
 func _run() -> void:
 	var args := OS.get_cmdline_user_args()
 	var speaker := str(args[0]).capitalize()
+	var manifest_path: String = MissionData.MANIFESTS.get(speaker, "res://assets/audio/voices/%s/manifest.json" % str(args[0]))
 	args = args.slice(1)
-	var manifest: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(MissionData.MANIFESTS[speaker]))
+	var manifest: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(manifest_path))
 	var count := 0
 	var hud = null
 	var capture := AudioEffectCapture.new()
@@ -38,7 +39,8 @@ func _run() -> void:
 				quit(1)
 				return
 		else:
-			var clip := MissionData.voice_for(speaker, line["text"])
+			var clip: AudioStream = MissionData.voice_for(speaker, line["text"]) if MissionData.MANIFESTS.has(speaker) \
+					else NpcLines.voice(line["id"])
 			if not clip or clip.resource_path != line["audio"] or clip.get_meta("dialogue_id") != line["id"]:
 				quit(1)
 				return
