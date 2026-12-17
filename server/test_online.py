@@ -206,11 +206,11 @@ class OnlineTests(unittest.IsolatedAsyncioTestCase):
             uid = await guest(a, "TownRadio")
             await guest(b, "Nearby")
             for nearby in (False, True):
-                await send(a, "chat", text="Can you hear me?", nearby=nearby)
+                await send(a, "chat", text=f"Can you hear me? {nearby}", nearby=nearby)
                 message = await until(b, "chat")
                 self.assertEqual(message["id"], uid)
                 self.assertEqual(message["nearby"], nearby)
-                self.assertEqual(message["text"], "Can you hear me?")
+                self.assertEqual(message["text"], f"Can you hear me? {nearby}")
             await send(a, "chat", text="X" * 161, nearby=False)
             for i in range(10):
                 await send(a, "chat", text=f"quick {i}", nearby=False)
@@ -225,6 +225,36 @@ class OnlineTests(unittest.IsolatedAsyncioTestCase):
             except TimeoutError:
                 pass
             self.assertLess(seen, 10)
+
+    def test_clean_chat_rejects_hostile_text(self):
+        from serve import clean_chat
+        self.assertEqual(clean_chat("  hello   world "), "hello   world")
+        self.assertEqual(clean_chat("caf\u00e9 \u2603 \U0001f600"), "caf\u00e9 \u2603 \U0001f600")
+        for bad in ("", "   ", "a\nb", "a\rb", "a\x00b", "a\x1b[31mred", "\u202eevil", "a\u200bb",
+                    "a\u2028b", "a\u00a0b", "a\u3000b", "\ufeffhi", "x" * 161, "e" + "\u0301" * 4,
+                    "\ue000", "a\U000e0041b", None, 5, ["hi"]):
+            self.assertIsNone(clean_chat(bad), repr(bad))
+
+    async def test_chat_limit_survives_reconnect_and_repeats_are_dropped(self):
+        async with TestServer() as server, server.client() as watcher:
+            await guest(watcher, "Watcher")
+            got = 0
+            for attempt in range(3):
+                async with server.client() as spam:
+                    await guest(spam, "Spammer")
+                    for i in range(6):
+                        await send(spam, "chat", text=f"msg {attempt}-{i}", nearby=False)
+                    await send(spam, "chat", text="same", nearby=False)
+                    await send(spam, "chat", text="SAME", nearby=False)
+                    await asyncio.sleep(0.2)
+            try:
+                async with asyncio.timeout(0.8):
+                    while True:
+                        msg = json.loads(await watcher.recv())
+                        got += msg["type"] == "chat"
+            except TimeoutError:
+                pass
+            self.assertLessEqual(got, 5)  # 4 per 5 s for the NAME, however often it reconnects
 
     async def test_invalid_nick_duplicate_and_malformed_frame(self):
         async with TestServer() as server, server.client() as a:
@@ -302,6 +332,34 @@ class OnlineTests(unittest.IsolatedAsyncioTestCase):
                 await send(admin, "admin", action="info")
                 info = await until(admin, "admin_info")
                 self.assertEqual((info["players"], info["limit"]), (3, 16))
+                # Cheats: a guest cannot grant itself one; the admin can grant and revoke, and the
+                # server (not the client) applies it.
+                async def top_speed(ws, who, seconds=0.9):
+                    best, end = 0.0, asyncio.get_running_loop().time() + seconds
+                    while asyncio.get_running_loop().time() < end:
+                        await send(ws, "input", x=-1, z=0, run=True, jump=False)
+                        state = await until(admin, "state")
+                        best = max(best, member(state, who)["speed"])
+                    return best
+                await send(guest_ws, "admin", action="cheat", id=gid, name="sprint", on=True)
+                await send(victim, "admin", action="cheat", id=vid, name="turbo", on=True)
+                await asyncio.sleep(.3)
+                state = await until(admin, "state")
+                self.assertEqual(member(state, gid).get("cheats"), [])
+                self.assertEqual(member(state, vid).get("cheats"), [])
+                self.assertEqual(sorted(member(state, aid)["cheats"]), ["jump", "sprint", "turbo"])
+                normal = await top_speed(victim, vid)
+                self.assertLess(normal, 8.5)
+                await send(admin, "admin", action="cheat", id=vid, name="sprint", on=True)
+                await send(admin, "admin", action="cheat", id=vid, name="bogus", on=True)
+                await send(admin, "admin", action="cheat", id=vid, name="jump", on="yes")
+                note = await until(victim, "chat", lambda m: "gave you" in m["text"])
+                self.assertIn("Super sprint", note["text"])
+                state = await until(admin, "state", lambda s: member(s, vid).get("cheats") == ["sprint"])
+                await asyncio.sleep(.3)
+                self.assertGreater(await top_speed(victim, vid), 11.0)
+                await send(admin, "admin", action="cheat", id=vid, name="sprint", on=False)
+                await until(admin, "state", lambda s: member(s, vid).get("cheats") == [])
                 await send(admin, "admin", action="kick", id=aid)
                 await send(admin, "admin", action="kick", id=vid)
                 gone = await until(victim, "error")

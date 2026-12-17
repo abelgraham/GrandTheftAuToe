@@ -8,6 +8,7 @@ signal action(name: String, fields: Dictionary)
 var _my_id := -1
 var _players: Array = []
 var _muted: Array = []
+var _cheats := {"sprint": "Super sprint", "jump": "Super jump", "turbo": "Turbo cars"}
 var _info: Label
 var _rows: VBoxContainer
 var _announce: LineEdit
@@ -59,6 +60,8 @@ func set_players(players: Array) -> void:
 
 func set_info(data: Dictionary) -> void:
 	_muted = data.get("muted", [])
+	if data.get("cheats", null) is Dictionary:
+		_cheats = data["cheats"]
 	_info.text = "%d/%d players · %d Hz · up %s · cars in use %d" % [
 		int(data.get("players", 0)), int(data.get("limit", 0)), int(data.get("tick", 0)),
 		_uptime(int(data.get("uptime", 0))), int(data.get("cars_in_use", 0))]
@@ -99,14 +102,24 @@ func _rebuild() -> void:
 		var tag := UI.label(row, "%s (%s)" % [p.get("name", "?"), kind], 14, UI.GOLD if id == _my_id else Color.WHITE)
 		tag.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		tag.clip_text = true
-		if id == _my_id or p.get("admin", false):
-			continue
-		var muted := _muted.has(id)
-		_small(row, "Unmute" if muted else "Mute", func() -> void: action.emit("unmute" if muted else "mute", {"id": id}))
-		_small(row, "Kick", func() -> void: action.emit("kick", {"id": id}))
+		if id != _my_id and not p.get("admin", false):
+			var muted := _muted.has(id)
+			_small(row, "Unmute" if muted else "Mute", func() -> void: action.emit("unmute" if muted else "mute", {"id": id}))
+			_small(row, "Kick", func() -> void: action.emit("kick", {"id": id}))
+		var perks: Array = p.get("cheats", []) if p.get("cheats", []) is Array else []
+		var cheat_row := HBoxContainer.new()
+		cheat_row.add_theme_constant_override("separation", 6)
+		_rows.add_child(cheat_row)
+		UI.label(cheat_row, "   Cheats:", 12, UI.FROST)
+		for perk in _cheats.keys():
+			var key := str(perk)
+			var on := perks.has(key)
+			var b := _small(cheat_row, ("✔ " if on else "") + str(_cheats[perk]), func() -> void:
+				action.emit("cheat", {"id": id, "name": key, "on": not on}))
+			b.custom_minimum_size.x = 104
 
 
-func _small(row: HBoxContainer, caption: String, fn: Callable) -> void:
+func _small(row: HBoxContainer, caption: String, fn: Callable) -> Button:
 	var b := Button.new()
 	b.text = caption
 	b.focus_mode = Control.FOCUS_NONE
@@ -114,3 +127,4 @@ func _small(row: HBoxContainer, caption: String, fn: Callable) -> void:
 	b.add_theme_font_size_override("font_size", 12)
 	b.pressed.connect(fn)
 	row.add_child(b)
+	return b

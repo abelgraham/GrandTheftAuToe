@@ -189,7 +189,7 @@ func _close_admin() -> void:
 func update_players(players: Array) -> void:
 	var key := ""
 	for p in players:
-		key += "%s|%s|%s|%s;" % [p.get("id", 0), p.get("name", ""), p.get("guest", false), p.get("admin", false)]
+		key += "%s|%s|%s|%s|%s;" % [p.get("id", 0), p.get("name", ""), p.get("guest", false), p.get("admin", false), p.get("cheats", [])]
 	if key == _roster_key:
 		return
 	_roster_key = key

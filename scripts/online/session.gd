@@ -221,6 +221,10 @@ func send_admin(action: String, fields := {}) -> void:
 		msg["id"] = int(fields["id"])
 	if fields.has("text"):
 		msg["text"] = _clean(str(fields["text"]), CHAT_MAX)
+	if fields.has("name"):
+		msg["name"] = str(fields["name"]).left(16)
+	if fields.has("on"):
+		msg["on"] = fields["on"] == true
 	_send(msg)
 
 

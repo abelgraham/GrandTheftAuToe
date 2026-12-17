@@ -18,6 +18,10 @@ from identity import Identity
 
 MAP = json.loads(Path(__file__).with_name("map.json").read_text())
 CLOCK = time.monotonic
+# Admin-grantable perks. Session-only (never saved), applied by the server, so a client cannot
+# give itself one: only a verified admin's "cheat" action changes this set.
+CHEATS = {"sprint": "Super sprint", "jump": "Super jump", "turbo": "Turbo cars"}
+SPRINT_X, JUMP_X, TURBO_X = 1.8, 1.8, 1.6
 
 
 def clear(x, z, radius=.36):
@@ -60,11 +64,41 @@ def allow(history, limit, seconds):
     return True
 
 
+def clean_chat(text):
+    """Return the message to broadcast, or None if it must be dropped.
+
+    Only visible text survives: no control/format/private-use characters (this also removes
+    bidi overrides and zero-width characters), no line or paragraph separators, no non-ASCII
+    spaces, and no stacked combining marks (which can overflow the chat box)."""
+    if not isinstance(text, str) or len(text) > 160:
+        return None
+    text = unicodedata.normalize("NFC", text)
+    run = marks = 0
+    visible = False
+    for ch in text:
+        cat = unicodedata.category(ch)
+        if cat[0] == "C" or cat in ("Zl", "Zp") or (cat == "Zs" and ch != " "):
+            return None
+        if cat[0] == "M":
+            run += 1
+            marks += 1
+            if run > 2 or marks > 12:
+                return None
+        else:
+            run = 0
+            visible = visible or ch != " "
+    text = " ".join(text.split(" ")).strip()
+    return text if visible and 1 <= len(text) <= 160 else None
+
+
 class Player:
     def __init__(self, pid, ident, slot, admin=False):
         self.identity = ident
         self.admin = admin
         self.muted = False
+        self.cheats = set(CHEATS) if admin else set()
+        self.joined = CLOCK()
+        self.last_text, self.last_text_at = "", 0.0
         self.ws = None
         self.admin_calls = deque()
         self.profile = dict(money=0, inventory=[])
@@ -76,12 +110,16 @@ class Player:
                          x=x, y=.07, z=z, yaw=0., speed=0., car=0)
         if admin:
             self.body["admin"] = True
+        self.sync_cheats()
         self.vy = 0.
         self.control = {}
         self.last_input = self.last_action = 0.
         self.chat, self.frames = deque(), deque()
         self.out = asyncio.Queue(16)
         self.slow = False
+
+    def sync_cheats(self):
+        self.body["cheats"] = sorted(self.cheats)
 
     def save(self):
         self.profile.update(x=self.body["x"], z=self.body["z"])
@@ -112,7 +150,7 @@ class Player:
             if c["driver"] != p["id"]:
                 p["car"] = 0
                 return
-            target = -z * (23 if z < 0 else 8)
+            target = -z * (23 * (TURBO_X if "turbo" in self.cheats else 1) if z < 0 else 8)
             change = (11 if z else 16)*dt
             v = c["speed"] + max(-change, min(change, target-c["speed"]))
             c["yaw"] = (c["yaw"] - x*dt*max(-1.6, min(1.6, v*.45))) % math.tau
@@ -120,14 +158,14 @@ class Player:
             c["speed"] = math.copysign(distance(c, p)/dt, v)
             p.update({k:c[k] for k in ("x","z","yaw","speed")})
             return
-        speed = (8 if cmd.get("run") else 5)/max(1, math.hypot(x,z))
+        speed = (8 if cmd.get("run") else 5)*(SPRINT_X if "sprint" in self.cheats else 1)/max(1, math.hypot(x,z))
         before = p.copy()
         move(p, x*speed*dt, z*speed*dt, .36)
         p["speed"] = distance(p, before)/dt
         if p["speed"] > .01:
             p["yaw"] = math.atan2(-x, -z)
         if cmd.pop("jump", False) and p["y"] <= .07:
-            self.vy = 6.
+            self.vy = 6.*(JUMP_X if "jump" in self.cheats else 1)
         self.vy -= dt * 18
         p["y"] = max(.07, p["y"]+self.vy*dt)
         if p["y"] <= .07:
@@ -143,6 +181,8 @@ class Room:
         self.attempts = {}
         starts = [(-3,-3),(3,-10),(-14,2),(14,-2),(60,3),(-60,3),(0,-60),(0,60)]
         self.started = CLOCK()
+        self.chat_history = {}  # per name, survives reconnects so a rejoin can't reset the limit
+        self.chat_all = deque()  # server-wide cap: many accounts can't flood everyone
         # Admin = a verified member (Unix account login) named here. Guests can never match: their
         # nicknames may not equal a local account name (see Identity.login).
         self.admins = set(args.admin)
@@ -188,7 +228,7 @@ class Room:
             admin.enqueue(json.dumps(dict(
                 type="admin_info", players=len(self.players), limit=self.args.limit, tick=self.args.tick,
                 uptime=int(CLOCK()-self.started), cars_in_use=sum(1 for c in self.cars.values() if c["driver"]),
-                muted=[p.body["id"] for p in self.players.values() if p.muted])))
+                muted=[p.body["id"] for p in self.players.values() if p.muted], cheats=CHEATS)))
         elif action == "announce":
             text = msg.get("text")
             if isinstance(text, str) and 1 <= len(text.strip()) <= 160 and len(text) <= 160 \
@@ -202,6 +242,15 @@ class Room:
             target.enqueue(json.dumps(dict(type="error", message="Removed by an admin.")))
             print(f"admin {name}: kick {target.body['name']}", flush=True)
             asyncio.get_running_loop().call_later(.4, lambda: asyncio.ensure_future(target.ws.close(1008, "Removed by an admin")))
+        elif action == "cheat" and target:
+            perk, on = msg.get("name"), msg.get("on")
+            if perk not in CHEATS or type(on) is not bool:
+                return
+            (target.cheats.add if on else target.cheats.discard)(perk)
+            target.sync_cheats()
+            if target is not admin:
+                self.say(("An admin gave you: " if on else "An admin removed: ") + CHEATS[perk], only=target)
+            print(f"admin {name}: {'grant' if on else 'revoke'} {perk} {target.body['name']}", flush=True)
         elif action == "reset_cars":
             for car, (x, z) in zip(self.cars.values(), self.starts):
                 if car["driver"] in self.players:
@@ -224,18 +273,23 @@ class Room:
         elif kind == "admin":
             self.admin_command(player, msg)
         elif kind == "chat":
-            text = msg.get("text")
-            if not isinstance(text,str) or not 1 <= len(text.strip()) <= 160 or len(text)>160:
+            text = clean_chat(msg.get("text"))
+            if text is None:
                 return
-            if any(unicodedata.category(ch).startswith("C") for ch in text) or not allow(player.chat,4,5):
+            now = CLOCK()
+            history = self.chat_history.setdefault(player.body["name"].casefold(), player.chat)
+            if not allow(history, 4, 5) or not allow(self.chat_all, 24, 5):
                 return
+            if player.last_text == text.casefold() and now - player.last_text_at < 4:
+                return  # repeated line
+            player.last_text, player.last_text_at = text.casefold(), now
             if player.muted:
                 self.say("You are muted.", only=player)
                 return
             near = msg.get("nearby") is True
             p = player.body
             label = ("Guest: " if p["guest"] else "") + p["name"]
-            payload = json.dumps(dict(type="chat", id=p["id"], sender=label, text=text.strip(), nearby=near))
+            payload = json.dumps(dict(type="chat", id=p["id"], sender=label, text=text, nearby=near))
             for other in self.players.values():
                 if not near or distance(p, other.body) <= 30:
                     other.enqueue(payload)
@@ -283,6 +337,8 @@ class Room:
             finally:
                 writer.cancel()
                 self.players.pop(pid)
+                if len(self.chat_history) > 512:
+                    self.chat_history = {k: q for k, q in self.chat_history.items() if q and q[-1] > CLOCK()-30}
                 for car in self.cars.values():
                     if car["driver"] == pid:
                         car.update(driver=0, speed=0.)

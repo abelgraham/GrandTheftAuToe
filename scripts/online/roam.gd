@@ -54,6 +54,7 @@ var _seated_in := {}       # player id -> car id the model is parented to
 var _anim := {}            # player id -> animation clock
 var _local_pos := Vector3.ZERO
 var _local_speed := 0.0
+var local_cheats: Array = []   # perks the server granted me (prediction only; the server enforces them)
 var _cam_state := 0        # 0 none, 1 on foot, 2 driving
 var _was_in_car := false
 
@@ -158,6 +159,8 @@ func apply_snapshot(state: Dictionary) -> void:
 		var pid := int(p.get("id", 0))
 		if pid <= 0:
 			continue
+		if pid == my_id:
+			local_cheats = p.get("cheats", []) if p.get("cheats", []) is Array else []
 		seen[pid] = true
 		var guest := bool(p.get("guest", true))
 		var pname := str(p.get("name", "Player %d" % pid))
@@ -268,6 +271,8 @@ func _update_local(delta: float, lc: int) -> void:
 	var dir := Vector3(float(inp["x"]), 0.0, float(inp["z"]))
 	var moving := dir.length() > 0.1
 	var spd := GameConfig.SPRINT_SPEED if bool(inp["run"]) else GameConfig.WALK_SPEED
+	if local_cheats.has("sprint"):
+		spd *= 1.8
 	var vel := dir.limit_length(1.0) * spd
 	_local_pos += vel * delta
 	# reconcile: the server position lags by the network delay, so tolerate that

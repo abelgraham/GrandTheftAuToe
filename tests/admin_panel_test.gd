@@ -53,6 +53,17 @@ func _run() -> void:
 		b.pressed.emit()
 	check(actions.any(func(a): return a[0] == "mute" and a[1]["id"] == 2), "Mute sends the target id")
 	check(actions.any(func(a): return a[0] == "kick" and a[1]["id"] == 2), "Kick sends the target id")
+	var perk_buttons: Array = panel.find_children("*", "Button", true, false).filter(func(b): return "Turbo" in b.text)
+	check(perk_buttons.size() == 2, "every player row has cheat toggles (%d Turbo buttons)" % perk_buttons.size())
+	perk_buttons[1].pressed.emit()
+	check(actions.any(func(a): return a[0] == "cheat" and a[1] == {"id": 2, "name": "turbo", "on": true}), "granting a cheat sends id, name and on")
+	hud.update_players([{"id": 1, "name": "ag", "guest": false, "admin": true}, {"id": 2, "name": "Pal_One", "guest": true, "cheats": ["turbo"]}])
+	await process_frame
+	await process_frame
+	var granted: Array = panel.find_children("*", "Button", true, false).filter(func(b): return b.text.begins_with("✔"))
+	check(granted.size() == 1, "granted cheat shows as ticked (%d)" % granted.size())
+	granted[0].pressed.emit()
+	check(actions.any(func(a): return a[0] == "cheat" and a[1] == {"id": 2, "name": "turbo", "on": false}), "ticked cheat toggles off")
 	var edit: LineEdit = panel.find_children("*", "LineEdit", true, false)[0]
 	edit.text = "Server restart soon"
 	edit.text_submitted.emit(edit.text)
