@@ -1,0 +1,12 @@
+Grand Theft AuToe | Free roam
+Check the files with sha256sum -c SHA256SUMS. Extract the Linux x86_64 ZIP and run ./GrandTheftAuToe.x86_64. Select Multiplayer. Story Mode runs offline.
+
+Native direct endpoint: wss://ergot.xyz:9443/ (requires the public port to be open). The Linux client includes the public certificate. Do not bypass TLS errors. Browser login requires a browser-trusted server certificate.
+
+SSH alternative for pubnix users, from your own computer:
+ssh -N -L 127.0.0.1:9443:127.0.0.1:9443 -L 127.0.0.1:9444:127.0.0.1:9444 -L 127.0.0.1:9445:127.0.0.1:9445 USER@ergot.xyz
+Leave that terminal running. Download the release from http://127.0.0.1:9445/ and use wss://127.0.0.1:9443/ in the Linux client. For browser play, open https://play.ergot.xyz/ and select Multiplayer. The Web client uses wss://ergot.xyz/game automatically.
+
+Guests choose a temporary nickname. Ergot account users run game-login in their own Ergot SSH session. If it is not installed, download the included game-login file inside Ergot, check its SHA256 against the signed-in distribution, then run python3 game-login there. Enter the one-time code within 90 seconds. Never give the game your password or private key. Reconnect with a new code.
+
+Move WASD, sprint Shift, jump Space, mouse look, enter/leave stopped car E. Enter opens chat, Tab shows the player list, Esc opens the free-roam menu. Player profiles are separate from Story Mode.

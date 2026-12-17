@@ -27,7 +27,8 @@ class TestServer:
     """Separate process so tests cover the actual CLI and connection lifecycle."""
     __test__ = False
 
-    def __init__(self, limit=16, tls=True):
+    def __init__(self, limit=16, tls=True, extra=()):
+        self.extra = list(extra)
         self.limit = limit
         self.tls = tls
         self.process = None
@@ -71,7 +72,7 @@ class TestServer:
         with self.log.open("ab") as log:
             self.process = await asyncio.create_subprocess_exec(
                 sys.executable, HERE / "serve.py", "--bind", "127.0.0.1", "--port", port,
-                "--data", self.data, "--limit", str(self.limit), "--tick", "20", *self.tls_args,
+                "--data", self.data, "--limit", str(self.limit), "--tick", "20", *self.tls_args, *self.extra,
                 env=self.env, stdout=log, stderr=log)
         async with asyncio.timeout(8):
             while self.process.returncode is None:
@@ -262,6 +263,50 @@ class OnlineTests(unittest.IsolatedAsyncioTestCase):
                 restored = member(await until(b, "state"), uid)
                 self.assertAlmostEqual(restored["x"], moved["x"], delta=0.15)
                 self.assertAlmostEqual(restored["z"], moved["z"], delta=0.15)
+
+    async def test_admin_member_only_actions(self):
+        username = pwd.getpwuid(os.getuid()).pw_name
+        async with TestServer(extra=["--admin", username]) as server:
+            async with server.client() as admin, server.client() as guest_ws, server.client() as victim:
+                await send(admin, "join", token=await server.ticket())
+                welcome = await until(admin, "welcome")
+                self.assertTrue(welcome["admin"])
+                aid = welcome["id"]
+                gid = await guest(guest_ws, "Plain_Guest")
+                vid = await guest(victim, "Victim_One")
+                state = await until(admin, "state", lambda s: len(s["players"]) == 3)
+                self.assertTrue(member(state, aid).get("admin"))
+                self.assertFalse(member(state, gid).get("admin", False))
+                # A guest can never use admin actions, whatever it sends.
+                await send(guest_ws, "admin", action="announce", text="free money")
+                await send(guest_ws, "admin", action="kick", id=vid)
+                await send(guest_ws, "admin", action="mute", id=aid)
+                await asyncio.sleep(.4)
+                await send(victim, "chat", text="still here", nearby=False)
+                self.assertEqual((await until(admin, "chat"))["text"], "still here")
+                # Admin announcement reaches everyone, labelled and not as a player.
+                await send(admin, "admin", action="announce", text="Server restart soon")
+                note = await until(guest_ws, "chat", lambda m: m["sender"].startswith("[Admin]"))
+                self.assertEqual(note["text"], "Server restart soon")
+                # Mute: the muted guest's chat is dropped, then unmute restores it.
+                await send(admin, "admin", action="mute", id=vid)
+                await until(victim, "chat", lambda m: "muted by an admin" in m["text"])
+                await send(victim, "chat", text="muted words", nearby=False)
+                await until(victim, "chat", lambda m: m["text"] == "You are muted.")
+                await send(admin, "admin", action="unmute", id=vid)
+                await until(victim, "chat", lambda m: "chat again" in m["text"])
+                await asyncio.sleep(1.1)
+                await send(victim, "chat", text="back again", nearby=False)
+                await until(admin, "chat", lambda m: m["text"] == "back again")
+                # Info, self-kick is ignored, kick removes a guest with a clear reason.
+                await send(admin, "admin", action="info")
+                info = await until(admin, "admin_info")
+                self.assertEqual((info["players"], info["limit"]), (3, 16))
+                await send(admin, "admin", action="kick", id=aid)
+                await send(admin, "admin", action="kick", id=vid)
+                gone = await until(victim, "error")
+                self.assertIn("admin", gone["message"])
+                await until(admin, "state", lambda s: len(s["players"]) == 2)
 
     async def test_plaintext_denies_registered_login(self):
         async with TestServer(tls=False) as server:

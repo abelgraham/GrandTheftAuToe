@@ -1,14 +1,13 @@
 extends Control
 ## Online UI owns no story actors, progression or save state.
 const UI := preload("res://scripts/online/ui_theme.gd")
-const DEFAULT_ENDPOINT := "wss://ergot.xyz:9443/"
+var DEFAULT_ENDPOINT := "wss://ergot.xyz/game" if OS.has_feature("web") else "wss://ergot.xyz:9443/"
 
 var session
 var _form: Control
 var _fields: VBoxContainer
 var _mode: OptionButton
 var _instructions: Label
-var _endpoint: LineEdit
 var _nickname: LineEdit
 var _credential: LineEdit
 var _error: Label
@@ -49,9 +48,6 @@ func _ready() -> void:
 	_credential = _field("One-time code from game-login", 128)
 	_credential.secret = true
 	_credential.virtual_keyboard_type = LineEdit.KEYBOARD_TYPE_PASSWORD
-	UI.label(_fields, "Server address", 15, UI.FROST)
-	_endpoint = _field("wss://ergot.xyz:9443/", 160)
-	_endpoint.text = DEFAULT_ENDPOINT
 	_join_button = UI.button(_fields, "Join free roam", _join, true)
 	UI.button(_fields, "Back to title", _title)
 	_error = UI.label(_fields, "", 16, UI.ERROR)
@@ -72,12 +68,14 @@ func _ready() -> void:
 	_hud.leave_requested.connect(_leave)
 	_hud.chat_submitted.connect(_send)
 	_hud.controls_changed.connect(_controls)
+	_hud.admin_action.connect(func(a: String, f: Dictionary) -> void: session.send_admin(a, f))
 	session = load("res://scripts/online/session.gd").new()
 	add_child(session)
 	session.status_changed.connect(_status)
 	session.joined.connect(_joined)
 	session.snapshot.connect(_snapshot)
 	session.chat_received.connect(_hud.receive)
+	session.admin_info.connect(_hud.admin_info)
 	session.disconnected.connect(_disconnected)
 
 
@@ -106,29 +104,21 @@ func _change_mode(index: int) -> void:
 	_nickname.visible = index == 0
 	_error.text = ""
 	if index == 1:
-		_endpoint.text = DEFAULT_ENDPOINT
-		_instructions.text = "Use the Linux client and SSH tunnel for Ergot login. Run game-login over SSH. Never enter your Unix password."
-		if not OS.has_feature("web"):
-			_endpoint.text = "wss://127.0.0.1:9443/"
+		_instructions.text = "Run game-login over SSH on ergot.xyz and paste the single-use code. Never enter your Unix password."
 		_credential.grab_focus()
 	else:
-		_instructions.text = "3–16 letters, numbers or underscores. Guest progress lasts one session. Ergot currently requires an SSH tunnel."
-		if _endpoint.text == "wss://127.0.0.1:9443/":
-			_endpoint.text = DEFAULT_ENDPOINT
+		_instructions.text = "3–16 letters, numbers or underscores. Start with a letter. Guest progress lasts one session."
 		_nickname.grab_focus()
 
 
 func _join() -> void:
 	if _connecting or _my_id:
 		return
-	var url := _endpoint.text.strip_edges()
+	var url := DEFAULT_ENDPOINT
 	var guest := _nickname.text.strip_edges() if _mode.selected == 0 else ""
 	var token := _credential.text.strip_edges()
 	_credential.clear()
 	if _mode.selected == 1:
-		if not session.account_endpoint(url):
-			_error.text = "Use the trusted Ergot server or native SSH tunnel."
-			return
 		if token.is_empty():
 			_error.text = "Enter a fresh code from game-login."
 			return
@@ -167,6 +157,7 @@ func _joined(id: int) -> void:
 	_my_id = id
 	_form.hide()
 	_hud.start(id)
+	_hud.set_admin(session.is_admin)
 	_controls(true)
 
 
@@ -194,8 +185,6 @@ func _disconnected(reason: String) -> void:
 	_form.show()
 	_fields.show()
 	_error.text = reason
-	if reason != "" and _endpoint.text == DEFAULT_ENDPOINT:
-		_error.text += "  For the guest SSH tunnel use ws://127.0.0.1:9444/"
 	_join_button.text = "Retry" if not reason.is_empty() else "Join free roam"
 	if _mode.selected == 1:
 		_credential.clear()

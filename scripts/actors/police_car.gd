@@ -4,6 +4,9 @@ extends Vehicle
 ## searches around the last known position, and stands down when heat clears.
 
 var leaving := false
+## False once the officers have gotten out: an empty cruiser brakes to a stop and stays
+## where it is. Only a car with a driver at the wheel pursues or searches.
+var has_driver := true
 var display_name_unit := "Cruiser"
 var _repath_t := 0.0
 var _sight_t := 0.0
@@ -40,6 +43,13 @@ func _max_speed() -> float:
 	return GameConfig.POLICE_CAR_SPEED_BASE + GameConfig.POLICE_CAR_SPEED_PER_HEAT * Wanted.heat
 
 
+## The driver gets out (see Wanted._maintain_units). The car stops and stays parked.
+func dismount() -> void:
+	has_driver = false
+	_path = PackedVector3Array()
+	throttle = 0.0
+
+
 func stand_down() -> void:
 	leaving = true
 	_leave_t = 8.0
@@ -63,6 +73,13 @@ func _ai_control(delta: float) -> void:
 		if _leave_t <= 0.0:
 			queue_free()
 		return
+	if not has_driver:
+		throttle = 0.0
+		steer = 0.0
+		handbrake = true
+		_siren.stop()
+		return
+	handbrake = false
 	var player := Wanted.player
 	if player == null or graph == null:
 		return

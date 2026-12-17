@@ -1,6 +1,6 @@
 # St. Cloud: Aaron & Oz
 
-[Play Grand Theft AuToe in your browser](https://abelgraham.github.io/GrandTheftAuToe/)
+[Play Grand Theft AuToe in your browser](https://play.ergot.xyz/)
 
 Satirical single-player 3D crime-comedy sandbox prototype (fictional characters; no real-person claims). Built for **Godot 4.8.stable.official.6b1d9928d**, Compatibility renderer, typed GDScript.
 
@@ -41,6 +41,12 @@ WASD move, Shift sprint, Space jump, mouse look, E interact (hold for loot), Q c
 Aaron and Johnny use 13 and 9 pre-rendered ElevenLabs clips respectively in `assets/audio/voices/`. See the [offline voice workflow](tools/VOICE_WORKFLOW.md). The original Piper recordings remain as fallbacks.
 
 Meshes, textures and engine loops are generated in code. The 24 offline dialogue clips in `audio/dialogue` were synthesized with Piper using [Bryce](https://huggingface.co/rhasspy/piper-voices/tree/main/en/en_US/bryce/medium) for Aaron and [Joe](https://huggingface.co/rhasspy/piper-voices/tree/main/en/en_US/joe/medium) for Johnny and a pitch-shifted Oz. No voice models are required at runtime. The cover image is a reference only and is not loaded by default (optional `res://assets/cover.jpg` backdrop for the title).
+
+## Combat and the weapon wheel
+- **Left mouse / X** attack. **Hold Tab** opens the wheel; move the mouse (or press 1-4) and release to equip. **Esc or right mouse** cancels. Fists are always selectable; guns show "not owned" until acquired.
+- Cars at speed knock pedestrians down; punches and shots stagger or daze them (no gore). They get up and flee.
+- Witnessed hits are reported once per incident, raise your wanted level and bring police; arrest fines apply as usual.
+- Test: `tests/combat_test.gd`.
 
 ## Radio: WHMH-FM "Rockin' 101" (101.7 MHz)
 Live audio from `https://ice5.securenetsystems.net/WHMH` (AAC+, 32 kbps). Godot cannot decode AAC, so the game

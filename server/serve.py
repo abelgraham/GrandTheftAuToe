@@ -61,8 +61,12 @@ def allow(history, limit, seconds):
 
 
 class Player:
-    def __init__(self, pid, ident, slot):
+    def __init__(self, pid, ident, slot, admin=False):
         self.identity = ident
+        self.admin = admin
+        self.muted = False
+        self.ws = None
+        self.admin_calls = deque()
         self.profile = dict(money=0, inventory=[])
         self.profile.update(ident["profile"])
         x, z = self.profile.get("x", -3+2*(slot%4)), self.profile.get("z", slot//4*1.25)
@@ -70,6 +74,8 @@ class Player:
             x, z = -3, 0
         self.body = dict(id=pid, name=ident["name"], guest=ident["guest"],
                          x=x, y=.07, z=z, yaw=0., speed=0., car=0)
+        if admin:
+            self.body["admin"] = True
         self.vy = 0.
         self.control = {}
         self.last_input = self.last_action = 0.
@@ -136,8 +142,13 @@ class Room:
         self.next_id = 1
         self.attempts = {}
         starts = [(-3,-3),(3,-10),(-14,2),(14,-2),(60,3),(-60,3),(0,-60),(0,60)]
+        self.started = CLOCK()
+        # Admin = a verified member (Unix account login) named here. Guests can never match: their
+        # nicknames may not equal a local account name (see Identity.login).
+        self.admins = set(args.admin)
         self.cars = {i:dict(id=i,x=x,y=.07,z=z,yaw=0.,speed=0.,driver=0)
                      for i,(x,z) in enumerate(starts, 1)}
+        self.starts = starts
 
     def interact(self, player):
         if CLOCK()-player.last_action < .35:
@@ -162,6 +173,44 @@ class Room:
                 p.update(car=c["id"], x=c["x"], z=c["z"], yaw=c["yaw"], speed=0)
                 player.control = {}
 
+    def say(self, text, sender="Server", only=None):
+        payload = json.dumps(dict(type="chat", id=0, sender=sender, text=text, nearby=False))
+        for other in ([only] if only else self.players.values()):
+            other.enqueue(payload)
+
+    def admin_command(self, admin, msg):
+        if not admin.admin or not allow(admin.admin_calls, 12, 5):
+            return
+        action = msg.get("action")
+        target = self.players.get(msg.get("id")) if type(msg.get("id")) is int else None
+        name = admin.body["name"]
+        if action == "info":
+            admin.enqueue(json.dumps(dict(
+                type="admin_info", players=len(self.players), limit=self.args.limit, tick=self.args.tick,
+                uptime=int(CLOCK()-self.started), cars_in_use=sum(1 for c in self.cars.values() if c["driver"]),
+                muted=[p.body["id"] for p in self.players.values() if p.muted])))
+        elif action == "announce":
+            text = msg.get("text")
+            if isinstance(text, str) and 1 <= len(text.strip()) <= 160 and len(text) <= 160 \
+                    and not any(unicodedata.category(ch).startswith("C") for ch in text):
+                self.say(text.strip(), "[Admin] " + name)
+        elif action in ("mute", "unmute") and target and not target.admin:
+            target.muted = action == "mute"
+            self.say("You have been muted by an admin." if target.muted else "You can chat again.", only=target)
+            print(f"admin {name}: {action} {target.body['name']}", flush=True)
+        elif action == "kick" and target and target is not admin and not target.admin:
+            target.enqueue(json.dumps(dict(type="error", message="Removed by an admin.")))
+            print(f"admin {name}: kick {target.body['name']}", flush=True)
+            asyncio.get_running_loop().call_later(.4, lambda: asyncio.ensure_future(target.ws.close(1008, "Removed by an admin")))
+        elif action == "reset_cars":
+            for car, (x, z) in zip(self.cars.values(), self.starts):
+                if car["driver"] in self.players:
+                    rider = self.players[car["driver"]]
+                    rider.body.update(car=0, speed=0)
+                    rider.control = {}
+                car.update(x=x, z=z, yaw=0., speed=0., driver=0)
+            print(f"admin {name}: reset cars", flush=True)
+
     def handle(self, player, msg):
         kind = msg.get("type")
         if kind == "input":
@@ -172,11 +221,16 @@ class Room:
             player.last_input = CLOCK()
         elif kind == "interact":
             self.interact(player)
+        elif kind == "admin":
+            self.admin_command(player, msg)
         elif kind == "chat":
             text = msg.get("text")
             if not isinstance(text,str) or not 1 <= len(text.strip()) <= 160 or len(text)>160:
                 return
             if any(unicodedata.category(ch).startswith("C") for ch in text) or not allow(player.chat,4,5):
+                return
+            if player.muted:
+                self.say("You are muted.", only=player)
                 return
             near = msg.get("nearby") is True
             p = player.body
@@ -213,10 +267,12 @@ class Room:
                 return
             pid = self.next_id
             self.next_id += 1
-            player = Player(pid, ident, len(self.players))
+            player = Player(pid, ident, len(self.players),
+                            admin=not ident["guest"] and ident["name"] in self.admins)
+            player.ws = ws
             self.players[pid] = player
             writer = asyncio.create_task(player.writer(ws))
-            player.enqueue(json.dumps(dict(type="welcome", id=pid, profile=player.profile)))
+            player.enqueue(json.dumps(dict(type="welcome", id=pid, profile=player.profile, admin=player.admin)))
             try:
                 async for raw in ws:
                     if not allow(player.frames,70,1):
@@ -300,6 +356,8 @@ if __name__ == "__main__":
     parser.add_argument("--data", type=Path, default=Path.home()/".local/share/autoe/profiles")
     parser.add_argument("--limit", type=int, choices=range(1,33), default=16)
     parser.add_argument("--tick", type=int, choices=range(10,31), default=20)
+    parser.add_argument("--admin", action="append", default=["ag"],
+                        help="verified member name with admin rights (repeatable; default: ag)")
     parser.add_argument("--cert")
     parser.add_argument("--key")
     parser.add_argument("--origin", action="append", default=[])

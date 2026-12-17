@@ -160,6 +160,7 @@ func reset_state() -> void:
 		_stars.visible = false
 	hp = MAX_HP
 	global_position = home
+	reset_physics_interpolation()
 	velocity = Vector3.ZERO
 	_distract_t = 0.0
 

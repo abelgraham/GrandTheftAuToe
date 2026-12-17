@@ -1,4 +1,5 @@
 extends Control
+const PointerLock := preload("res://scripts/ui/web_pointer_lock.gd")
 ## In-game overlay: player list, chat log, toasts and pause panel.
 
 const UI := preload("res://scripts/online/ui_theme.gd")
@@ -6,6 +7,7 @@ const UI := preload("res://scripts/online/ui_theme.gd")
 signal leave_requested
 signal chat_submitted(text: String, nearby: bool)
 signal controls_changed(enabled: bool)
+signal admin_action(action: String, fields: Dictionary)
 
 const MAX_LINES := 8
 const LINE_LIFE := 8.0
@@ -17,6 +19,10 @@ var _muted := {}
 var _roster_key := ""
 var _chat_open := false
 var _paused := false
+var _is_admin := false
+var _admin_open := false
+var _admin_panel: PanelContainer
+var _players: Array = []
 var _nearby := true
 var _lines: Array = []  # [Label, birth_msec]
 
@@ -29,15 +35,27 @@ var _scope_button: Button
 var _toast: Label
 var _toast_until := 0
 var _pause_panel: PanelContainer
+var _radio_label: Label  # dash readout, shown only while a car radio exists
 
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_build()
+	if OS.has_feature("web"):
+		var lock_watch = PointerLock.new()
+		lock_watch.released.connect(_on_browser_release)
+		add_child(lock_watch)
 	set_process(false)
 
 
 func _build() -> void:
+	_radio_label = UI.label(self, "", 15, UI.GOLD)
+	_radio_label.visible = false
+	_radio_label.anchor_top = 1.0
+	_radio_label.anchor_bottom = 1.0
+	_radio_label.offset_left = 16
+	_radio_label.offset_top = -34
+	_radio_label.offset_bottom = -8
 	_list_panel = PanelContainer.new()
 	_list_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_list_panel.add_theme_stylebox_override("panel", UI.style(Color(UI.INK, 0.72), 10))
@@ -112,6 +130,13 @@ func _build() -> void:
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	UI.button(box, "Resume", _resume, true)
 	UI.button(box, "Leave game", func() -> void: leave_requested.emit())
+	_admin_panel = load("res://scripts/online/admin_panel.gd").new()
+	_admin_panel.visible = false
+	_admin_panel.action.connect(func(a: String, f: Dictionary) -> void: admin_action.emit(a, f))
+	_admin_panel.visibility_changed.connect(func() -> void:
+		if _admin_open and not _admin_panel.visible:
+			_close_admin())
+	center.add_child(_admin_panel)
 
 
 func start(my_id: int) -> void:
@@ -125,6 +150,8 @@ func start(my_id: int) -> void:
 func stop() -> void:
 	set_process(false)
 	_close_all(false)
+	_is_admin = false
+	_players = []
 	_clear_chat()
 	_clear(_list_box)
 	_roster_key = ""
@@ -133,13 +160,42 @@ func stop() -> void:
 	hide()
 
 
+func set_admin(value: bool) -> void:
+	_is_admin = value
+	if value:
+		notice("You are an admin. Press F9 for the admin panel.")
+
+
+func admin_info(data: Dictionary) -> void:
+	if _admin_open:
+		_admin_panel.set_info(data)
+
+
+func _open_admin() -> void:
+	_admin_open = true
+	_admin_panel.open(_players, _my_id)
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	controls_changed.emit(false)
+
+
+func _close_admin() -> void:
+	if not _admin_open:
+		return
+	_admin_open = false
+	_admin_panel.hide()
+	controls_changed.emit(true)
+
+
 func update_players(players: Array) -> void:
 	var key := ""
 	for p in players:
-		key += "%s|%s|%s;" % [p.get("id", 0), p.get("name", ""), p.get("guest", false)]
+		key += "%s|%s|%s|%s;" % [p.get("id", 0), p.get("name", ""), p.get("guest", false), p.get("admin", false)]
 	if key == _roster_key:
 		return
 	_roster_key = key
+	_players = players
+	if _admin_open:
+		_admin_panel.set_players(players)
 	_clear(_list_box)
 	UI.label(_list_box, "Players (%d)" % players.size(), 15, UI.GOLD)
 	for p in players:
@@ -174,6 +230,7 @@ func _process(_delta: float) -> void:
 		if not _chat_open:
 			alpha = clampf((LINE_LIFE + FADE_TIME - age) / FADE_TIME, 0.0, 1.0)
 		(entry[0] as Label).modulate.a = alpha
+	_refresh_radio()
 	if _toast.visible and now > _toast_until:
 		_toast.visible = false
 
@@ -182,7 +239,19 @@ func _unhandled_input(event: InputEvent) -> void:
 	if not visible or not (event is InputEventKey) or not event.pressed or event.echo:
 		return
 	var key := (event as InputEventKey).keycode
+	if key == KEY_ESCAPE and OS.has_feature("web") and PointerLock.just_released():
+		get_viewport().set_input_as_handled()
+		return
 	if _chat_open:
+		return
+	if _admin_open:
+		if key == KEY_ESCAPE or key == KEY_F9:
+			_close_admin()
+			get_viewport().set_input_as_handled()
+		return
+	if key == KEY_F9 and _is_admin and not _paused:
+		_open_admin()
+		get_viewport().set_input_as_handled()
 		return
 	if _paused:
 		if key == KEY_ESCAPE:
@@ -242,6 +311,11 @@ func _refresh_scope() -> void:
 	_scope_button.text = "Nearby" if _nearby else "Global"
 
 
+func _on_browser_release() -> void:
+	if is_processing() and visible and not _paused and not _chat_open and not _admin_open:
+		_open_pause()
+
+
 func _open_pause() -> void:
 	_paused = true
 	_pause_panel.visible = true
@@ -259,6 +333,8 @@ func _resume() -> void:
 
 func _close_all(emit_change: bool) -> void:
 	_chat_open = false
+	_admin_open = false
+	_admin_panel.hide()
 	_paused = false
 	_chat_row.visible = false
 	_pause_panel.visible = false
@@ -274,7 +350,7 @@ func _add_row(p: Dictionary) -> void:
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_theme_constant_override("separation", 6)
 	_list_box.add_child(row)
-	var kind := "(guest)" if p.get("guest", false) else "(member)"
+	var kind := "(guest)" if p.get("guest", false) else ("(admin)" if p.get("admin", false) else "(member)")
 	var text := "%s %s" % [p.get("name", "?"), kind]
 	var field := UI.label(row, text, 14, UI.GOLD if id == _my_id else Color.WHITE)
 	field.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -309,3 +385,14 @@ func _clear(box: Control) -> void:
 	for c in box.get_children():
 		box.remove_child(c)
 		c.queue_free()
+
+
+func _refresh_radio() -> void:
+	var nodes := get_tree().get_nodes_in_group("radio")
+	if nodes.is_empty():
+		_radio_label.visible = false
+		return
+	var r := nodes[0] as RadioPlayer
+	_radio_label.visible = true
+	_radio_label.text = "%s  %.1f MHz  %s   [T on/off  , . tune  - = vol]" % [
+		GameConfig.STATION_BRAND, r.frequency, r.status_text() if r.enabled else "Off"]

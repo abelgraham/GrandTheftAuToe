@@ -19,6 +19,8 @@ var _snow: GPUParticles3D
 
 
 func _ready() -> void:
+	# The rig runs in _process and samples the target's interpolated transform itself.
+	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	cam = Camera3D.new()
 	cam.current = true
 	cam.near = 0.1
@@ -68,7 +70,7 @@ func _process(delta: float) -> void:
 			run_fov += clampf((( target as Player).get_speed() - GameConfig.WALK_SPEED) / (GameConfig.SPRINT_SPEED - GameConfig.WALK_SPEED), 0.0, 1.0) * 6.0
 		cam.fov = lerpf(cam.fov, run_fov, 1.0 - exp(-4.0 * delta))
 	distance = lerpf(distance, want_dist, 4.0 * delta)
-	var tp := target.global_position
+	var tp := target.get_global_transform_interpolated().origin
 	_pivot_smooth = _pivot_smooth.lerp(tp, 1.0 - exp(-GameConfig.CAM_FOLLOW * delta))
 	var look_k := 1.0 - exp(-GameConfig.CAM_LOOK_SMOOTH * delta)
 	_cy = lerp_angle(_cy, yaw, look_k)

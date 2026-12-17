@@ -1,0 +1,19 @@
+[Unit]
+Description=Grand Theft AuToe client downloads (loopback, read-only static)
+After=network.target
+
+[Service]
+WorkingDirectory=%h/.local/share/autoe
+ExecStart=/usr/bin/python3 -B -I -m http.server 9445 --bind 127.0.0.1 --directory %h/public/GrandTheftAuToe
+UMask=0077
+Nice=10
+CPUQuota=20%
+MemoryMax=256M
+TasksMax=16
+LimitNOFILE=64
+NoNewPrivileges=true
+Restart=on-failure
+RestartSec=10
+
+[Install]
+WantedBy=default.target

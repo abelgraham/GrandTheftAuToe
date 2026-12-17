@@ -8,16 +8,19 @@ signal joined(my_id: int)
 signal snapshot(data: Dictionary)
 signal chat_received(id: int, sender: String, text: String, nearby: bool)
 signal disconnected(reason: String)
+signal admin_info(data: Dictionary)
 
 static func account_endpoint(url: String) -> bool:
 	# The SSH tunnel terminates at a TLS server with our bundled public certificate.
-	return url == "wss://ergot.xyz:9443/" or (not OS.has_feature("web") and url == "wss://127.0.0.1:9443/")
+	if OS.has_feature("web"):
+		return url == "wss://ergot.xyz/game"
+	return url in ["wss://ergot.xyz:9443/", "wss://127.0.0.1:9443/"]
 const CHAT_MAX := 160
 const MAX_PACKET := 65536
 const CONNECT_TIMEOUT := 12.0
 const WELCOME_TIMEOUT := 12.0
 const SILENCE_TIMEOUT := 15.0
-const INPUT_INTERVAL := 0.05
+const INPUT_INTERVAL := 1.0 / 30.0
 const CHAT_INTERVAL := 0.6
 
 enum Phase { IDLE, CONNECTING, WELCOME, ACTIVE }
@@ -31,6 +34,7 @@ var _silence := 0.0
 var _input_clock := 0.0
 var _last_chat := -10.0
 var _my_id := 0
+var is_admin := false  # only a hint for the UI; the server enforces every admin action
 var _controls := true
 
 
@@ -184,6 +188,9 @@ func _handle(text: String) -> void:
 			if _phase == Phase.ACTIVE:
 				chat_received.emit(int(msg.get("id", 0)), _clean(str(msg.get("sender", "?")), 24),
 					_clean(str(msg.get("text", "")), CHAT_MAX), bool(msg.get("nearby", false)))
+		"admin_info":
+			if _phase == Phase.ACTIVE and is_admin:
+				admin_info.emit(msg)
 		"error":
 			_fail(_clean(str(msg.get("message", "Server error.")), 200))
 
@@ -193,6 +200,7 @@ func _on_welcome(msg: Dictionary) -> void:
 	if _my_id <= 0:
 		_fail("The server sent an invalid welcome.")
 		return
+	is_admin = msg.get("admin", false) == true
 	status_changed.emit("Loading St. Cloud")
 	roam = load("res://scripts/online/roam.gd").new()
 	add_child(roam)
@@ -203,6 +211,17 @@ func _on_welcome(msg: Dictionary) -> void:
 	_silence = 0.0
 	_input_clock = 0.0
 	joined.emit(_my_id)
+
+
+func send_admin(action: String, fields := {}) -> void:
+	if _phase != Phase.ACTIVE or not is_admin:
+		return
+	var msg := {"type": "admin", "action": action}
+	if fields.has("id"):
+		msg["id"] = int(fields["id"])
+	if fields.has("text"):
+		msg["text"] = _clean(str(fields["text"]), CHAT_MAX)
+	_send(msg)
 
 
 func _on_interact() -> void:
@@ -225,6 +244,7 @@ func _teardown(close_socket: bool) -> void:
 	_phase = Phase.IDLE
 	_join_payload = ""
 	_my_id = 0
+	is_admin = false
 	set_process(false)
 
 

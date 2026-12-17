@@ -17,6 +17,9 @@ var _stuck_t := 0.0
 var _last_pos := Vector3.ZERO
 var _stuck_count := 0
 var _leave_t := 0.0
+var _path_i := 0
+const ACCEL := 38.0  ## m/s^2: ramps up after leaving the car and eases through corners
+const TURN_RATE := 11.0
 
 
 func _ready() -> void:
@@ -81,26 +84,41 @@ func _physics_process(delta: float) -> void:
 
 func _move(dest: Vector3, spd: float, delta: float) -> void:
 	var flat := Vector3(dest.x - global_position.x, 0, dest.z - global_position.z)
-	if spd <= 0.0 or flat.length() < 1.0:
-		velocity.x = 0.0
-		velocity.z = 0.0
-	else:
+	var want := Vector2.ZERO
+	if spd > 0.0 and flat.length() >= 1.0:
 		_repath_t -= delta
 		if _repath_t <= 0.0 or _path.is_empty():
 			_repath_t = 0.4
 			_path = NavigationServer3D.map_get_path(nav_map, global_position, dest, true) if nav_map.is_valid() else PackedVector3Array()
-		var next := dest
-		for p in _path:
-			if Vector3(p.x - global_position.x, 0, p.z - global_position.z).length() > 0.9:
-				next = p
-				break
+			_path_i = 1 if _path.size() > 1 else 0
+		var next := _next_waypoint(dest)
 		var dir := Vector3(next.x - global_position.x, 0, next.z - global_position.z).normalized()
-		velocity.x = dir.x * spd
-		velocity.z = dir.z * spd
-		model.rotation.y = lerp_angle(model.rotation.y, atan2(-dir.x, -dir.z), clampf(10.0 * delta, 0.0, 1.0))
+		want = Vector2(dir.x, dir.z) * spd
+	# Velocity eases toward the wanted velocity (no instant direction flips or stops).
+	var cur := Vector2(velocity.x, velocity.z).move_toward(want, ACCEL * delta)
+	velocity.x = cur.x
+	velocity.z = cur.y
+	if cur.length() > 0.4:
+		model.rotation.y = lerp_angle(model.rotation.y, atan2(-cur.x, -cur.y), clampf(TURN_RATE * delta, 0.0, 1.0))
 	velocity.y = -0.5 if is_on_floor() else velocity.y - GameConfig.GRAVITY * delta
 	move_and_slide()
 	CharacterBuilder.animate(model, Vector2(velocity.x, velocity.z).length(), _anim_t)
+
+
+## Next point to steer for. The index only moves forward along the path, so a path computed a
+## moment ago never sends the officer back toward waypoints already passed.
+func _next_waypoint(dest: Vector3) -> Vector3:
+	var pos := Vector2(global_position.x, global_position.z)
+	while _path_i < _path.size() - 1:
+		var cur := Vector2(_path[_path_i].x, _path[_path_i].z)
+		var nxt := Vector2(_path[_path_i + 1].x, _path[_path_i + 1].z)
+		var seg := nxt - cur
+		var passed := seg.length_squared() > 0.0001 and (pos - cur).dot(seg) > seg.length_squared()
+		if pos.distance_to(cur) < 0.7 or passed:
+			_path_i += 1
+		else:
+			break
+	return _path[_path_i] if _path_i < _path.size() else dest
 
 
 ## Stuck recovery: re-path first, then hop to the closest navmesh point toward
@@ -119,3 +137,4 @@ func _check_stuck(delta: float, spd: float) -> void:
 			queue_free()
 		elif nav_map.is_valid():
 			global_position = NavigationServer3D.map_get_closest_point(nav_map, global_position + Vector3(randf_range(-2, 2), 0, randf_range(-2, 2))) + Vector3(0, 0.1, 0)
+			reset_physics_interpolation()

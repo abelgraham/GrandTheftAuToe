@@ -181,7 +181,10 @@ func _clear() -> void:
 
 func _maintain_units(delta: float) -> void:
 	_spawn_timer -= delta
-	var cars := get_tree().get_nodes_in_group("police_cars")
+	var cars: Array = []
+	for c in get_tree().get_nodes_in_group("police_cars"):
+		if c.get("has_driver") != false:  # parked, emptied cars do not pursue or call in officers
+			cars.append(c)
 	var officers := get_tree().get_nodes_in_group("officers")
 	for u in get_tree().get_nodes_in_group("police_units"):
 		if u.global_position.distance_to(player.global_position) > GameConfig.UNIT_DESPAWN_DISTANCE:
@@ -198,6 +201,8 @@ func _maintain_units(delta: float) -> void:
 			if c.global_position.distance_to(player.global_position) < 22.0:
 				_spawn_timer = GameConfig.UNIT_SPAWN_INTERVAL
 				spawner.call("spawn_officer", c.global_position + c.global_transform.basis.x * 2.4)
+				if c.has_method("dismount"):
+					c.call("dismount")
 				return
 
 
@@ -213,6 +218,8 @@ func _check_arrest(delta: float) -> void:
 		need = GameConfig.ARREST_TIME_CAR
 		if absf(player.in_vehicle.speed) < 3.0:
 			for u in get_tree().get_nodes_in_group("police_units"):
+				if u.get("has_driver") == false:
+					continue
 				if u.global_position.distance_to(pp) < GameConfig.ARREST_RANGE_CAR and not u.get("leaving"):
 					near = true
 	if near:

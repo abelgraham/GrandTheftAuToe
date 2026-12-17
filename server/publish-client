@@ -1,0 +1,35 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")"
+src=${SRC:-/tmp/gta-mp/release}
+test -f "$src/READY"
+files=(GrandTheftAuToe-linux.zip GrandTheftAuToe-web.zip game-login VERSION JOIN.txt SHA256SUMS)
+(cd "$src"; sha256sum -c --strict SHA256SUMS)
+remote=(ssh -F /dev/null -o BatchMode=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=20 -o ControlMaster=auto -o ControlPath="$HOME/.ssh/gta-ergot-%C" -o ControlPersist=180 ag@ergot.xyz)
+"${remote[@]}" 'test "$(id -un)" = ag && systemctl --user is-active autoe.service'
+"${remote[@]}" 'umask 077; cat > ~/.config/systemd/user/autoe-downloads.service' <autoe-downloads.service
+tar -C "$src" -cf - "${files[@]}" | "${remote[@]}" 'set -eu
+umask 077
+cd ~/.local/share/autoe
+stage=$(mktemp -d ./client.XXXXXXXX)
+tar --no-same-owner -xf - -C "$stage"
+(cd "$stage"; sha256sum --check --strict SHA256SUMS)
+chmod 0644 "$stage"/*
+chmod 0755 "$stage"/game-login
+dest=$HOME/public/GrandTheftAuToe
+if test -d "$dest"; then mv "$dest" "$stage.previous"; fi
+mv "$stage" "$dest"
+chmod 0755 "$dest"
+systemctl --user daemon-reload
+systemctl --user enable autoe-downloads.service
+systemctl --user restart autoe-downloads.service
+sleep 2
+systemctl --user is-active autoe-downloads.service autoe.service
+tmp=$(mktemp -d)
+cd "$tmp"
+for f in GrandTheftAuToe-linux.zip GrandTheftAuToe-web.zip game-login VERSION JOIN.txt SHA256SUMS; do
+ curl -fsS --max-time 90 -o "$f" "http://127.0.0.1:9445/$f"
+done
+sha256sum --check --strict SHA256SUMS
+cd ..
+rm -rf -- "$tmp"'

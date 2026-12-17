@@ -164,12 +164,12 @@ func _update_interaction(delta: float) -> void:
 			best_d = d
 			best_score = score
 	var veh: Vehicle = null
-	if best == null or best_d > 2.0:
+	if best == null or (best_d > 2.0 and best.id != "job_item"):
 		veh = _nearest_vehicle()
 	var text := ""
 	target = null
 	target_state = 0
-	if veh != null and (best == null or best_d > 2.0):
+	if veh != null and (best == null or (best_d > 2.0 and best.id != "job_item")):
 		var theft := not veh.owned and not veh.stolen
 		text = "[E] %s %s" % ["Steal" if theft else "Enter", veh.display_name]
 		hold_progress = 0.0
@@ -303,6 +303,7 @@ func exit_vehicle() -> bool:
 	v.set_driver(null, false)
 	in_vehicle = null
 	global_position = spot
+	reset_physics_interpolation()
 	velocity = Vector3.ZERO
 	_seat_out(v.rotation.y)
 	_col.disabled = false
@@ -336,6 +337,7 @@ func teleport_to(pos: Vector3) -> void:
 		if dog:
 			dog.leave_vehicle(v)
 	global_position = pos
+	reset_physics_interpolation()
 	velocity = Vector3.ZERO
 
 
@@ -468,7 +470,7 @@ func attack() -> int:
 		var ped := n as PedNPC
 		var d := ped.global_position - global_position
 		d.y = 0.0
-		if d.length() > float(def["range"]) or ped.is_incapacitated():
+		if d.length() > float(def["range"]) or ped.state == "down":
 			continue
 		if d.length() > 0.5 and fwd.dot(d.normalized()) < 0.35:
 			continue

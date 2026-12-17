@@ -1,4 +1,5 @@
 extends Node3D
+const PointerLock := preload("res://scripts/ui/web_pointer_lock.gd")
 ## Game root: builds the district, spawns actors, wires missions/police/UI together.
 
 var world: WorldBuilder
@@ -19,7 +20,6 @@ var envelope_taken := false
 var johnny_it: Interactable
 var fence_it: Interactable
 var job_it: Interactable
-var job_vis: Node3D
 var job_spot: Dictionary = {}
 
 var radio: RadioPlayer
@@ -30,6 +30,7 @@ var _busted_lock := false
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_PAUSABLE
+	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_ON  # story world only (see Boot)
 	actors = Node3D.new()
 	actors.name = "Actors"
 	add_child(actors)
@@ -176,11 +177,10 @@ func _spawn_interactables() -> void:
 	# fence at the garage (enabled by the job)
 	fence_it = _make_interactable("fence", "Sell the goods to Big Ed's cousin", GameConfig.loc("garage_fence"), 3.0)
 	fence_it.active = false
-	# job item (moved per job)
+	# Invisible doorway interaction, enabled only for the current pickup.
 	job_it = _make_interactable("job_item", "", Vector3.ZERO, 2.6, GameConfig.JOB_HOLD_SECONDS)
 	job_it.active = false
-	job_vis = CharacterBuilder.mesh(job_it, CharacterBuilder.box(Vector3(0.9, 0.7, 0.7)), Vector3(0, 0.35, 0), CharacterBuilder.mat(Color(0.8, 0.2, 0.15)))
-	CharacterBuilder.label(job_it, "LOOT", Vector3(0, 1.2, 0), 0.4, Color(1, 0.9, 0.4)).billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	job_it.availability_check = func() -> bool: return Missions.current_step_id() == "steal"
 
 
 func _envelope_ready() -> bool:
@@ -255,11 +255,9 @@ func _spawn_job_item() -> void:
 	job_it.position = job_spot["pos"]
 	job_it.prompt = "Hold E: steal the %s" % job_spot["label"]
 	job_it.active = true
-	job_vis.visible = true
 
 
 func _job_item_taken() -> void:
-	job_vis.visible = false
 	job_it.active = false
 	Wanted.commit_crime("theft_job", job_it.global_position)
 
@@ -295,6 +293,10 @@ func _build_ui() -> void:
 	pause_menu = PauseMenu.new()
 	add_child(pause_menu)
 	pause_menu.resume_requested.connect(_toggle_pause)
+	if OS.has_feature("web"):
+		var lock_watch = PointerLock.new()
+		lock_watch.released.connect(_on_browser_release)
+		add_child(lock_watch)
 	pause_menu.checkpoint_requested.connect(_restart_checkpoint)
 	pause_menu.unstick_requested.connect(_unstick)
 	pause_menu.quit_requested.connect(_quit_to_title)
@@ -355,11 +357,19 @@ func _start_game() -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("pause"):
+		if OS.has_feature("web") and PointerLock.just_released():
+			return
 		if player.cancel_wheel():
 			return
 		_toggle_pause()
 	elif event.is_action_pressed("call_johnny") and not get_tree().paused:
 		start_job()
+
+
+func _on_browser_release() -> void:
+	if not get_tree().paused:
+		player.cancel_wheel()
+		_toggle_pause()
 
 
 func _toggle_pause() -> void:

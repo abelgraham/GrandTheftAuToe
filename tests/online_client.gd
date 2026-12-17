@@ -9,7 +9,7 @@ func run() -> void:
 	var args := OS.get_cmdline_user_args()
 	var lobby = load("res://scenes/lobby.tscn").instantiate()
 	root.add_child(lobby)
-	lobby._endpoint.text = args[0]
+	lobby.DEFAULT_ENDPOINT = args[0]
 	lobby._nickname.text = args[1]
 	lobby.session.chat_received.connect(func(_id, _who, text, _local): observed_chat = text == "Snow day")
 	lobby._join()

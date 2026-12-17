@@ -41,7 +41,9 @@ var world: WorldBuilder
 var cam_rig: CameraRig
 var world_enabled := true  # tests can skip the (slow) map before add_child
 var controls_enabled := true
-var interp_delay := 0.12
+var interp_delay := 0.09
+var radio: RadioPlayer     # exists only while the local player rides in any car
+var radio_enabled := true  # tests/headless can skip the stream
 var clock_override := -1.0 # tests: fixed clock in seconds (>= 0)
 
 var _tracks := {}          # player id -> Array[Dictionary] samples {t, p, yaw, speed}
@@ -80,6 +82,7 @@ func setup(id: int) -> void:
 
 
 func _exit_tree() -> void:
+	_sync_radio(0)
 	if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
@@ -161,9 +164,11 @@ func apply_snapshot(state: Dictionary) -> void:
 		if not avatars.has(pid):
 			_make_avatar(pid, pname, guest)
 		var m: Dictionary = _meta[pid]
-		if m["name"] != pname or m["guest"] != guest:
+		var admin: bool = p.get("admin", false) == true
+		if m["name"] != pname or m["guest"] != guest or m.get("admin", false) != admin:
 			m["name"] = pname
 			m["guest"] = guest
+			m["admin"] = admin
 			_refresh_label(pid)
 		m["car"] = int(p.get("car", 0))
 		_push(_tracks, pid, t, p)
@@ -237,6 +242,7 @@ func update_frame(delta: float) -> void:
 			_update_remote(pid, rt, delta)
 		_apply_seat(pid)
 	_update_camera(delta, lc)
+	_sync_radio(lc)
 
 
 func _update_local(delta: float, lc: int) -> void:
@@ -391,7 +397,7 @@ func _make_avatar(pid: int, pname: String, guest: bool) -> Node3D:
 func _refresh_label(pid: int) -> void:
 	var m: Dictionary = _meta[pid]
 	var label: Label3D = (avatars[pid] as Node3D).get_node("NameLabel")
-	var tag := "guest" if m["guest"] else "member"
+	var tag := "guest" if m["guest"] else ("admin" if m.get("admin", false) else "member")
 	if pid == my_id:
 		tag += ", you"
 	label.text = "%s\n(%s)" % [m["name"], tag]
@@ -478,3 +484,20 @@ func _update_camera(delta: float, lc: int) -> void:
 			cam_rig.yaw = lerp_angle(cam_rig.yaw, goal, clampf(2.5 * delta, 0.0, 1.0))
 	elif _cam_state != 1 or cam_rig.target != avatars[my_id]:
 		_set_camera(1)
+
+
+## Every car has a radio: it starts when the local player is seated (driver or passenger)
+## and stops immediately on exit. Keys are handled by RadioPlayer itself.
+func _sync_radio(lc: int) -> void:
+	if lc != 0 and radio == null and radio_enabled:
+		radio = RadioPlayer.new()
+		radio.name = "Radio"
+		add_child(radio)
+		radio.start(GameConfig.radio_autostart())
+	elif lc == 0 and radio != null:
+		radio.persist = false
+		radio.set_enabled(false)
+		radio.remove_from_group("radio")
+		radio.set_process_unhandled_input(false)
+		radio.queue_free()
+		radio = null

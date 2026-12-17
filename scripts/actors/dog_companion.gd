@@ -164,6 +164,7 @@ func leave_vehicle(v: Vehicle) -> void:
 			spot = side
 	reparent(world_root if world_root else get_tree().current_scene, false)
 	global_position = spot
+	reset_physics_interpolation()
 	rotation = Vector3.ZERO
 	_col.disabled = false
 	vehicle = null
@@ -314,6 +315,7 @@ func _warp_near_player() -> void:
 	if nav_map.is_valid():
 		spot = NavigationServer3D.map_get_closest_point(nav_map, base + Vector3(1.8, 0, 1.8))
 	global_position = spot + Vector3(0, 0.1, 0)
+	reset_physics_interpolation()
 	velocity = Vector3.ZERO
 	_path = PackedVector3Array()
 
@@ -324,6 +326,7 @@ func wait_at(pos: Vector3) -> void:
 		leave_vehicle(vehicle)
 	mode = Mode.STAY
 	global_position = pos + Vector3(0, 0.1, 0)
+	reset_physics_interpolation()
 	_stay_pos = pos
 	velocity = Vector3.ZERO
 	_path = PackedVector3Array()
@@ -335,5 +338,6 @@ func place_near(pos: Vector3) -> void:
 		leave_vehicle(v)
 	mode = Mode.FOLLOW
 	global_position = pos + Vector3(1.2, 0.1, 1.2)
+	reset_physics_interpolation()
 	velocity = Vector3.ZERO
 	_path = PackedVector3Array()

@@ -1,0 +1,49 @@
+#!/bin/bash
+set -eu
+cd "$HOME/.local/share/autoe"
+site=/etc/nginx/sites-available/default
+cert=/etc/nginx/autoe.crt
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+cp "$site" "$tmp/original"
+cat > "$tmp/location" <<'BLOCK'
+    location = /game {
+        proxy_pass https://127.0.0.1:9443/;
+        proxy_ssl_name ergot.xyz;
+        proxy_ssl_server_name on;
+        proxy_ssl_trusted_certificate /etc/nginx/autoe.crt;
+        proxy_ssl_verify on;
+        proxy_http_version 1.1;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection "upgrade";
+        proxy_set_header Host ergot.xyz;
+        proxy_read_timeout 90s;
+    }
+BLOCK
+if [[ ${1:-} == --preview ]]; then cat "$tmp/location"; exit; fi
+grep -q 'server_name ergot.xyz;' "$tmp/original"
+if grep -q 'location = /game' "$tmp/original"; then
+    echo "Existing /game location, check config before changing it."
+    exit 1
+fi
+sed '/server_name ergot.xyz;/r '"$tmp/location" "$tmp/original" > "$tmp/site"
+diff -u "$tmp/original" "$tmp/site" || test $? = 1
+sudo -v
+cmp "$tmp/original" "$site"
+sudo install -m 644 tls/server.crt "$cert"
+sudo cp -p "$site" "$site.before-autoe"
+sudo install -m 644 "$tmp/site" "$site"
+if ! sudo /usr/sbin/nginx -t || ! sudo systemctl reload nginx; then
+    sudo cp -p "$site.before-autoe" "$site"
+    exit 1
+fi
+python3 - <<'PY'
+import json
+from websockets.sync.client import connect
+with connect("wss://ergot.xyz/game", origin="https://abelgraham.github.io",open_timeout=8) as ws:
+    ws.send(json.dumps({"type":"join","guest":"ProxyCheck"}))
+    reply=json.loads(ws.recv(timeout=6))
+    if reply.get("type") != "welcome":
+        raise SystemExit(reply.get("message","Guest check failed"))
+    print("Public WSS guest login passed.")
+PY

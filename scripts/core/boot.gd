@@ -26,6 +26,9 @@ const ACTIONS := {
 
 
 func _enter_tree() -> void:
+	# Physics interpolation is opt-in per scene (story world only). Menus and the online
+	# free-roam scenes move nodes in _process and keep their existing behaviour.
+	get_tree().root.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	for action: String in ACTIONS:
 		if not InputMap.has_action(action):
 			InputMap.add_action(action)

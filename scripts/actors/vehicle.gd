@@ -168,8 +168,8 @@ func _check_ped_hits() -> void:
 		return
 	var hit_any := false
 	for n in get_tree().get_nodes_in_group("pedestrians"):
-		var ped := n as PedNPC
-		if ped == null or ped.is_incapacitated():
+		var ped := n as Node3D  # duck-typed: PedNPC pulls in autoloads
+		if ped == null or ped.call("is_incapacitated"):
 			continue
 		var l := to_local(ped.global_position)
 		if absf(l.x) > 1.25 or absf(l.z) > 2.6 or absf(l.y) > 1.6:
@@ -177,10 +177,10 @@ func _check_ped_hits() -> void:
 		if signf(-l.z) != signf(speed) and absf(l.z) > 1.4:
 			continue  # only the end of the car that is moving
 		var dir := (-global_transform.basis.z) * signf(speed) + global_transform.basis.x * clampf(l.x, -1.0, 1.0) * 0.6
-		if ped.take_hit(absf(speed) * 6.0, "vehicle", dir):
+		if ped.call("take_hit", absf(speed) * 6.0, "vehicle", dir):
 			hit_any = true
 			if player_driven:
-				Wanted.report_incident("vehicle:%d" % get_instance_id(), "hit_and_run", ped.global_position)
+				get_node("/root/Wanted").report_incident("vehicle:%d" % get_instance_id(), "hit_and_run", ped.global_position)
 	if hit_any:
 		speed *= 0.8
 		pedestrian_hit.emit()
@@ -245,6 +245,7 @@ func find_exit_point(radius := 0.4, side := -1.0) -> Vector3:
 func reset_to_road() -> void:
 	if graph == null:
 		global_transform = home_transform
+		reset_physics_interpolation()
 		speed = 0.0
 		return
 	var id := graph.nearest(global_position)
@@ -254,12 +255,14 @@ func reset_to_road() -> void:
 	dir.y = 0
 	global_position = p + Vector3(0, 0.1, 0)
 	rotation = Vector3(0, atan2(-dir.x, -dir.z), 0)
+	reset_physics_interpolation()
 	speed = 0.0
 	_path = PackedVector3Array()
 
 
 func reset_home() -> void:
 	global_transform = home_transform
+	reset_physics_interpolation()
 	speed = 0.0
 	velocity = Vector3.ZERO
 

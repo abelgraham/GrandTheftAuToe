@@ -28,6 +28,8 @@ func _draw() -> void:
 	_draw_minimap()
 	_draw_crosshair()
 	_draw_radio()
+	_draw_weapon_badge()
+	_draw_wheel()
 	if Wanted.arrest_progress > 0.02:
 		var s := size
 		var r := Rect2(s.x * 0.5 - 120, s.y * 0.72, 240, 14)
@@ -173,3 +175,84 @@ func _draw_minimap() -> void:
 	var side := Vector2(-fwd.y, fwd.x)
 	draw_colored_polygon(PackedVector2Array([c + fwd * 7.0, c - fwd * 4.0 + side * 4.0, c - fwd * 4.0 - side * 4.0]), Color(1, 1, 1))
 	draw_rect(Rect2(origin, Vector2.ONE * MAP_SIZE), Color(0, 0, 0, 0.8), false, 2.0)
+
+
+# ------------------------------------------------------------ weapon wheel
+## Geometry shared with tests: the whole wheel (including its footer hint) must fit the viewport.
+static func wheel_layout(view: Vector2) -> Dictionary:
+	var outer := minf(view.y * 0.30, view.x * 0.20)
+	var center := view * 0.5
+	return {
+		"center": center,
+		"outer": outer,
+		"inner": outer * 0.42,
+		"font": int(clampf(view.y * 0.026, 13.0, 30.0)),
+		"bounds": Rect2(center - Vector2(outer * 1.3, outer * 1.15), Vector2(outer * 2.6, outer * 2.5)),
+	}
+
+
+func _draw_weapon_badge() -> void:
+	if player.in_vehicle != null:
+		return
+	var font := ThemeDB.fallback_font
+	var id := player.weapon_id
+	var ammo := player.ammo_of(id)
+	var txt := Weapons.label(id) + ("" if ammo < 0 else "  x%d" % ammo)
+	var p := Vector2(16.0, size.y - 108.0)  # above the radio panel, clear of the minimap
+	draw_rect(Rect2(p - Vector2(8, 18), Vector2(240, 42)), Color(0, 0, 0, 0.45))
+	draw_string(font, p, txt, HORIZONTAL_ALIGNMENT_LEFT, 224, 15, Color(1, 0.95, 0.8))
+	draw_string(font, p + Vector2(0, 14), "X / click attack   Tab wheel", HORIZONTAL_ALIGNMENT_LEFT, 224, 10, Color(1, 1, 1, 0.5))
+
+
+func _draw_wheel() -> void:
+	if not player.wheel_open:
+		return
+	var lay := wheel_layout(size)
+	var c: Vector2 = lay["center"]
+	var outer: float = lay["outer"]
+	var inner: float = lay["inner"]
+	var fs: int = lay["font"]
+	var font := ThemeDB.fallback_font
+	var n := Weapons.ORDER.size()
+	draw_rect(Rect2(Vector2.ZERO, size), Color(0, 0, 0, 0.45))
+	for i in n:
+		var id: String = Weapons.ORDER[i]
+		var a0 := -PI / 2.0 + (float(i) - 0.5) * TAU / n + 0.02
+		var a1 := -PI / 2.0 + (float(i) + 0.5) * TAU / n - 0.02
+		var owned := player.owns(id)
+		var hot := i == player.wheel_hover
+		var equipped := id == player.weapon_id
+		var col := Color(0.12, 0.13, 0.16, 0.85)
+		if hot:
+			col = Color(0.95, 0.75, 0.2, 0.92) if owned else Color(0.6, 0.25, 0.22, 0.92)
+		elif equipped:
+			col = Color(0.25, 0.4, 0.3, 0.88)
+		var pts := PackedVector2Array()
+		var steps := 14
+		for s in steps + 1:
+			var a := lerpf(a0, a1, float(s) / steps)
+			pts.append(c + Vector2(cos(a), sin(a)) * outer)
+		for s in steps + 1:
+			var a := lerpf(a1, a0, float(s) / steps)
+			pts.append(c + Vector2(cos(a), sin(a)) * inner)
+		draw_colored_polygon(pts, col)
+		var mid := (a0 + a1) * 0.5
+		var lp := c + Vector2(cos(mid), sin(mid)) * (inner + outer) * 0.5
+		var tcol := Color(0.1, 0.08, 0.05) if hot and owned else (Color.WHITE if owned else Color(1, 1, 1, 0.4))
+		var words := Weapons.label(id).split(" ", false, 1)
+		var lw := (outer - inner) * 1.05
+		var y := -fs * 0.7 * (words.size() - 1) - 2.0
+		draw_string(font, lp + Vector2(-lw * 0.5, y), "%d  %s" % [i + 1, words[0]], HORIZONTAL_ALIGNMENT_CENTER, lw, fs, tcol)
+		if words.size() > 1:
+			y += fs * 1.1
+			draw_string(font, lp + Vector2(-lw * 0.5, y), words[1], HORIZONTAL_ALIGNMENT_CENTER, lw, fs, tcol)
+		var sub := "always ready" if id == Weapons.FISTS else ("x%d" % player.ammo_of(id) if owned else "not owned")
+		draw_string(font, lp + Vector2(-lw * 0.5, y + fs), sub, HORIZONTAL_ALIGNMENT_CENTER, lw, int(fs * 0.78), tcol)
+	draw_circle(c, inner * 0.96, Color(0.05, 0.06, 0.08, 0.92))
+	var hid: String = Weapons.ORDER[player.wheel_hover]
+	var def: Dictionary = Weapons.DEFS[hid]
+	draw_string(font, c + Vector2(-inner, -2), Weapons.label(hid), HORIZONTAL_ALIGNMENT_CENTER, inner * 2.0, fs, Color(1, 0.92, 0.6))
+	draw_string(font, c + Vector2(-inner, fs), str(def["desc"]), HORIZONTAL_ALIGNMENT_CENTER, inner * 2.0, int(fs * 0.75), Color(1, 1, 1, 0.7))
+	draw_string(font, c + Vector2(-outer * 1.25, outer + fs * 2.0), "Release Tab: equip      Esc / right mouse: cancel      1-%d: quick pick" % n, HORIZONTAL_ALIGNMENT_CENTER, outer * 2.5, int(fs * 0.8), Color(1, 1, 1, 0.75))
+	if player.wheel_vec.length() > 2.0:
+		draw_line(c, c + player.wheel_vec.limit_length(inner * 0.9), Color(1, 1, 1, 0.8), 2.0)

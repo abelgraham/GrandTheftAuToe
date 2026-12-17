@@ -141,10 +141,11 @@ const LOC := {
 	"safehouse": Vector3(30, 0.1, -6.5),
 }
 
+## Interaction points 1.5 m outside the front doors in WorldBuilder.
 const JOB_SPOTS := [
-	{"name": "snowblower", "label": "Snowblower (Hendrickson's yard)", "pos": Vector3(10, 0, -14)},
-	{"name": "ice_auger", "label": "Ice auger (bait shop lot)", "pos": Vector3(-12, 0, 24)},
-	{"name": "bingo_urn", "label": "Church bingo prize urn", "pos": Vector3(46, 0, -34)},
+	{"name": "snowblower", "label": "Snowblower (laundromat door)", "pos": Vector3(16, 0, 29.5)},
+	{"name": "ice_auger", "label": "Ice auger (Bait & Tackle door)", "pos": Vector3(15, 0, -29.5)},
+	{"name": "bingo_urn", "label": "Bingo prize urn (Lutheran Bingo Nite door)", "pos": Vector3(44, 0, -30.5)},
 ]
 const JOB_HOLD_SECONDS := 3.0
 
