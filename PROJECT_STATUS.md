@@ -72,3 +72,12 @@ Interactive playtest, collision/punch feel, wheel mouse feel, full "Past Due" ru
 - Server (`server/`): cork pistol, server-owned heat 0..3, roaming officers on both banks, arrests, courier deliveries WHMH curb (-30,-6.5) to The Clearing (169,-23.5) for $40, east-bank cars. Contract and operations in `server/ROAM.md`. `python3 -B -m unittest discover` in `server/`: 74 tests OK (about 84 s). Tick cost with 16 wanted players and 8 officers: mean 4.8 ms, p99 7 ms of 50 ms.
 - Client (`scripts/online/district.gd`, `district_hud.gd`, `roam.gd`): `tests/run_courier_online.sh` passes both directions ($80 total), `run_district_online.sh` and `run_bridge_online.sh` pass.
 - Gaps: no 16:9 web HUD screenshot, arrest toast and holster-in-car not exercised by a client test (the server holsters on boarding and has a test), no hardware web FPS claim, not deployed.
+
+## Working with the Godot editor open
+The owner may keep the Godot editor open on this project while Claude works. Rules:
+- Turn on Editor Settings → Text Editor → Behavior → "Auto Reload Scripts on External Change" so edits to `.gd` files appear live.
+- Do not edit the same script or scene in the editor that a worker is editing. The last save wins. Say which files you are in and Claude stays out. Claude rarely edits `.tscn` files (`scenes/game.tscn` is the main one).
+- Claude's headless test and import runs should use a throwaway snapshot copy of the project (own `.godot/` cache, fresh `XDG_DATA_HOME`), not the editor's tree, so imports never race. `tools/snap-test` (planned) will wrap this.
+- Do not press Run in the editor while driving or jitter tests are running: they are load-sensitive and fail under contention.
+- New files under `assets/` make the editor re-import. Expect a short pause.
+- No commits to `main` unless intended: a commit on `main` runs `.githooks/post-commit` and publishes the web build.

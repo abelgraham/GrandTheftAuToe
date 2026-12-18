@@ -39,6 +39,7 @@ class Alignment(unittest.TestCase):
         const = lambda n: float(re.search(rf"const {n} := (-?[\d.]+)", layout).group(1))
         # walls are 6 m thick boxes centred 3 m outside TownLayout.X_MAX / Z_MIN / Z_MAX
         self.assertEqual(serve.WORLD_X1, const("X_MAX"))
+        self.assertEqual(serve.WORLD_X0, const("X_MIN"))
         self.assertEqual(serve.WORLD_Z0, const("Z_MIN")+3)
         self.assertEqual(serve.WORLD_Z1, const("Z_MAX")-3)
         for name, mine in (("RIVER_X0", serve.RIVER_X0), ("RIVER_X1", serve.RIVER_X1),
@@ -48,7 +49,7 @@ class Alignment(unittest.TestCase):
         self.assertEqual(list(serve.BRIDGE_Z), [float(v) for v in re.search(r"BRIDGE_Z := \[(.*?)\]", layout).group(1).split(",")])
         # boundary walls exist in the footprints at exactly the server limits
         self.assertTrue(any(abs(b[0]-serve.WORLD_X1) < .01 for b in serve.MAP), "east wall")
-        self.assertTrue(any(abs(b[2]-serve.WORLD_X0) < .01 or abs(b[2]+95) < .01 for b in serve.MAP), "west wall")
+        self.assertTrue(any(abs(b[2]-serve.WORLD_X0) < .01 for b in serve.MAP), "west wall")
         self.assertTrue(any(abs(b[1]-serve.WORLD_Z1) < .01 for b in serve.MAP), "south wall")
         self.assertTrue(any(abs(b[3]-serve.WORLD_Z0) < .01 for b in serve.MAP), "north wall")
         self.assertTrue(any(abs(b[1]-68.45) < .01 for b in serve.MAP), "old south railing")
@@ -140,6 +141,23 @@ class Alignment(unittest.TestCase):
             self.assertTrue(serve.clear_car(0, t, 0.), f"N-S street at z={t}")
 
     @unittest.skipUnless(GODOT.exists(), "no Godot binary")
+    def test_rockville_is_walkable_and_stoneys_is_solid(self):
+        # Hwy 23 West from the old edge to Main Street, Main Street, Cross Street: open for people and cars
+        for x in range(-90, -530, -10):
+            z = 0. if x > -320 else 24.
+            self.assertTrue(serve.clear(x, z, serve.PLAYER_R), (x, z))
+        self.assertTrue(serve.clear(-440, 40, serve.PLAYER_R) and serve.clear(-440, -30, serve.PLAYER_R), "Cross Street")
+        self.assertTrue(serve.clear_car(-440., 24., math.pi/2) and serve.clear_car(-200., 0., math.pi/2))
+        # Stoney's: solid shell with one 2.8 m door gap facing west onto Cross Street, interior is walkable by design of the shell
+        self.assertFalse(serve.clear(-413.2, 11.45, serve.PLAYER_R), "south wall")
+        self.assertFalse(serve.clear(-419.85, 2., serve.PLAYER_R), "front wall beside the door")
+        self.assertTrue(serve.clear(-420., 6., serve.PLAYER_R) and serve.clear(-413.2, 6., serve.PLAYER_R), "door gap and the room inside")
+        self.assertTrue(serve.clear(-421.5, 6., serve.PLAYER_R), "parking lot in front of the door")
+        # world limits
+        self.assertFalse(serve.clear(serve.WORLD_X0-.2, 24.))
+        # the old Sauk Rapids Stoney's site is a vacant storefront now: solid, and Benton Drive is still open
+        self.assertTrue(serve.clear(186., -34., serve.PLAYER_R))
+
     def test_map_json_matches_fresh_export(self):
         with tempfile.TemporaryDirectory() as tmp:
             out = Path(tmp)/"map.json"

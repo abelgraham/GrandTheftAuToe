@@ -36,12 +36,15 @@ func build(with_navigation := true) -> void:
 	MapDetail.build(self)
 	_river()
 	TownRoads.build(self)
+	RockvilleRoads.build(self)
 	TownLandmarks.build(self)
+	RockvilleTown.build(self)
 	_boundaries()
 	_flush_windows()
 	_flush_sills()
 	graph.build(X_LINES, Z_LINES, -X_EDGE + 5.0, X_EDGE - 5.0, Z_NORTH + 5.0, Z_SOUTH)
 	TownRoads.extend_graph(graph)
+	RockvilleRoads.extend_graph(graph)
 	if with_navigation:
 		_bake_nav()
 
@@ -136,7 +139,7 @@ func _environment() -> void:
 
 
 func _ground_and_roads() -> void:
-	var gx0 := -130.0
+	var gx0 := TownLayout.X_MIN - 8.0   # one continuous slab: no terrain gaps from Rockville to the east bank
 	var gx1 := TownLayout.X_MAX + 8.0
 	_solid(Vector3((gx0 + gx1) * 0.5, -0.5, 0), Vector3(gx1 - gx0, 1, 260), Color(0.9, 0.93, 0.98), null, 1.0)
 	var road := Color(0.17, 0.19, 0.23)
@@ -234,7 +237,16 @@ func _buildings() -> void:
 		var r := 118.0
 		if cos(a) * r > 80.0:
 			continue   # the east side is the real town now
-		_building(cos(a) * r, sin(a) * r, 16, _rng.randf_range(20, 42), 16, Color(0.25, 0.3, 0.4), "", "s", false)
+		# the west side is Hwy 23 now (the z=0 road runs straight through x=-118): build and discard so the
+		# seeded random sequence of everything after it stays the same
+		var west := cos(a) * r < -80.0
+		var n_lit := _lit.size()
+		var n_unlit := _unlit.size()
+		var sk := _building(cos(a) * r, sin(a) * r, 16, _rng.randf_range(20, 42), 16, Color(0.25, 0.3, 0.4), "", "s", false)
+		if west:
+			sk.queue_free()
+			_lit.resize(n_lit)
+			_unlit.resize(n_unlit)
 
 
 func _building(cx: float, cz: float, w: float, h: float, d: float, color: Color, sign_text := "", face := "s", collide := true, storefront_ok := true) -> Node3D:
@@ -471,7 +483,8 @@ func _props() -> void:
 		_lamp(l[0], l[1], l[2])
 	# road-closed barriers at the ends of every road + beyond-the-map snowbanks
 	for z: float in Z_LINES:
-		_barrier(-X_EDGE + 1.0, z, PI / 2.0)
+		if z != TownLayout.HWY_Z:   # Hwy 23 runs on west from here: no barrier on its road
+			_barrier(-X_EDGE + 1.0, z, PI / 2.0)
 		if not TownLayout.EAST_ROAD_Z.has(z):
 			_barrier(X_EDGE - 1.0, z, PI / 2.0)   # the two east roads run on across the bridges
 	for x: float in X_LINES:
@@ -541,13 +554,45 @@ func _river() -> void:
 		_deco(Vector3(x, 0.6, 68.6), Vector3(0.12, 1.2, 0.12), Color(0.3, 0.3, 0.34))
 	_deco(Vector3(0, 1.15, 68.6), Vector3(190, 0.1, 0.12), Color(0.3, 0.3, 0.34))
 	_label(self, "MISSISSIPPI RIVER\n(FROZEN. PROBABLY.)", Vector3(34, 2.0, 67.9), 0.8, Color(0.95, 0.95, 0.7), PI)
+	_river_west()
+
+
+## The south river strip runs on west under Hwy 23 and Rockville, with the same railing.
+func _river_west() -> void:
+	var x1 := -100.0
+	var x0 := TownLayout.X_MIN - 6.0
+	_deco(Vector3((x0 + x1) * 0.5, 0.03, 84), Vector3(x1 - x0, 0.06, 36), Color(0.62, 0.74, 0.84), self, 0.3)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 2301
+	for i in 22:   # ice patches
+		_deco(Vector3(rng.randf_range(x0 + 10.0, x1 - 6.0), 0.07, rng.randf_range(72, 95)), Vector3(rng.randf_range(6, 16), 0.04, rng.randf_range(2, 6)), Color(0.85, 0.9, 0.95), self)
+	var rx0 := -95.0
+	var rx1 := TownLayout.X_MIN - 3.0
+	var rail := Color(0.3, 0.3, 0.34)
+	_collider(Vector3((rx0 + rx1) * 0.5, 0.6, 68.6), Vector3(rx0 - rx1, 1.2, 0.3))
+	_deco(Vector3((rx0 + rx1) * 0.5, 1.15, 68.6), Vector3(rx0 - rx1, 0.1, 0.12), rail)
+	var xf: Array[Transform3D] = []
+	var x := rx0
+	while x > rx1:
+		xf.append(Transform3D(Basis.IDENTITY, Vector3(x, 0.6, 68.6)))
+		x -= 4.0
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = CharacterBuilder.box(Vector3(0.12, 1.2, 0.12))
+	mm.instance_count = xf.size()
+	for i in xf.size():
+		mm.set_instance_transform(i, xf[i])
+	var mmi := MultiMeshInstance3D.new()
+	mmi.multimesh = mm
+	mmi.material_override = _mat(rail)
+	add_child(mmi)
 
 
 func _boundaries() -> void:
 	for spec in [
 		[Vector3((TownLayout.X_MIN + TownLayout.X_MAX) * 0.5, 3, -98), Vector3(TownLayout.X_MAX - TownLayout.X_MIN + 12.0, 6, 6)],
 		[Vector3((TownLayout.X_MIN + TownLayout.X_MAX) * 0.5, 3, 98), Vector3(TownLayout.X_MAX - TownLayout.X_MIN + 12.0, 6, 6)],
-		[Vector3(-98, 3, 0), Vector3(6, 6, 204)], [Vector3(TownLayout.X_MAX + 3.0, 3, 0), Vector3(6, 6, 204)],
+		[Vector3(TownLayout.X_MIN - 3.0, 3, 0), Vector3(6, 6, 204)], [Vector3(TownLayout.X_MAX + 3.0, 3, 0), Vector3(6, 6, 204)],
 	]:
 		_solid(spec[0], spec[1], Color(0.85, 0.9, 0.96), null, 1.0)
 

@@ -1,5 +1,5 @@
 extends SceneTree
-## Stoney's Bar and Grill (seamless building): walk straight in off Benton Drive, order, drink, sit, recover, leave.
+## Stoney's Bar and Grill (seamless building in Rockville, door facing Cross Street): walk straight in from the parking lot, order, drink, sit, recover, leave.
 ##   headless:  "$G" --headless --path . -s tests/stoneys_test.gd      (virtual monitor shots: -- OUT_DIR)
 var fails := 0
 func ok(c: bool, m: String) -> void:
@@ -40,12 +40,14 @@ func _run() -> void:
 	var p: Node = g.player
 	var b = g.bar
 	ok(b != null, "Stoney's exists as a walk-in building")
+	ok(g.world.find_children("Building_stoneys", "", true, false).size() == 1, "exactly one Building_stoneys in the world")
+	ok(b.global_position.distance_to(TownLayout.STONEYS_BUILDING) < 0.01 and b.global_position.x < -400.0, "Stoney's stands in Rockville, not Sauk Rapids")
 	E.cash = 100
-	# 1. the walls are solid: walking at the north side wall from the street stays outside
+	# 1. the walls are solid: walking east into the front wall beside the doorway stays outside
 	var door_world: Vector3 = b.local_to_world(b.anchors["door"])
-	p.teleport_to(Vector3(door_world.x - 1.0, 0.1, door_world.z - 6.0))
+	p.teleport_to(Vector3(door_world.x - 1.0, 0.1, door_world.z - 3.5))
 	await create_timer(0.3).timeout
-	await _walk(p, g, -PI / 2.0, 1.5)   # east, into the side of the building
+	await _walk(p, g, -PI / 2.0, 1.5)   # east, into the front wall left of the door
 	ok(not g._in_bar, "side wall keeps you out")
 	# 2. walk in through the doorway with real movement, no fade/teleport
 	p.teleport_to(Vector3(door_world.x - 3.0, 0.1, door_world.z))

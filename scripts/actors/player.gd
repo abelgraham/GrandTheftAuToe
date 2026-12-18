@@ -6,6 +6,8 @@ signal vehicle_changed(seated: bool)
 signal prompt_changed(text: String)
 signal hint(text: String)
 signal weapon_changed(id: String)
+## One per trigger pull with a gun: {hit: bool, down: bool, victims: int, point: Vector3, assisted: bool}
+signal shot_result(result: Dictionary)
 
 var cam_rig: CameraRig
 var dog: DogCompanion
@@ -58,6 +60,12 @@ var wheel_open := false
 var wheel_hover := 0           # index into Weapons.ORDER currently highlighted
 var wheel_vec := Vector2.ZERO  # accumulated mouse offset while the wheel is open
 var _attack_cd := 0.0
+var hit_marker_t := 0.0        # seconds left on the HUD hit tick
+var hit_marker_down := false   # gold tick: a ped or officer went down
+var aim_over_target := false   # the camera ray is over a valid target (reticle tints red)
+var last_shot: Dictionary = {}
+var _bloom := 0.0              # degrees of extra spread from rapid fire
+var _shot_idx := 0
 var _punch_t := 0.0
 var _held: MeshInstance3D
 const WHEEL_DEADZONE := 28.0
@@ -544,6 +552,11 @@ static func sector_at(v: Vector2) -> int:
 # ------------------------------------------------------------------ combat
 func _update_combat(delta: float) -> void:
 	_attack_cd = maxf(0.0, _attack_cd - delta)
+	hit_marker_t = maxf(0.0, hit_marker_t - delta)
+	_bloom = maxf(0.0, _bloom - 6.0 * delta)
+	aim_over_target = false
+	if Weapons.is_gun(weapon_id) and not wheel_open and cam_rig != null and cam_rig.cam != null and is_inside_tree():
+		aim_over_target = not _aim_info(float(Weapons.DEFS[weapon_id]["range"]))["target"].is_empty()
 	_punch_t = maxf(0.0, _punch_t - delta)
 	if combat_locked:
 		if Input.is_action_just_pressed("attack") and not get_tree().paused:
@@ -566,24 +579,7 @@ func attack() -> int:
 		if ammo_of(weapon_id) <= 0:
 			hint.emit("%s is empty" % Weapons.label(weapon_id))
 			return 0
-		SaveManager.arsenal[weapon_id] = ammo_of(weapon_id) - 1
-		var from := global_position + Vector3(0, 1.3, 0)
-		var q := PhysicsRayQueryParameters3D.create(from, from + fwd * float(def["range"]), 1 | 4 | 8)
-		q.exclude = [get_rid()]
-		var r := get_world_3d().direct_space_state.intersect_ray(q)
-		var col: Object = r.get("collider", null)
-		Wanted.police_targeted(from, r.get("position", q.to), col)
-		if col is PedNPC:
-			if (col as PedNPC).take_hit(float(def["damage"]), "gun", fwd):
-				hit = 1
-				_report_attack(col, "gunfire")
-		elif col is Node and (col as Node).is_in_group("officers") and (col as Node).has_method("take_hit"):
-			if col.call("take_hit", float(def["damage"]), "gun", fwd):
-				hit = 1
-				_report_officer(col as Node3D)
-		else:
-			Wanted.report_incident("gunfire:%d" % int(Time.get_ticks_msec() / 4000), "gunfire", global_position)
-		return hit
+		return _fire_gun(def)
 	for n in get_tree().get_nodes_in_group("pedestrians"):
 		var ped := n as PedNPC
 		var d := ped.global_position - global_position
@@ -606,6 +602,156 @@ func attack() -> int:
 		if cop.call("take_hit", float(def["damage"]), "punch", fwd):
 			hit += 1
 			_report_officer(cop)
+	return hit
+
+
+## Current spread cone half-angle in degrees (drives both the shot and the HUD reticle).
+func spread_deg() -> float:
+	var def: Dictionary = Weapons.DEFS.get(weapon_id, {})
+	var base := float(def.get("spread", 0.0))
+	if base <= 0.0:
+		return 0.0
+	var tight := (0.5 if int(def.get("pellets", 1)) > 1 else 0.25) if aiming else 1.0
+	var move := clampf(get_speed() / GameConfig.WALK_SPEED, 0.0, 1.6)
+	return base * (tight + move * (0.25 if aiming else 0.9)) + _bloom
+
+
+func _muzzle() -> Vector3:
+	return global_position + Vector3(0, 1.3, 0)
+
+
+## Where the crosshair points: the camera ray's world hit (or a point at weapon range), plus the
+## aim-assist target (a ped or officer near the ray with a clear line from the muzzle).
+func _aim_info(rng: float) -> Dictionary:
+	var muzzle := _muzzle()
+	var origin := muzzle
+	var dir := facing_forward()
+	if cam_rig != null and cam_rig.cam != null and cam_rig.cam.is_inside_tree() and cam_rig.cam.global_position.distance_to(muzzle) < 12.0 and cam_rig.follows(global_position):
+		origin = cam_rig.cam.global_position
+		dir = -cam_rig.cam.global_basis.z
+	var along := maxf(0.0, (muzzle - origin).dot(dir))
+	var space := get_world_3d().direct_space_state
+	var q := PhysicsRayQueryParameters3D.create(origin, origin + dir * (along + rng), 1 | 4 | 8)
+	q.exclude = [get_rid()]
+	var r := space.intersect_ray(q)
+	var point: Vector3 = r.get("position", origin + dir * (along + rng))
+	var col: Object = r.get("collider", null)
+	# Aiming at the ground ahead: keep the bullet level (chest height) toward that spot, so a ped
+	# standing short of or beyond the patch of snow under the crosshair still gets hit.
+	if not r.is_empty() and (r["normal"] as Vector3).y > 0.85 and point.y < muzzle.y:
+		point.y = muzzle.y
+	var target: Node3D = null
+	if col is Node3D and _valid_target(col):
+		target = col as Node3D
+	# aim assist: strongest wins the smallest angle off the camera ray
+	var cone := deg_to_rad(4.0 if aiming else 2.5)
+	var best := cone
+	for grp in ["pedestrians", "officers"]:
+		for n in get_tree().get_nodes_in_group(grp):
+			var t := n as Node3D
+			if t == null or not _valid_target(t):
+				continue
+			var chest := t.global_position + Vector3(0, 1.0, 0)
+			var v := chest - origin
+			if v.dot(dir) <= 0.0 or chest.distance_to(muzzle) > rng:
+				continue
+			var ang := dir.angle_to(v)
+			if ang >= best:
+				continue
+			var lq := PhysicsRayQueryParameters3D.create(muzzle, chest, 1 | 4)
+			lq.exclude = [get_rid()]
+			if not space.intersect_ray(lq).is_empty():
+				continue
+			best = ang
+			target = t
+	var assisted := target != null and col != target
+	if assisted:
+		point = target.global_position + Vector3(0, 1.0, 0)
+	var to := point - muzzle
+	if to.length() < 1.0 or to.dot(dir) < 0.0:
+		point = muzzle + dir * rng
+	return {"origin": origin, "dir": dir, "point": point, "target": [target] if target != null else [], "assisted": assisted}
+
+
+func _valid_target(n: Object) -> bool:
+	if n == null or not is_instance_valid(n) or not (n as Node).has_method("take_hit"):
+		return false
+	if n is PedNPC:
+		return (n as PedNPC).role == "ped" and (n as PedNPC).state != "down"
+	return (n as Node).is_in_group("officers") and (n as Node).get("state") != "down"
+
+
+func _jitter(dir: Vector3, deg: float) -> Vector3:
+	if deg <= 0.0:
+		return dir
+	var a := deg_to_rad(deg) * sqrt(randf())
+	var b := Basis.looking_at(dir, Vector3.UP if absf(dir.y) < 0.95 else Vector3.RIGHT)
+	var rot := randf() * TAU
+	return (b * Vector3(sin(a) * cos(rot), sin(a) * sin(rot), -cos(a))).normalized()
+
+
+func _fire_gun(def: Dictionary) -> int:
+	SaveManager.arsenal[weapon_id] = ammo_of(weapon_id) - 1
+	var rng := float(def["range"])
+	var muzzle := _muzzle()
+	var info := _aim_info(rng)
+	var aim_point: Vector3 = info["point"]
+	var center := (aim_point - muzzle).normalized()
+	var spread := spread_deg()
+	var pellets := maxi(1, int(def.get("pellets", 1)))
+	var space := get_world_3d().direct_space_state
+	var fx_parent: Node3D = get_parent() as Node3D
+	var dmg_by: Dictionary = {}   # collider -> summed damage
+	var first_col: Object = null
+	var first_point := muzzle + center * rng
+	for i in pellets:
+		var d := _jitter(center, spread)
+		var q := PhysicsRayQueryParameters3D.create(muzzle, muzzle + d * rng, 1 | 4 | 8)
+		q.exclude = [get_rid()]
+		var r := space.intersect_ray(q)
+		var col: Object = r.get("collider", null)
+		var end: Vector3 = r.get("position", q.to)
+		if i == 0:
+			first_col = col
+			first_point = end
+			Wanted.police_targeted(muzzle, end, col)
+		if _valid_target(col):
+			dmg_by[col] = float(dmg_by.get(col, 0.0)) + float(def["damage"]) / float(pellets)
+		if fx_parent != null and (pellets == 1 or i < 3):
+			GunFx.tracer(fx_parent, muzzle + d * 0.5, end)
+		if fx_parent != null and r.has("position"):
+			GunFx.impact(fx_parent, end, "body" if _valid_target(col) else "cover", 3 if pellets > 1 else 5)
+	if fx_parent != null:
+		GunFx.muzzle_flash(fx_parent, muzzle + center * 0.6, center, 1.4 if pellets > 1 else 1.0)
+	var hit := 0
+	var down := false
+	for col in dmg_by:
+		var dmg: float = dmg_by[col]
+		if col is PedNPC:
+			if (col as PedNPC).take_hit(dmg, "gun", center):
+				hit += 1
+				down = down or (col as PedNPC).state == "down"
+				_report_attack(col, "gunfire")
+		elif (col as Node).call("take_hit", dmg, "gun", center):
+			hit += 1
+			down = down or (col as Node).get("state") == "down"
+			_report_officer(col as Node3D)
+	if dmg_by.is_empty() and not (first_col is PedNPC) and not (first_col is Node and (first_col as Node).is_in_group("officers")):
+		Wanted.report_incident("gunfire:%d" % int(Time.get_ticks_msec() / 4000), "gunfire", global_position)
+	# presentation: recoil, facing, bloom, hit marker
+	var flat := Vector3(center.x, 0, center.z)
+	if flat.length() > 0.1 and model != null:
+		model.rotation.y = atan2(-flat.x, -flat.z)
+	var rec := float(def.get("recoil", 0.0))
+	if cam_rig != null:
+		cam_rig.add_kick(deg_to_rad(rec) * 0.6, rec * 0.006)
+	_bloom = minf(_bloom + float(def.get("spread", 0.0)) * 0.3, float(def.get("spread", 0.0)) * 1.5)
+	_shot_idx += 1
+	if hit > 0:
+		hit_marker_t = 0.2
+		hit_marker_down = down
+	last_shot = {"hit": hit > 0, "down": down, "victims": hit, "point": first_point, "assisted": info["assisted"], "idx": _shot_idx}
+	shot_result.emit(last_shot)
 	return hit
 
 

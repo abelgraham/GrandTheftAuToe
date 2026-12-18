@@ -114,6 +114,23 @@ static func make_favor(kind: String) -> Dictionary:
 					"on_exit": "cold_delivered", "text": "Take it to the vendor at The Clearing in Sauk Rapids. Either bridge works"},
 			],
 		}
+	if kind == "hot_hands":
+		return {
+			"id": "hot_hands", "title": "Hot Hands Delivery", "rollback": false, "reward": 60,
+			"steps": [
+				{"id": "hot_enter", "type": "event", "event": "entered:diner",
+					"text": "Cheeto at Stoney's in Rockville wants hotdish: go into the Hotdish Hut",
+					"say": [["Johnny", "Cheeto's out in Rockville. Needs hotdish at Stoney's, hot. Co-op owes him an envelope too."], ["Aaron", "Rockville? That's a drive."], ["Oz", "Highway 23. Window down. Yes."]]},
+				{"id": "hot_buy", "type": "event", "event": "bagged:hotdish",
+					"text": "Buy a Tater Tot Hotdish (it gets bagged, don't eat it)"},
+				{"id": "hot_bar", "type": "event", "event": "entered:stoneys", "on_exit": "hot_at_bar",
+					"text": "Drive west on Highway 23 to Stoney's Bar and Grill in Rockville"},
+				{"id": "hot_coop", "type": "reach", "pos": "rockville_coop", "radius": 7.0, "vehicle_ok": false,
+					"on_exit": "hot_got_envelope", "text": "Cheeto says the Rockville Co-op has a cash envelope for Johnny. Pick it up"},
+				{"id": "hot_return", "type": "reach", "pos": "johnny_home", "radius": 4.0, "vehicle_ok": false,
+					"text": "Take the Co-op envelope back to Johnny in St. Cloud"},
+			],
+		}
 	return {}
 
 

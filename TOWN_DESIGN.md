@@ -33,7 +33,7 @@ The original road grid spans about 180 by 155 metres. Start around 500 by 450 me
 | St. Cloud core | Radio mast, older brick shopfronts, St. Germain signs, lit marquees | Existing story start, pawn alley, gun store, restaurants |
 | West approach | Division-style commercial strip, snow-lined side streets and service access | Alternate getaway route and parking for errands |
 | East St. Cloud | Veterans bridge landing, railway details, workshops and fenced lots | Vehicle pickup and drop-off, road link to Benton Drive |
-| Downtown Sauk Rapids | Short storefront blocks, sheltered bus stop, bridge sign, water tower | Park once and explore on foot. Reserve a storefront for Stoney's Bar and Grill, owned by Cheeto. |
+| Downtown Sauk Rapids | Short storefront blocks, sheltered bus stop, bridge sign, water tower | Park once and explore on foot. (Stoney's Bar and Grill, owned by Cheeto, moved to Rockville; see TOWN_NOTES.md.) |
 | The Clearing and rapids | Open pavilion, picnic shelters, dark moving water between snow-covered rocks | A destination for a delivery, conversation and overlook |
 | Southern riverfront | Campus-inspired buildings, footpath and river walk | Later walking shortcut and noncombat favor |
 

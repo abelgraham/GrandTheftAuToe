@@ -57,7 +57,7 @@ SPRINT_X, JUMP_X, TURBO_X = 1.8, 1.8, 1.6
 # TownLayout.X_MAX). The old south river railing at z 68.45 is now a normal footprint in map.json;
 # the river itself is handled by in_water() below. The client predicts movement with no limits of its
 # own and reconciles to server positions, so these are the only world bounds on the online side.
-WORLD_X0, WORLD_X1, WORLD_Z0, WORLD_Z1 = -95.0, 256.0, -95.0, 95.0
+WORLD_X0, WORLD_X1, WORLD_Z0, WORLD_Z1 = -560.0, 256.0, -95.0, 95.0   # west end: Rockville (TownLayout.X_MIN; the wall is outside it)
 # River (mirror of TownLayout in scripts/core/town_layout.gd; test_collision.py compares the two).
 RIVER_X0, RIVER_X1, SOUTH_RIVER_Z, RIVER_Z_MIN = 120.0, 154.0, 68.6, -98.0
 BRIDGE_Z, BRIDGE_HALF_W = (0.0, -60.0), 6.0
@@ -84,6 +84,7 @@ RESPAWN_POINTS = [(-3, 0), (-1, 0), (1, 0), (3, 0), (-3, 1.25), (-1, 1.25), (1, 
 # Free-roam rules (ROAM.md): cork pistol, police, crimes, courier deliveries. Everything is decided here.
 AMMO_MAX, SHOT_COOLDOWN, RELOAD_SECONDS, SHOT_RANGE, SHOT_RADIUS, CORK_DAMAGE = 6, .55, 2.5, 18., .45, 12
 AIM_HOLD = .6
+MAX_REWIND, SHOT_FORGIVE, TRAIL_LEN = .3, .015, 20   # lag compensation window (s), extra hit radius per metre, 1 s of 20 Hz history
 EQUIP_LIMIT = (4, 1.)         # at most 4 equip toggles per second
 ACTIVITY_LIMIT = (4, 2.)      # and 4 activity calls per 2 s
 OFFICERS_BASE, OFFICERS_MAX = 4, 8
@@ -99,6 +100,7 @@ ENDPOINT_RADIUS, DELIVERY_PAY = 3.5, 40
 DELIVERY_MIN_SECONDS, DELIVERY_EXPIRES, DELIVERY_COOLDOWN = 12., 360., 20.
 JAIL_POINT = WHMH_CURB
 EAST_RESPAWNS = [(186., 4.), (186., -4.)]
+ROCKVILLE_X = -150.       # west of this the world is Rockville and the country road
 
 
 # Avatar look palette: key -> number of choices (valid values are 0..n-1). The client mirrors this in
@@ -201,6 +203,13 @@ def clean_aim(value):
     if type(value) not in (int, float) or not math.isfinite(value) or abs(value) > 1e6:
         return None
     return value % math.tau
+
+
+def clean_lag(value):
+    """Optional shoot lag (seconds the shooter's screen trails the server): finite, clamped to 0..MAX_REWIND."""
+    if type(value) not in (int, float) or not math.isfinite(value):
+        return 0.
+    return min(MAX_REWIND, max(0., float(value)))
 
 
 def clean_money(value):
@@ -327,6 +336,15 @@ class Patrol:
         for z in (7, -7, -53, -67):    # east road sidewalks
             for x in range(166, 226, 12):
                 pts.add((float(x), float(z)))
+        # Rockville (west): Hwy 23 sidewalks, the jog, Main Street and Cross Street (TownLayout "Rockville" block)
+        for x in range(-100, -321, -14):
+            pts.update({(float(x), -7.), (float(x), 7.)})
+        for z in range(-7, 32, 12):
+            pts.update({(-327., float(z)), (-313., float(z))})
+        for x in range(-320, -521, -14):
+            pts.update({(float(x), 17.), (float(x), 31.)})
+        for z in range(-48, 59, 12):
+            pts.update({(-447., float(z)), (-433., float(z))})
         pts.add(WHMH_CURB)
         pts.add(CLEARING)
         self.nodes = sorted(pt for pt in pts if clear(pt[0], pt[1], .5))
@@ -338,7 +356,8 @@ class Patrol:
                 if d <= self.LINK and seg_clear(a[0], a[1], b[0], b[1], .4):
                     self.adj[i].append((j, d))
                     self.adj[j].append((i, d))
-        self.west = [i for i, n in enumerate(self.nodes) if n[0] < 100]
+        self.west = [i for i, n in enumerate(self.nodes) if -100 <= n[0] < 100]   # St. Cloud proper
+        self.rockville = [i for i, n in enumerate(self.nodes) if n[0] < -150]
         self.east = [i for i, n in enumerate(self.nodes) if n[0] > 165]
 
     def nearest(self, x, z, need_sight=True):
@@ -524,6 +543,7 @@ class Room:
         # the last two cars wait on Benton Drive (Sauk Rapids); the other six are on the west bank
         starts = [(-3,-3),(3,-10),(-14,2),(14,-2),(60,3),(-60,3),(188.5,14.),(183.5,-12.)]
         self.officers, self.next_officer, self.reinforce_t = {}, 1, 0.
+        self.trails = {}
         self.officer_count = max(0, min(OFFICERS_BASE+2, getattr(args, "officers", OFFICERS_BASE)))   # 0 = no police
         patrol()   # build the walkable graph now, not in the first tick
         self.started = CLOCK()
@@ -920,7 +940,7 @@ class Room:
             if ai["goal"] is None or distance(o, dict(x=ai["goal"][0], z=ai["goal"][1])) < 1.2:
                 if ai["goal"] is not None:
                     ai["idle"] = random.uniform(1., 4.)
-                bank = pt.west if o["x"] < 140 else pt.east
+                bank = pt.rockville if o["x"] < ROCKVILLE_X else (pt.west if o["x"] < 140 else pt.east)
                 near = [pt.nodes[i] for i in bank if math.hypot(pt.nodes[i][0]-o["x"], pt.nodes[i][1]-o["z"]) < 45]
                 ai["goal"] = random.choice(near) if near else None
                 ai["route"] = []
@@ -952,12 +972,17 @@ class Room:
     def tick_roam(self, dt, now):
         if not self.players:
             self.officers.clear()
+            self.trails.clear()
             return
+        self.record_trails(now)
         pt = patrol()
         if not self.officer_count:
             self.officers.clear()
         elif not any(not o["ai"]["temp"] for o in self.officers.values()):
             self.spawn_base()
+        if self.officer_count and any(not pl.down and pl.body["x"] < ROCKVILLE_X for pl in self.players.values()) \
+                and not any(o["x"] < ROCKVILLE_X for o in self.officers.values()):
+            self.new_officer(*pt.nodes[random.choice(pt.rockville)])   # the small town has its own deputy while someone is there
         self.reinforce_t -= dt
         if self.reinforce_t <= 0:
             self.reinforce_t = 8.
@@ -999,7 +1024,44 @@ class Room:
         player.armed = armed
         player.sync_roam()
 
-    def shoot(self, player, aim=None):
+    def record_trails(self, now):
+        """~1 s of (time, x, z) per player and officer so shots can be tested where the shooter saw the target."""
+        live = set()
+        for pl in self.players.values():
+            key = ("p", pl.body["id"])
+            live.add(key)
+            self.trails.setdefault(key, deque(maxlen=TRAIL_LEN)).append((now, pl.body["x"], pl.body["z"]))
+        for o in self.officers.values():
+            key = ("o", o["id"])
+            live.add(key)
+            self.trails.setdefault(key, deque(maxlen=TRAIL_LEN)).append((now, o["x"], o["z"]))
+        for key in [k for k in self.trails if k not in live]:
+            del self.trails[key]
+
+    def rewound(self, key, x, z, t):
+        """Where the entity stood at time t (linear between samples); the current spot if there is no history."""
+        trail = self.trails.get(key)
+        if not trail or t >= trail[-1][0]:
+            return x, z
+        if t <= trail[0][0]:
+            return trail[0][1], trail[0][2]
+        prev = trail[0]
+        for sample in trail:
+            if sample[0] >= t:
+                span = sample[0]-prev[0]
+                k = (t-prev[0])/span if span > 0 else 1.
+                return prev[1]+(sample[1]-prev[1])*k, prev[2]+(sample[2]-prev[2])*k
+            prev = sample
+        return x, z
+
+    def reload(self, player):
+        now = CLOCK()
+        if not player.armed or player.down or player.body["car"] or player.ammo >= AMMO_MAX or player.reload_at:
+            return
+        player.ammo, player.reload_at = 0, now + RELOAD_SECONDS
+        player.sync_roam()
+
+    def shoot(self, player, aim=None, lag=None):
         now, p = CLOCK(), player.body
         if not player.armed or player.down or p["car"] or player.ammo <= 0 or now - player.last_shot < SHOT_COOLDOWN:
             return
@@ -1007,6 +1069,7 @@ class Room:
         if yaw is not None:
             p["yaw"] = yaw          # replicated aim: kept for AIM_HOLD s even while walking
             player.aim_until = now + AIM_HOLD
+        seen = now - clean_lag(lag)  # the moment the shooter's screen was showing
         player.last_shot = now
         player.ammo -= 1
         if player.ammo == 0:
@@ -1014,26 +1077,30 @@ class Room:
         fx, fz = heading(p["yaw"])
         ox, oz = p["x"], p["z"]
         ex, ez = ox + fx*SHOT_RANGE, oz + fz*SHOT_RANGE
-        reach = SHOT_RANGE
+        reach, cover = SHOT_RANGE, False
         for box in MAP:   # cover: the first footprint on the ray stops the shot
             t = seg_box_t(ox, oz, ex, ez, box)
-            if t is not None:
-                reach = min(reach, t*SHOT_RANGE)
+            if t is not None and t*SHOT_RANGE < reach:
+                reach, cover = t*SHOT_RANGE, True
         victim, kind, best = None, "", reach
         for other in self.players.values():
             o = other.body
             if other is player or other.down or o["car"] or abs(o["y"]-p["y"]) > 1.2:
                 continue
-            t = ray_circle_t(ox, oz, fx, fz, o["x"], o["z"], SHOT_RADIUS, reach)
+            cx, cz = self.rewound(("p", o["id"]), o["x"], o["z"], seen)
+            t = ray_circle_t(ox, oz, fx, fz, cx, cz, SHOT_RADIUS + SHOT_FORGIVE*math.hypot(cx-ox, cz-oz), reach)
             if t is not None and t < best:
                 victim, kind, best = other, "player", t
         for off in self.officers.values():
-            t = ray_circle_t(ox, oz, fx, fz, off["x"], off["z"], SHOT_RADIUS, reach)
+            cx, cz = self.rewound(("o", off["id"]), off["x"], off["z"], seen)
+            t = ray_circle_t(ox, oz, fx, fz, cx, cz, SHOT_RADIUS + SHOT_FORGIVE*math.hypot(cx-ox, cz-oz), reach)
             if t is not None and t < best:
                 victim, kind, best = off, "officer", t
         end = min(best, reach)
+        hit = kind or ("cover" if cover and best >= reach else "none")
+        vid = victim.body["id"] if kind == "player" else victim["id"] if kind == "officer" else 0
         self.event(dict(type="shot", id=p["id"], x=round(ox, 2), z=round(oz, 2),
-                        tx=round(ox+fx*end, 2), tz=round(oz+fz*end, 2)))
+                        tx=round(ox+fx*end, 2), tz=round(oz+fz*end, 2), hit=hit, vid=vid))
         player.sync_roam()
         if kind == "player":
             self.hurt(victim, CORK_DAMAGE, "cork", p["id"])
@@ -1132,7 +1199,13 @@ class Room:
         elif kind == "equip":
             self.equip(player, msg.get("armed"))
         elif kind == "shoot":
-            self.shoot(player, msg.get("aim"))
+            self.shoot(player, msg.get("aim"), msg.get("lag"))
+        elif kind == "reload":
+            self.reload(player)
+        elif kind == "ping":   # client RTT probe: echo the token (short int/str only)
+            tok = msg.get("t")
+            if type(tok) is int or type(tok) is str and len(tok) <= 16:
+                player.enqueue(json.dumps(dict(type="pong", t=tok), separators=(",", ":")))
         elif kind == "activity":
             self.activity(player)
         elif kind == "admin":

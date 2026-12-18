@@ -1,6 +1,6 @@
 class_name TownLandmarks
 extends RefCounted
-## Original landmark and storefront models for Sauk Rapids (east bank). East St. Cloud and the
+## Original landmark and storefront models for Sauk Rapids (east bank). Stoney's now lives in RockvilleTown. East St. Cloud and the
 ## skyline mast live in TownModelsEast. Everything solid sits on pads beyond the kerbs; collision
 ## boxes hug the visible models because server footprints are exported from them.
 
@@ -23,7 +23,7 @@ const COLORS := [
 
 static func build(wb: Node3D) -> void:
 	_store_row(wb)
-	_stoneys_lot(wb)
+	_vacant_lot(wb)
 	_bus_stop(wb)
 	_water_tower(wb)
 	_clearing(wb)
@@ -44,25 +44,23 @@ static func _store_row(wb: Node3D) -> void:
 		wb._building(cx, r[0], w, r[3], r[1], COLORS[i], NAMES[i], "w")
 
 
-static func _stoneys_lot(wb: Node3D) -> void:
-	# Stoney's Bar and Grill (owner: Cheeto): a seamless walk-in building, see WalkInBuilding.
-	var p := TownLayout.STONEYS_LOT
-	var inner := Vector2(10.6, 13.0)   # lateral (z) x depth (x)
-	var cx := SIDEWALK_E + 0.3 + inner.y * 0.5 + WalkInBuilding.T
-	var b := WalkInBuilding.build(wb, {"id": "stoneys", "name": "Stoney's Bar and Grill", "center": Vector3(cx, 0, p.z),
-		"size": inner, "h": 4.6, "out": Vector3(-1, 0, 0), "door_w": 2.8, "color": Color(0.36, 0.2, 0.18)})
-	StoneysInterior.build(b)
-	var fz := inner.y * 0.5 + WalkInBuilding.T + 0.03   # local z of the outside of the front wall
-	# canopy, sign board and window glow on the street face
-	b.deco(Vector3(0, 3.05, fz + 0.45), Vector3(inner.x - 1.0, 0.18, 1.0), Color(0.55, 0.15, 0.2), 0.7)
-	b.deco(Vector3(0, 3.85, fz + 0.1), Vector3(8.4, 1.45, 0.2), Color(0.08, 0.08, 0.1), 0.6)
-	var lab := CharacterBuilder.label(b, "STONEY'S\nBAR AND GRILL", Vector3(0, 3.85, fz + 0.24), 0.42, Color(1.0, 0.8, 0.4))
-	lab.outline_size = 10
-	for s in [-1.0, 1.0]:
-		b.deco(Vector3(s * 3.9, 1.8, fz + 0.04), Vector3(2.4, 1.5, 0.06), Color(1.0, 0.78, 0.45), 0.3, 1.1)
-		b.deco(Vector3(s * 3.9, 1.8, fz + 0.07), Vector3(2.5, 0.08, 0.04), Color(0.2, 0.2, 0.22), 0.5)
-	CharacterBuilder.label(b, "OPEN", Vector3(3.9, 2.55, fz + 0.12), 0.35, Color(0.4, 1.0, 0.5))
-	wb._extra_nodes["stoneys"] = b
+static func _vacant_lot(wb: Node3D) -> void:
+	# The Sauk Rapids storefront Stoney's used to occupy (TownLayout.FORMER_STONEYS_LOT): a vacant property
+	# with boarded windows and a FOR LEASE sign, so Benton Drive's row is complete. Stoney's is in Rockville now.
+	var p := TownLayout.FORMER_STONEYS_LOT
+	var w := 13.0
+	var h := 8.0
+	var cx := SIDEWALK_E + 0.3 + w * 0.5
+	var root: Node3D = wb._building(cx, p.z, w, h, 11.8, Color(0.46, 0.43, 0.4), "", "w")
+	root.name = "VacantStorefront"
+	var fx := SIDEWALK_E + 0.3 - 0.06   # just proud of the west face
+	var board := Color(0.4, 0.3, 0.2)
+	for zz in [-4.2, 4.2]:
+		for y in [2.6, 5.4]:
+			for k in 3:
+				wb._deco(Vector3(fx, y - 0.5 + k * 0.5, p.z + zz), Vector3(0.08, 0.2, 1.7), board.lightened(0.05 * k), wb)
+	wb._deco(Vector3(fx - 0.05, 4.1, p.z), Vector3(0.1, 1.1, 3.4), Color(0.92, 0.92, 0.88), wb, 0.6)
+	wb._label(wb, "FOR LEASE\n555-0142", Vector3(fx - 0.12, 4.1, p.z), 0.4, Color(0.75, 0.1, 0.1), -PI / 2.0)
 
 
 # ------------------------------------------------------------------ bus stop
@@ -88,7 +86,10 @@ static func _bus_stop(wb: Node3D) -> void:
 
 # --------------------------------------------------------------- water tower
 static func _water_tower(wb: Node3D) -> void:
-	var p := TownLayout.WATER_TOWER
+	water_tower_at(wb, TownLayout.WATER_TOWER, "SAUK RAPIDS")
+
+
+static func water_tower_at(wb: Node3D, p: Vector3, town: String) -> void:
 	var legs := 2.6
 	var h := 16.0
 	for sx in [-1.0, 1.0]:
@@ -105,9 +106,9 @@ static func _water_tower(wb: Node3D) -> void:
 	CharacterBuilder.mesh(wb, CharacterBuilder.cyl(0.6, 3.0, 1.6, 16), Vector3(p.x, h - 0.6, p.z), wb._mat(Color(0.7, 0.74, 0.8), 0.6))
 	CharacterBuilder.mesh(wb, CharacterBuilder.sphere(0.3), Vector3(p.x, h + 7.2, p.z), wb._mat(Color(1, 0.1, 0.1), 0.3, 3.0))
 	for l: Label3D in [
-			wb._label(wb, "SAUK RAPIDS", Vector3(p.x, h + 2.8, p.z + 4.45), 1.6, Color(0.1, 0.2, 0.45), 0.0),
-			wb._label(wb, "SAUK RAPIDS", Vector3(p.x, h + 2.8, p.z - 4.45), 1.6, Color(0.1, 0.2, 0.45), PI),
-			wb._label(wb, "SAUK RAPIDS", Vector3(p.x - 4.45, h + 2.8, p.z), 1.6, Color(0.1, 0.2, 0.45), -PI / 2.0)]:
+			wb._label(wb, town, Vector3(p.x, h + 2.8, p.z + 4.45), 1.6, Color(0.1, 0.2, 0.45), 0.0),
+			wb._label(wb, town, Vector3(p.x, h + 2.8, p.z - 4.45), 1.6, Color(0.1, 0.2, 0.45), PI),
+			wb._label(wb, town, Vector3(p.x - 4.45, h + 2.8, p.z), 1.6, Color(0.1, 0.2, 0.45), -PI / 2.0)]:
 		l.double_sided = false
 
 

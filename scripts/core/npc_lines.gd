@@ -329,6 +329,15 @@ const BANK := {
 		"Still warm! You're a lifesaver.",
 		"Now that's service. Take the cash.",
 	],
+	# ---- Hot Hands Delivery (Rockville) ----
+	"cheeto.hotdish": [
+		"Hotdish, still warm! Johnny sent you? Co-op's got his envelope.",
+		"That's the good tater tot. Tell Johnny we're square. Co-op has the rest.",
+	],
+	"oz.rockville": [
+		"Whole new county. So many new smells.",
+		"A bar with a dog-friendly floor. I approve.",
+	],
 	"vendor.cold": [
 		"This is cold! I said hot. Hot!",
 		"Did you walk it here through Canada?",

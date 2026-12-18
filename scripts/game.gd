@@ -193,6 +193,23 @@ func _setup_vendor() -> void:
 		hud.show_hint("Favor: Cold on Arrival"))
 
 
+## Hot Hands Delivery: Johnny offers the Rockville run once (never again after it pays out).
+func _setup_hot_hands() -> void:
+	hot_it = _make_interactable("hot_hands_offer", "Ask Johnny about the hotdish order", GameConfig.loc("johnny_door") + Vector3(-2.2, 0, 0), 2.2)
+	hot_it.availability_check = func() -> bool:
+		return Missions.completed.has("past_due") and not Missions.completed.has("hot_hands") and not Missions.is_active()
+	hot_it.triggered.connect(func(_i: Interactable) -> void:
+		_carrying_order = false
+		Missions.start(MissionData.make_favor("hot_hands"))
+		hud.show_hint("Favor: Hot Hands Delivery (Rockville)"))
+
+
+func _hot_at_bar() -> void:
+	_carrying_order = false   # handed over; eating is no longer a problem
+	_cheeto_says("cheeto.hotdish", "Hotdish! Johnny sent you? Co-op's got his envelope.")
+	Missions.say_if_quiet("Oz", NpcLines.pick("oz.rockville")["text"])
+
+
 ## The vendor remarks on the route the first time the player is on a bridge with the order.
 func _cold_route_comment() -> void:
 	if not _carrying_order or _cold_comment_done or not TownLayout.on_bridge(player.global_position):
@@ -204,6 +221,7 @@ func _cold_route_comment() -> void:
 
 func _spawn_interactables() -> void:
 	_setup_vendor()
+	_setup_hot_hands()
 	var door := _make_interactable("station_door", "Try the Rockin' 101 studio door", GameConfig.loc("station_door"), 3.0)
 	door.availability_check = func() -> bool: return Missions.current_step_id() == "door"
 	door.triggered.connect(func(_i: Interactable) -> void: hud.show_hint("Locked. Somebody changed the locks."))
@@ -269,11 +287,15 @@ func _register_hooks() -> void:
 	Missions.mission_failed.connect(func(_id: String, _r: String) -> void: _carrying_curds = false)
 	Missions.mission_completed.connect(func(_id: String) -> void: _carrying_curds = false)
 	Missions.register_hook("cold_delivered", func() -> void: _carrying_order = false)
+	Missions.register_hook("hot_at_bar", _hot_at_bar)
+	Missions.register_hook("hot_got_envelope", func() -> void:
+		hud.show_hint("Co-op cash envelope in hand. Take it back to Johnny.")
+		Missions.say_if_quiet("Oz", "I smelled curds. Back to St. Cloud?"))
 	Missions.mission_failed.connect(func(_id: String, _r: String) -> void: _carrying_order = false)
 	Missions.mission_completed.connect(func(id: String) -> void:
 		_carrying_order = false
-		if id == "cold_arrival":
-			Missions.completed["cold_arrival"] = true   # one payout only; saved with the other completions
+		if id == "cold_arrival" or id == "hot_hands":
+			Missions.completed[id] = true   # one payout only; saved with the other completions
 			SaveManager.save_game())
 	Missions.register_hook("enable_fence", func() -> void: fence_it.active = true)
 	Missions.register_hook("pay_job", func() -> void: fence_it.active = false)
@@ -336,6 +358,8 @@ func _on_mission_completed(id: String) -> void:
 		Missions.say([["Johnny", NpcLines.pick("johnny.react")["text"]]])
 	elif id == "cold_arrival":
 		Missions.say([["Vendor", NpcLines.pick("vendor.thanks")["text"]]])
+	elif id == "hot_hands":
+		Missions.say([["Johnny", "Cheeto's envelope, all there. Rockville treats you well."]])
 	if id == "past_due":
 		hud.show_hint("Press J to ask Johnny for more work")
 
@@ -491,6 +515,7 @@ var _stand_msec := -10000
 var _carrying_order := false   # Cold on Arrival hotdish, not yet eaten
 var _cold_comment_done := false
 var vendor_it: Interactable
+var hot_it: Interactable
 var _carrying_curds := false   # the Curds Run delivery, not yet eaten
 
 
@@ -803,6 +828,12 @@ func _on_purchased(result: Dictionary) -> void:
 			hud.show_hint("Basket bagged. Now deliver it to Johnny, and don't touch it.")
 			Missions.notify("bagged:curds")
 			return
+		if Missions.current_step_id() == "hot_buy" and str(result.get("item", "")) == "hotdish":
+			_carrying_order = true
+			shop_menu.close_menu()
+			hud.show_hint("Hotdish bagged. Take it to Cheeto at Stoney's in Rockville, uneaten.")
+			Missions.notify("bagged:hotdish")
+			return
 		if Missions.current_step_id() == "cold_buy" and str(result.get("item", "")) == "hotdish":
 			_carrying_order = true
 			_cold_comment_done = false
@@ -812,7 +843,7 @@ func _on_purchased(result: Dictionary) -> void:
 			return
 		if _carrying_order:
 			_carrying_order = false
-			Missions.fail("You ate the vendor's hotdish. It was supposed to arrive hot.", "JOB FAILED")
+			Missions.fail("You ate the delivery hotdish. It was supposed to arrive hot.", "JOB FAILED")
 		if _carrying_curds:
 			_carrying_curds = false
 			Missions.fail("You ate Johnny's curds. He can smell it on you.", "JOB FAILED")

@@ -9,6 +9,7 @@ var _spin: Node3D
 var _controls: Label
 var _continue: Button
 var _title: Label
+var _stage: Control   # 1280x720 design layout, centred: the window may be any aspect ratio (stretch aspect "expand")
 
 
 func _ready() -> void:
@@ -20,9 +21,20 @@ func _ready() -> void:
 	_build_ui()
 
 
+func _center_stage() -> void:
+	if _stage:
+		_stage.position = ((size - _stage.size) * 0.5).round()
+
+
 func _build_backdrop() -> void:
 	UI.backdrop(self)
-	var tr := UI.cover(self)
+	_stage = Control.new()
+	_stage.size = Vector2(1280, 720)
+	_stage.mouse_filter = Control.MOUSE_FILTER_PASS
+	add_child(_stage)
+	resized.connect(_center_stage)
+	_center_stage()
+	var tr := UI.cover(_stage)
 	tr.modulate = Color(1, 1, 1, 0.5)
 	tr.position = Vector2(600, 44)
 	tr.size = Vector2(650, 632)
@@ -38,7 +50,7 @@ func _build_models() -> void:
 	svc.position = Vector2(640, 120)
 	svc.size = Vector2(560, 520)
 	svc.add_child(vp)
-	add_child(svc)
+	_stage.add_child(svc)
 	var root := Node3D.new()
 	vp.add_child(root)
 	_spin = Node3D.new()
@@ -71,7 +83,7 @@ func _build_ui() -> void:
 	box.position = Vector2(64, 52)
 	box.custom_minimum_size = Vector2(510, 0)
 	box.add_theme_constant_override("separation", 10)
-	add_child(box)
+	_stage.add_child(box)
 	var parts := GameConfig.TITLE.split(":", false, 1)
 	UI.label(box, "WELCOME TO MINNESOTA  /  ST. CLOUD EDITION", 13, UI.ICE)
 	_title = UI.label(box, parts[0].strip_edges().to_upper() if parts.size() > 1 else GameConfig.TITLE, 78, UI.GOLD)
@@ -104,7 +116,7 @@ func _build_ui() -> void:
 	_continue.disabled = not SaveManager.has_save()
 	UI.button(_story, "Back", _show_home)
 	_story.hide()
-	_controls = UI.label(self, GameConfig.CONTROLS_TEXT, 14, Color("#eaf4fb"))
+	_controls = UI.label(_stage, GameConfig.CONTROLS_TEXT, 14, Color("#eaf4fb"))
 	_controls.position = Vector2(614, 440)
 	_controls.custom_minimum_size.x = 620
 	_controls.size = Vector2(620, 0)

@@ -48,6 +48,13 @@ var cam_rig: CameraRig
 var world_enabled := true  # tests can skip the (slow) map before add_child
 var controls_enabled := true
 var interp_delay := 0.09
+var rtt := 0.0             # smoothed round trip (s) from the session's ping; 0 = unknown
+const FIRE_GAP := 0.57     # client rate limit just above the server's 0.55 s cooldown
+const AIM_RANGE := 20.0
+const AIM_SNAP := deg_to_rad(4.0)
+var aim := {"yaw": 0.0, "point": Vector3.ZERO, "target": 0}   # what the crosshair means right now
+var _next_fire := 0.0
+var _kick_left := 0.0
 var radio: RadioPlayer     # exists only while the local player rides in any car
 var radio_enabled := true  # tests/headless can skip the stream
 var clock_override := -1.0 # tests: fixed clock in seconds (>= 0)
@@ -117,13 +124,88 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif controls_enabled and district and local_car_id() == 0 and event is InputEventKey and event.pressed and not event.echo:
 		if event.keycode in [KEY_1, KEY_2]:
 			action_requested.emit({"type": "equip", "armed": event.keycode == KEY_2})
+		elif event.keycode == KEY_R and district.armed.get(my_id, false):
+			var ammo := int(district.local.get("ammo", 0))
+			if ammo > 0 and ammo < 6:
+				action_requested.emit({"type": "reload"})
 	elif controls_enabled and event.is_action_pressed("attack") and local_car_id() == 0:
 		if district and district.armed.get(my_id, false):
-			action_requested.emit({"type": "shoot", "aim": cam_rig.yaw})
+			try_fire()
 		else:
 			if district:
 				district.punch(my_id)
 			attack_requested.emit()
+
+
+## Seconds the shooter's screen trails the server: render delay plus about half the round trip.
+func shoot_lag() -> float:
+	return interp_delay + (rtt * 0.5 if rtt > 0.0 else 0.04)
+
+
+## Fire the sidearm if armed, loaded, not reloading and off cooldown. Returns true if a shot was sent.
+func try_fire() -> bool:
+	if not district or not district.armed.get(my_id, false) or local_car_id() != 0:
+		return false
+	var now := _now()
+	if now < _next_fire or int(district.local.get("ammo", 0)) <= 0:
+		return false
+	_next_fire = now + FIRE_GAP
+	compute_aim()
+	action_requested.emit({"type": "shoot", "aim": aim.yaw, "lag": shoot_lag()})
+	# Predicted feedback: flash on click (the tracer waits for the server's shot event) and a camera kick.
+	var muzzle := Vector3(_local_pos.x, 1.48, _local_pos.z)
+	GunFx.muzzle_flash(self, muzzle, Vector3(-sin(aim.yaw), 0, -cos(aim.yaw)), 1.0)
+	if cam_rig != null:
+		cam_rig.pitch = minf(cam_rig.pitch + 0.035, 0.5)
+		_kick_left += 0.035
+	return true
+
+
+## Resolve the crosshair: a displayed player/officer near the view ray, else the point 20 m down it.
+## Yaw is measured from the muzzle (the avatar) so parallax from the over-the-shoulder camera cancels.
+func compute_aim() -> Dictionary:
+	var muzzle := Vector3(_local_pos.x, 1.48, _local_pos.z)
+	var yaw := cam_rig.yaw if cam_rig != null else 0.0
+	if cam_rig == null or cam_rig.cam == null or not cam_rig.cam.is_inside_tree():
+		aim = {"yaw": yaw, "point": muzzle + Vector3(-sin(yaw), 0, -cos(yaw)) * AIM_RANGE, "target": 0}
+		return aim
+	var xf := cam_rig.cam.global_transform
+	var origin := xf.origin
+	var fwd := -xf.basis.z
+	var best_t := 0
+	var best_a := AIM_SNAP
+	var best_p := Vector3.ZERO
+	var cands := []
+	for pid in avatars:
+		if pid != my_id and not _seated_in.has(pid) and (avatars[pid] as Node3D).visible:
+			cands.append([int(pid), (avatars[pid] as Node3D).position])
+	if district:
+		for oid in district.officers:
+			cands.append([-int(oid), (district.officers[oid] as Node3D).position])
+	for c in cands:
+		var chest: Vector3 = c[1] + Vector3.UP * 1.2
+		var to := chest - origin
+		var d := to.length()
+		if d < 1.0 or d > 25.0 or chest.distance_to(muzzle) > 19.0:
+			continue
+		var a := fwd.angle_to(to)
+		if a < best_a:
+			best_a = a
+			best_t = c[0]
+			best_p = chest
+	var point := origin + fwd * AIM_RANGE
+	if best_t != 0:
+		point = best_p
+	var flat := Vector2(point.x - muzzle.x, point.z - muzzle.z)
+	if flat.length() > 1.5:
+		yaw = atan2(-flat.x, -flat.y)
+	aim = {"yaw": yaw, "point": point, "target": best_t}
+	return aim
+
+
+## True while a reload is under way (server ammo stays 0 until it finishes).
+func is_reloading() -> bool:
+	return district != null and district.armed.get(my_id, false) and int(district.local.get("ammo", 1)) <= 0
 
 
 ## True while the server says the local player sits in a car.
@@ -261,6 +343,14 @@ func _process(delta: float) -> void:
 
 ## Public so tests can step the view without a running scene loop.
 func update_frame(delta: float) -> void:
+	if controls_enabled and district and local_car_id() == 0 and my_id in avatars:
+		compute_aim()
+		if Input.is_action_pressed("attack") and district.armed.get(my_id, false):
+			try_fire()
+	if _kick_left > 0.0 and cam_rig != null:   # recoil settles in about 120 ms
+		var step := _kick_left * (1.0 - exp(-delta / 0.04))
+		cam_rig.pitch -= step
+		_kick_left -= step
 	var rt := _now() - interp_delay
 	for cid in cars:
 		var s := _sample(_car_tracks.get(cid, []), rt)

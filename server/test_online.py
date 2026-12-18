@@ -537,7 +537,7 @@ class OnlineTests(unittest.IsolatedAsyncioTestCase):
                 await until(admin, "state", lambda s: len(s["players"]) == 2)
 
     async def test_health_car_hit_punch_and_respawn_over_the_wire(self):
-        async with TestServer(extra=["--respawn-delay", "0.5"]) as server, server.client() as a, server.client() as b:
+        async with TestServer(extra=["--respawn-delay", "0.5", "--officers", "0"]) as server, server.client() as a, server.client() as b:
             await send(a, "join", guest="DriverAA")
             welcome = await until(a, "welcome")
             self.assertEqual((welcome["hp"], welcome["max_hp"]), (100, 100))

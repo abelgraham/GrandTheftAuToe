@@ -62,7 +62,7 @@ static func _diamond(r: float, col: Color) -> MeshInstance3D:
 	return _visual(s, _mat(col))
 
 
-## Named places on the east side of the river and the crossings, all read from TownLayout so they
+## Named places on the east side of the river, the crossings and the Rockville run (west), all read from TownLayout so they
 ## move with it. `kind` drives the minimap icon; entries with "h" (label height) also get a 3D marker.
 ## Positions are ground level; the minimap uses x/z only.
 static func landmark_defs() -> Array:
@@ -78,6 +78,9 @@ static func landmark_defs() -> Array:
 	out.append({"id": "bus_stop", "name": "BUS STOP", "pos": TownLayout.BUS_STOP, "kind": "bus"})
 	out.append({"id": "water_tower", "name": "WATER TOWER", "pos": TownLayout.WATER_TOWER, "kind": "tower"})
 	out.append({"id": "stoneys", "name": "STONEY'S BAR AND GRILL", "pos": TownLayout.STONEYS_LOT, "kind": "shop"})
+	out.append({"id": "rockville_coop", "name": "ROCKVILLE CO-OP", "pos": TownLayout.ROCKVILLE_COOP, "kind": "shop"})
+	out.append({"id": "st_augusta_stop", "name": "ST. AUGUSTA STOP", "pos": TownLayout.ST_AUGUSTA_STOP, "kind": "stop"})
+	out.append({"id": "farm_stand", "name": "FARM STAND", "pos": TownLayout.FARM_STAND, "kind": "stop"})
 	out.append({"id": "venue_parking", "name": "PARKING", "pos": TownLayout.VENUE_PARKING, "kind": "parking"})
 	return out
 

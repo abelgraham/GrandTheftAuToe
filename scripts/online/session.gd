@@ -35,6 +35,8 @@ var _phase := Phase.IDLE
 var _join_payload := ""
 var _timer := 0.0
 var _silence := 0.0
+var rtt := 0.0          # smoothed round trip in seconds (0 until the first pong)
+var _ping_clock := 0.0
 var _input_clock := 0.0
 var _last_chat := -10.0
 var _my_id := 0
@@ -190,6 +192,10 @@ func _process(delta: float) -> void:
 				_fail("Lost contact with the server.")
 				return
 			_send_input(delta)
+			_ping_clock += delta
+			if _ping_clock >= 2.0:
+				_ping_clock = 0.0
+				_send({"type": "ping", "t": Time.get_ticks_msec()})
 			if _look_due:
 				_flush_look()
 	while _peer and _peer.get_available_packet_count() > 0:
@@ -234,12 +240,21 @@ func _handle(text: String) -> void:
 			if _phase == Phase.ACTIVE:
 				var mx := clampi(int(msg.get("max_hp", 100)), 1, 1000)
 				health_changed.emit(clampi(int(msg.get("hp", mx)), 0, mx), mx, bool(msg.get("invuln", false)))
+		"pong":
+			if _phase == Phase.ACTIVE and msg.get("t") is float:
+				var sample := (Time.get_ticks_msec() - int(msg.t)) / 1000.0
+				if sample >= 0.0 and sample < 5.0:
+					rtt = sample if rtt <= 0.0 else lerpf(rtt, sample, 0.3)
+					if roam:
+						roam.rtt = rtt
 		"shot":
 			if _phase == Phase.ACTIVE and roam and roam.district:
 				roam.district.shot(msg)
 		"hit", "down", "respawn", "arrest":
 			if _phase == Phase.ACTIVE and roam and roam.district and msg.get("src") == "punch":
 				roam.district.punch(int(msg.get("by", 0)))
+			if _phase == Phase.ACTIVE and roam and roam.district:
+				roam.district.note_combat(str(msg.get("type")), msg)
 			if _phase == Phase.ACTIVE:
 				combat_event.emit(str(msg.get("type")), msg)
 		"admin_info":

@@ -427,6 +427,113 @@ class Roam(unittest.TestCase):
         self.assertFalse(a.armed)
         self.assertFalse(a.body["armed"])
 
+    def test_rockville_is_reachable_patrolled_and_has_its_own_deputy(self):
+        pt = serve.patrol()
+        route = pt.route((0, -7), (-433, 6))
+        self.assertGreater(len(route), 20, "walkable route from St. Cloud to Stoney's street")
+        for (x0, z0), (x1, z1) in zip(route, route[1:]):
+            self.assertTrue(serve.seg_clear(x0, z0, x1, z1, .3))
+        self.assertTrue(pt.route((-440, 31), (169, -23.5)), "Rockville connects back to Sauk Rapids over a bridge")
+        a = self.add("Aaa", -433., 6.)
+        self.run_ticks(3)
+        west = [o for o in self.room.officers.values() if o["x"] < serve.ROCKVILLE_X]
+        self.assertEqual(len(west), 1, "one deputy appears in Rockville when a player is there")
+        self.run_ticks(200)
+        self.assertEqual(len([o for o in self.room.officers.values() if o["x"] < serve.ROCKVILLE_X]), 1, "and only one")
+        for o in self.room.officers.values():
+            self.assertTrue(serve.clear(o["x"], o["z"], serve.PLAYER_R - .01))
+        # a wanted player in Rockville is arrested like anywhere else
+        a.wanted = 2.
+        a.profile["money"] = 100
+        dep = west[0]
+        dep.update(x=-433., z=11.)
+        self.run_ticks(20 * 15)
+        self.assertEqual(a.heat, 0)
+        self.assertEqual(a.profile["money"], 100 - min(serve.ARREST_FINE_MAX, 20))
+
+    def test_players_can_walk_to_rockville_and_stoneys_door(self):
+        a = self.add("Aaa", -3., 0.)
+        route = serve.patrol().route((-3, 0), (-433, 6)) + [(-424., 6.), (-414., 6.)]
+        for x, z in route:
+            for _ in range(400):   # walk toward the waypoint at 5 m/s like a held key
+                dx, dz = x-a.body["x"], z-a.body["z"]
+                d = math.hypot(dx, dz)
+                if d < .5:
+                    break
+                a.control, a.last_input = dict(x=dx/d, z=dz/d, run=False, jump=False), self.clock.t
+                self.run_ticks(1)
+        self.assertLess(a.body["x"], -410.)
+        self.assertLess(abs(a.body["z"]-6.), 2.)
+
+    def test_lag_compensation_hits_where_the_shooter_saw_the_target(self):
+        a, b = self.add("Aaa", -10, 0), self.add("Bbb", -3, -6)   # b has just strafed out of the line of fire
+        self.room.equip(a, True)
+        now = self.clock.t + serve.SHOT_COOLDOWN + .01
+        self.room.trails[("p", b.body["id"])] = serve.deque([(now-.3, -10., -6.), (now-.1, -10., -6.), (now, -3., -6.)], maxlen=20)
+        self.clock.t = now
+        self.room.shoot(a, 0., 0.)            # no lag reported: aimed at where b is not
+        self.assertEqual(b.hp, serve.MAX_HP)
+        self.clock.t += serve.SHOT_COOLDOWN + .01
+        now = self.clock.t
+        self.room.trails[("p", b.body["id"])] = serve.deque([(now-.3, -10., -6.), (now-.1, -10., -6.), (now, -3., -6.)], maxlen=20)
+        self.room.shoot(a, 0., .2)            # 200 ms behind: b was still in the line
+        self.assertEqual(b.hp, serve.MAX_HP-serve.CORK_DAMAGE)
+
+    def test_lag_value_is_clamped_and_validated(self):
+        self.assertEqual(serve.clean_lag(5), serve.MAX_REWIND)
+        self.assertEqual(serve.clean_lag(-1), 0.)
+        for bad in (float("nan"), float("inf"), "0.1", None, True, [1]):
+            self.assertEqual(serve.clean_lag(bad), 0. if bad is not float("inf") else 0., repr(bad))
+        self.assertAlmostEqual(serve.clean_lag(.12), .12)
+
+    def test_shot_event_says_what_was_hit(self):
+        a, b = self.add("Aaa", -10, 0), self.add("Bbb", -10, -6)
+        self.room.equip(a, True)
+        self.events(a)
+        self.shot(a)
+        ev = [e for e in self.events(a) if e["type"] == "shot"][0]
+        self.assertEqual((ev["hit"], ev["vid"]), ("player", b.body["id"]))
+        b.body["x"] = 30.                       # miss
+        self.shot(a)
+        ev = [e for e in self.events(a) if e["type"] == "shot"][0]
+        self.assertIn(ev["hit"], ("none", "cover"))
+        self.assertEqual(ev["vid"], 0)
+
+    def test_ping_echoes_token_as_pong(self):
+        a = self.add("Aaa", -10, 0)
+        self.events(a)
+        self.room.handle(a, {"type": "ping", "t": 42})
+        self.room.handle(a, {"type": "ping", "t": "x"*40})   # too long: ignored
+        pongs = [e for e in self.events(a) if e["type"] == "pong"]
+        self.assertEqual(pongs, [{"type": "pong", "t": 42}])
+
+    def test_manual_reload_blocks_firing_then_refills(self):
+        a = self.add("Aaa", -10, 0)
+        self.room.equip(a, True)
+        self.shot(a)
+        self.assertEqual(a.ammo, serve.AMMO_MAX-1)
+        self.room.reload(a)
+        self.assertEqual(a.ammo, 0)
+        self.clock.t += serve.SHOT_COOLDOWN + .01
+        self.room.shoot(a, 0.)
+        self.assertEqual(a.ammo, 0, "cannot fire while reloading")
+        self.room.reload(a)                    # reloading twice does nothing
+        self.clock.t += serve.RELOAD_SECONDS + .1
+        self.run_ticks(2)
+        self.assertEqual(a.ammo, serve.AMMO_MAX)
+        self.room.reload(a)                    # full magazine: nothing to do
+        self.assertEqual(a.ammo, serve.AMMO_MAX)
+
+    def test_forgiving_hit_radius_grows_with_distance(self):
+        a, b = self.add("Aaa", -10, 0), self.add("Bbb", -10.62, -15)   # .62 m off the ray at 15 m
+        self.room.equip(a, True)
+        self.shot(a)
+        self.assertEqual(b.hp, serve.MAX_HP-serve.CORK_DAMAGE)
+        c, d = self.add("Ccc", 10, 0), self.add("Ddd", 10.62, -3)     # same offset up close is a miss
+        self.room.equip(c, True)
+        self.shot(c)
+        self.assertEqual(d.hp, serve.MAX_HP)
+
 
 if __name__ == "__main__":
     unittest.main()

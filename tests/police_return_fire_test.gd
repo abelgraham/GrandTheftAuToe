@@ -204,6 +204,10 @@ func _timed_scenarios(g: Node, w: Node, p: Node) -> void:
 	# 2. near miss: bullet passes beside the officer, no damage to him.
 	o = await fresh(8.0)
 	p.model.rotation.y = .0625
+	p.cam_rig.yaw = .0625   # shots follow the camera now, so the near miss turns the camera too
+	p.cam_rig._cy = .0625
+	await physics_frame
+	await physics_frame
 	check(p.attack() == 0 and w.return_fire and o.state == "chase" and o.hp == GameConfig.OFFICER_HP,
 		"timed: a near miss escalates without hurting the officer")
 	check(await until(func(): return w.cork_hits >= 1, 7.0), "timed: near miss leads to a real return shot")

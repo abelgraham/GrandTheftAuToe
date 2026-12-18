@@ -38,6 +38,7 @@ func can_deliver(pos: Vector3) -> bool:
 
 
 func accept(view: Node, state: Dictionary, time: float) -> void:
+	_view = view
 	var seen := {}
 	for row in state.get("officers", []):
 		if not row is Dictionary or officers.size() >= 8 and not officers.has(int(row.get("id", 0))):
@@ -67,6 +68,10 @@ func accept(view: Node, state: Dictionary, time: float) -> void:
 		if pid != view.my_id:
 			continue
 		local = p
+		var ammo := int(p.get("ammo", 0))
+		if ammo <= 0 and _prev_ammo != 0:
+			reload_at = _clock
+		_prev_ammo = ammo
 		var pos := Vector3(float(p.x), 0, float(p.z))
 		if not p.get("delivery", false):
 			destination = -1
@@ -125,15 +130,55 @@ func punch(pid: int) -> void:
 	_swing[pid] = _clock + .31
 
 
+## Hit marker state for the HUD: hit_kind is "" / "hit" / "down"; it fades over HIT_SHOW seconds.
+const HIT_SHOW := 0.3
+const RELOAD_SECONDS := 2.5
+var hit_kind := ""
+var hit_at := -10.0
+var reload_at := -10.0   # clock time the local ammo hit 0
+var _view: Node
+var _last_hit_vid := 0
+var _last_hit_time := -10.0
+var _prev_ammo := -1
+
+
+func hit_alpha() -> float:
+	return clampf(1.0 - (_clock - hit_at) / HIT_SHOW, 0.0, 1.0) if hit_kind != "" else 0.0
+
+
+## 0..1 progress of the current reload, or -1 when not reloading.
+func reload_progress() -> float:
+	if not local.get("armed", false) or int(local.get("ammo", 1)) > 0:
+		return -1.0
+	return clampf((_clock - reload_at) / RELOAD_SECONDS, 0.0, 1.0)
+
+
+func note_combat(kind: String, msg: Dictionary) -> void:
+	# A down credited to me right after my hit on that victim upgrades the tick to gold.
+	if kind == "down" and _view and int(msg.get("by", 0)) == _view.my_id and int(msg.get("id", -1)) == _last_hit_vid \
+			and _clock - _last_hit_time < 0.6:
+		hit_kind = "down"
+		hit_at = _clock
+
+
 func shot(msg: Dictionary) -> void:
 	var a := Vector3(float(msg.get("x", 0)), 1.48, float(msg.get("z", 0)))
 	var b := Vector3(float(msg.get("tx", 0)), 1.32, float(msg.get("tz", 0)))
-	if not a.is_finite() or not b.is_finite() or a.distance_to(b) > 21 or a.distance_to(b) < .22:
+	if not a.is_finite() or not b.is_finite() or a.distance_to(b) > 21:
 		return
-	var tracer := CharacterBuilder.mesh(self, CharacterBuilder.box(Vector3(.025, .025, a.distance_to(b))),
-		a.lerp(b, .5), CharacterBuilder.mat(Color(1, .73, .23), .5, true))
-	tracer.look_at(b)
-	var tween := tracer.create_tween()
-	tween.tween_property(tracer, "scale", Vector3(.02, .02, 1), .13)
-	tween.tween_callback(tracer.queue_free)
-
+	var sid := int(msg.get("id", 0))
+	var mine: bool = _view != null and sid == _view.my_id
+	var kind := str(msg.get("hit", "none"))
+	var dir := (b - a).normalized() if a.distance_to(b) > .05 else Vector3.FORWARD
+	if not mine:   # my own flash was predicted on click
+		GunFx.muzzle_flash(self, a, dir)
+	GunFx.tracer(self, a, b)
+	if kind == "player" or kind == "officer":
+		GunFx.impact(self, b, "body")
+	elif kind == "cover":
+		GunFx.impact(self, b, "cover")
+	if mine and (kind == "player" or kind == "officer"):
+		hit_kind = "hit"
+		hit_at = _clock
+		_last_hit_vid = int(msg.get("vid", 0))
+		_last_hit_time = _clock

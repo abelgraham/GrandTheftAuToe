@@ -54,6 +54,40 @@ func extend_east(z: float, xs: Array, shared: Dictionary) -> void:
 		prev = id
 
 
+## Continues the east-west road at `z` past its old WEST dead end (the node with the smallest x on this
+## row stays where it is and becomes an ordinary node). `xs` runs from east to west; the last one is a
+## dead end unless later roads connect to it (call refresh_ends() when all extensions are done).
+func extend_west(z: float, xs: Array, shared: Dictionary) -> void:
+	var first := -1
+	for id in ends:
+		var ep := node_pos(id)
+		if absf(ep.z - z) < 0.01 and (first < 0 or ep.x < node_pos(first).x):
+			first = id
+	shared[Vector2(node_pos(first).x, z)] = first
+	add_row(z, xs, shared, first)
+
+
+## A new east-west road at z through the given x values (in order); a node already in `shared` is reused.
+## `start` optionally names an existing node the chain begins from.
+func add_row(z: float, xs: Array, shared: Dictionary, start := -1) -> void:
+	var prev := start
+	for i in xs.size():
+		var key := Vector2(xs[i], z)
+		var id: int = shared[key] if shared.has(key) else _add(Vector3(xs[i], 0, z), false)
+		shared[key] = id
+		if prev >= 0 and prev != id:
+			astar.connect_points(prev, id)
+		prev = id
+
+
+## Dead ends are exactly the nodes with one connection (extensions turn old ends into through nodes).
+func refresh_ends() -> void:
+	ends.clear()
+	for id in astar.get_point_ids():
+		if astar.get_point_connections(id).size() <= 1:
+			ends.append(id)
+
+
 ## A new north-south road at x through the given z values; the first and last are dead ends unless
 ## already present in `shared`.
 func add_column(x: float, zs: Array, shared: Dictionary) -> void:
@@ -99,11 +133,17 @@ func random_node() -> int:
 	return randi() % count
 
 
-func far_end(from: Vector3, min_dist: float) -> int:
+func far_end(from: Vector3, min_dist: float, max_dist := 400.0) -> int:
+	# the world is now ~800 m long: prefer ends a sensible drive away so units do not spawn a minute out
 	var options: Array[int] = []
 	for id in ends:
-		if node_pos(id).distance_to(from) >= min_dist:
+		var d := node_pos(id).distance_to(from)
+		if d >= min_dist and d <= max_dist:
 			options.append(id)
+	if options.is_empty():
+		for id in ends:
+			if node_pos(id).distance_to(from) >= min_dist:
+				options.append(id)
 	if options.is_empty():
 		return ends[randi() % ends.size()]
 	return options[randi() % options.size()]

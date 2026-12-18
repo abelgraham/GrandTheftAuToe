@@ -46,6 +46,8 @@ func _draw_crosshair() -> void:
 	var c := size * 0.5
 	var col := Color(1, 1, 1, 0.55)
 	draw_circle(c, 1.8, col)
+	if Weapons.is_gun(player.weapon_id):
+		_draw_gun_reticle(c)
 	if player.aiming:
 		# aiming reticle: open cross with a gap, tinted gold when something can be used
 		var aim_col := Color(1.0, 0.86, 0.35, 0.95) if player.target_state == 1 else Color(1, 1, 1, 0.9)
@@ -73,6 +75,21 @@ func _draw_crosshair() -> void:
 		var o: Vector2 = sp + corner * h
 		draw_line(o, o - Vector2(corner.x * l, 0), ring, 1.5)
 		draw_line(o, o - Vector2(0, corner.y * l), ring, 1.5)
+
+
+## Gun reticle: four ticks spaced by the live spread, red over a valid target, plus the hit tick.
+func _draw_gun_reticle(c: Vector2) -> void:
+	var fov := deg_to_rad(cam_rig.cam.fov) if cam_rig.cam != null else deg_to_rad(70.0)
+	var px := tan(deg_to_rad(player.spread_deg())) / tan(fov * 0.5) * size.y * 0.5
+	var gap := clampf(px, 4.0, 90.0)
+	var col := Color(1.0, 0.3, 0.25, 0.95) if player.aim_over_target else Color(1, 1, 1, 0.8)
+	for d in [Vector2(1, 0), Vector2(-1, 0), Vector2(0, 1), Vector2(0, -1)]:
+		draw_line(c + d * gap, c + d * (gap + 7.0), col, 2.0)
+	if player.hit_marker_t > 0.0:
+		var a := clampf(player.hit_marker_t / 0.2, 0.0, 1.0)
+		var hc := Color(1.0, 0.82, 0.2, a) if player.hit_marker_down else Color(1, 1, 1, a)
+		for d in [Vector2(1, 1), Vector2(-1, 1), Vector2(1, -1), Vector2(-1, -1)]:
+			draw_line(c + d * 6.0, c + d * 13.0, hc, 2.5)
 
 
 ## Radio readout, bottom-left: station identity, tuned frequency, live status and volume.
@@ -164,9 +181,9 @@ func _interior_id() -> String:
 
 # ------------------------------------------------------------ minimap
 ## North-up, player-centred. The window shows ZOOM_HALF[zoom_index] metres each side of the
-## player (the world is 354 m wide, so it scrolls); `[` and `]` zoom, M toggles the legend.
+## player (the world is 816 m wide, so it scrolls); `[` and `]` zoom, M toggles the legend.
 ## Everything below that is static is pure geometry shared with tests/minimap_town_test.gd.
-const ZOOM_HALF := [55.0, 90.0, 160.0]
+const ZOOM_HALF := [55.0, 90.0, 160.0, 300.0]   # the last one is the St. Cloud to Rockville overview
 const LABEL_MAX_HALF := 90.0                      # place names are hidden when zoomed out (they overlap)
 const WHMH_MAST := Vector3(-39.0, 0.0, -14.0)    # radio mast on the station roof (world_builder _buildings)
 const COL_LAND := Color(0.85, 0.9, 0.96, 0.92)
@@ -250,6 +267,11 @@ static func road_rects() -> Array[Rect2]:
 		out.append(Rect2(x - w * 0.5, WorldBuilder.Z_NORTH, w, len_v))
 	for z: float in WorldBuilder.Z_LINES:
 		out.append(Rect2(-WorldBuilder.X_EDGE, z - w * 0.5, WorldBuilder.X_EDGE * 2.0, w))
+	# Rockville run: Highway 23 west, the jog south, Main Street and Cross Street
+	out.append(Rect2(TownLayout.HWY_JOG_X - w * 0.5, minf(TownLayout.HWY_Z, TownLayout.ROCKVILLE_Z) - w * 0.5, w, absf(TownLayout.ROCKVILLE_Z - TownLayout.HWY_Z) + w))
+	out.append(Rect2(TownLayout.HWY_JOG_X, TownLayout.HWY_Z - w * 0.5, -WorldBuilder.X_EDGE - TownLayout.HWY_JOG_X, w))
+	out.append(Rect2(TownLayout.ROCKVILLE_X_WEST, TownLayout.ROCKVILLE_Z - w * 0.5, TownLayout.ROCKVILLE_X_EAST - TownLayout.ROCKVILLE_X_WEST, w))
+	out.append(Rect2(TownLayout.ROCKVILLE_CROSS_X - w * 0.5, -50.0, w, 108.0))
 	for z: float in TownLayout.EAST_ROAD_Z:
 		out.append(Rect2(90.0, z - w * 0.5, TownLayout.RIVER_X0 - 90.0, w))
 		out.append(Rect2(TownLayout.RIVER_X1, z - w * 0.5, TownLayout.EAST_END_X + 5.0 - TownLayout.RIVER_X1, w))
@@ -299,7 +321,7 @@ static func pick_landmark(pt: Vector2, center: Vector3, half: float, rect: Rect2
 
 ## Objectives that get an edge arrow when off the map: [world position, colour, label]
 func _arrow_targets() -> Array:
-	var out: Array = [[WHMH_MAST, COL_MAST, "WHMH"], [TownLayout.THE_CLEARING, COL_PARK, "CLEARING"]]
+	var out: Array = [[WHMH_MAST, COL_MAST, "WHMH"], [TownLayout.THE_CLEARING, COL_PARK, "CLEARING"], [TownLayout.STONEYS_LOT, Color(0.95, 0.5, 0.75), "STONEY'S"]]
 	var tp: Variant = Missions.target_position()
 	if tp != null:
 		out.append([tp, COL_GOAL, ""])
@@ -450,6 +472,10 @@ func _draw_landmark(lm: Dictionary, ctr: Vector3, half: float, rect: Rect2, sc: 
 			draw_arc(p, 3.0 * sc, 0, TAU, 12, Color(0, 0, 0, 0.8), 1.0)
 		"shop":
 			_square_icon(p, 2.8 * sc, Color(0.95, 0.5, 0.75), inner)
+			label = lm["name"] if lm["id"] != "stoneys" else "STONEY'S"
+		"stop":
+			_square_icon(p, 2.8 * sc, Color(0.95, 0.75, 0.3), inner)
+			label = lm["name"]
 		"parking":
 			_square_icon(p, 2.8 * sc, Color(0.45, 0.5, 0.58), inner)
 			_text(font, p + Vector2(-3, 3), "P", int(7 * sc + 1), Color.WHITE)

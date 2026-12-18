@@ -148,6 +148,7 @@ const LOC := {
 	"johnny_door": Vector3(28.5, 0, 7.0),
 	"johnny_home": Vector3(31.5, 0, 6.2),
 	"cold_vendor": Vector3(169.0, 0, -23.5),   # Sauk Rapids pavilion (TownLayout.THE_CLEARING + 6.5 m south)
+	"rockville_coop": TownLayout.ROCKVILLE_COOP_DOOR,   # outside the Co-op door on Main Street (Rockville)
 	"garage_fence": Vector3(30, 0, -8.0),
 	"safehouse": Vector3(30, 0.1, -6.5),
 }

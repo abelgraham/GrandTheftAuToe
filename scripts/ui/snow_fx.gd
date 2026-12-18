@@ -29,7 +29,7 @@ static func snow(parent: Node, amount: int, size: float, speed: float, alpha: fl
 	p.preprocess = p.lifetime
 	p.position = Vector2(640, -20)
 	p.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
-	p.emission_rect_extents = Vector2(760, 4)
+	p.emission_rect_extents = Vector2(1900, 4)   # wide: the window can be ultrawide
 	p.direction = Vector2(-0.25, 1)
 	p.spread = 12.0
 	p.gravity = Vector2.ZERO

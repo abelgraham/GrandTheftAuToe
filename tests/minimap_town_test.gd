@@ -29,7 +29,7 @@ func _geometry() -> void:
 	for h: float in HO.ZOOM_HALF:
 		var ppm = HO.pixels_per_metre(h, rect)
 		_check(absf(ppm * 2.0 * h - 170.0) < 0.01, "zoom half %d spans the map" % int(h))
-		_check(ppm * 10.0 >= 5.0, "10 m road at half %d is at least 5 px (%.1f)" % [int(h), ppm * 10.0])
+		_check(ppm * 10.0 >= (5.0 if h <= 160.0 else 2.5), "10 m road at half %d is readable (%.1f px)" % [int(h), ppm * 10.0])
 	# default zoom shows ~180 m of the 354 m world
 	_check(HO.ZOOM_HALF[1] * 2.0 < TownLayout.X_MAX - TownLayout.X_MIN, "default view is local, not the whole world")
 	# edge arrows
@@ -55,7 +55,7 @@ func _geometry() -> void:
 	_check(HO.clip_rect(Rect2(0, 0, 10, 10), rect).size == Vector2.ZERO, "clip_rect of offscreen rect is empty")
 	# road / water / bridge geometry from TownLayout
 	var world = HO.world_rect()
-	_check(world.size == Vector2(354, 196), "world rect is %s" % world.size)
+	_check(world.size == Vector2(TownLayout.X_MAX - TownLayout.X_MIN, 196), "world rect is %s" % world.size)
 	var roads = HO.road_rects()
 	var benton_found := false
 	for r: Rect2 in roads:
@@ -106,6 +106,16 @@ func _geometry() -> void:
 	_check(ids["clearing"]["pos"] == TownLayout.THE_CLEARING and ids["overlook"]["pos"] == TownLayout.OVERLOOK, "park markers read TownLayout")
 	_check(ids["bridge0"]["name"] == TownLayout.BRIDGE_NAMES[0] and ids["bridge1"]["pos"].z == TownLayout.BRIDGE_Z[1], "bridge markers read TownLayout")
 	_check(ids["benton_s"]["pos"].x == TownLayout.BENTON_X and ids["bus_stop"]["pos"] == TownLayout.BUS_STOP and ids["water_tower"]["pos"] == TownLayout.WATER_TOWER and ids["stoneys"]["pos"] == TownLayout.STONEYS_LOT, "road and east bank markers read TownLayout")
+	# Rockville run: markers read TownLayout, roads reach Rockville, overview zoom shows both towns
+	_check(ids["stoneys"]["pos"] == TownLayout.STONEYS_LOT and ids["stoneys"]["pos"].x < -400.0, "Stoney's marker is in Rockville (not Sauk Rapids)")
+	_check(ids["rockville_coop"]["pos"] == TownLayout.ROCKVILLE_COOP and ids["st_augusta_stop"]["pos"] == TownLayout.ST_AUGUSTA_STOP and ids["farm_stand"]["pos"] == TownLayout.FARM_STAND, "Rockville markers read TownLayout")
+	var main_found := false
+	for r: Rect2 in roads:
+		main_found = main_found or (r.has_point(Vector2(TownLayout.ROCKVILLE_CROSS_X + 20.0, TownLayout.ROCKVILLE_Z)) and r.size.x > 100.0)
+	_check(main_found, "Rockville Main Street is in the road set")
+	_check(HO.ZOOM_HALF[HO.ZOOM_HALF.size() - 1] * 2.0 >= absf(TownLayout.STONEYS_LOT.x + 98.0), "widest zoom spans most of the St. Cloud to Rockville drive")
+	var rm = HO.world_to_map(TownLayout.STONEYS_LOT, Vector3(-100, 0, 0), 160.0, rect)
+	_check(HO.edge_arrow(rm, rect, 7.0)["off"], "Stoney's is off-map (arrow) from the old west edge")
 	# every legend entry is tied to something; layouts fit
 	_check(HO.LEGEND_ITEMS.size() <= HO.LEGEND_ROWS * 3, "legend items fit rows")
 

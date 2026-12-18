@@ -5,7 +5,7 @@
 - Presence is derived from the player's position each frame (`Game._update_bar_presence`): the roof lifts while inside, combat locks, a hint and the owner's greeting fire, `Missions.notify("entered:<id>")`. Arrest, respawn and teleports cannot leave stale state.
 - An interior script dresses the room and publishes `anchors` (counter, stools, door); `game.gd` turns anchors into `Interactable`s (order, sit) that are only available while inside.
 - Policy: cops outside only block service (owner refuses), they do not trap or eject you. Combat is locked inside; robbery is not wired for bars yet.
-- First building: **Stoney's Bar and Grill** (`StoneysInterior`, `BarShop`, owner Cheeto), x 195.5..209, z -39.8..-28.2.
+- First building: **Stoney's Bar and Grill** (`StoneysInterior`, `BarShop`, owner Cheeto), built at the Rockville lot, see `TownLayout.STONEYS_LOT`.
 
 The three old teleport interiors (`GameConfig.BUILDINGS`: gun_store, curd_shop, diner) still work and keep their saves, doors, robbery, favors and tests. Converting them is the rollout below.
 
@@ -14,7 +14,7 @@ Cost: S = reuse `WalkInBuilding` + a dressing script, M = also new menu/logic, L
 
 | Building | Where | Interior | Size | Order |
 |---|---|---|---|---|
-| Stoney's Bar and Grill | east bank (198,-34) | bar, stools, Cheeto | done | 1 |
+| Stoney's Bar and Grill | Rockville MN (-430,6), moved from Sauk Rapids | bar, stools, Cheeto | done | 1 |
 | Cheese Curd Emporium | (-13,32) west bank | counter, till, stools, robbery, Curds Run, Doris pie | M: move `FoodInterior` dressing to a walk-in; keep `entered:curd_shop`, `bagged:*` events and `Robbery`/`Favors` anchors | 2 |
 | Hotdish Hut (diner) | (-14,-38) | same dressing, Cold on Arrival pickup, pie | M, with Curd | 2 |
 | Walleye Arms (guns) | (-34,44) | `GunStoreInterior` | M: gun menu, no robbery | 3 |

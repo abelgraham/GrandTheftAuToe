@@ -46,3 +46,7 @@ Old clients keep working: nothing existing changes shape. New keys are extra and
 - `serve.py --officers N` (0..6, default 4) sets the roaming officer count; 0 turns the police off. Tests that punch without wanting arrests use 0.
 - Local package: `server/package` writes `build/autoe-server.tar.gz` (serve.py, identity.py, map.json, installer files only; no tests, no secrets). Not deployed.
 - Tests: from `server/`, `python3 -B -m unittest discover` runs 73 tests (collision 21, roam 20, online 14, avatar 6, identity 4, others) in about 86 s.
+
+## Rockville (west extension, local)
+- World limits: x -560..256 (TownLayout.X_MIN is -560). `map.json` must be re-exported from Godot after any footprint change (`test_collision.py` diffs it).
+- Officers, courier endpoints and respawns stay in the original St. Cloud and Sauk Rapids area. A wanted player who drives west into Rockville outruns the patrol graph: officers give up beyond 90 m and heat decays out of sight. Stoney's footprint is in `map.json` like every other building.

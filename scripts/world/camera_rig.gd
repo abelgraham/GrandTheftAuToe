@@ -16,7 +16,8 @@ var drunk := 0.0          # 0..1 intoxication: slow roll and FOV swim (Player se
 var _drunk_clock := 0.0
 var _since_mouse := 10.0
 var _pivot_smooth := Vector3.ZERO
-var shake := 0.0
+var shake := 0.0         # metres of camera jitter; settles in ~120 ms after a shot
+var kick := 0.0          # recoil pitch (radians), visual only; settles in ~120 ms
 var _cy := 0.0   # smoothed camera yaw/pitch (input values stay raw for movement)
 var _cp := -0.25
 var _snow: GPUParticles3D
@@ -95,12 +96,34 @@ func _process(delta: float) -> void:
 	# where shots go (not on his head) and he drops to the lower left of the frame.
 	var look_target := (pivot + Vector3(0, 0.1, 0)).lerp(pivot + b * Vector3(0, 0.05, -15.0), _aim_k)
 	cam.look_at(look_target, Vector3.UP)
+	if kick > 0.0 or shake > 0.0:
+		var k := exp(-delta * 28.0)
+		kick *= k
+		shake *= k
+		if kick < 0.0003:
+			kick = 0.0
+		if shake < 0.0005:
+			shake = 0.0
+		cam.rotate_object_local(Vector3.RIGHT, kick)
+		if shake > 0.0:
+			cam.global_position += Vector3(randf_range(-1, 1), randf_range(-1, 1), randf_range(-1, 1)) * shake
 	if drunk > 0.02:
 		_drunk_clock += delta
 		cam.rotate_object_local(Vector3.FORWARD, sin(_drunk_clock * 0.9) * 0.08 * drunk)
 		cam.fov += sin(_drunk_clock * 1.3) * 3.0 * drunk
 	if _snow:
 		_snow.global_position = tp + Vector3(0, 9, 0)
+
+
+## True once the smoothed pivot has caught up with `pos` (false right after a teleport).
+func follows(pos: Vector3, tol := 2.5) -> bool:
+	return _pivot_smooth.distance_to(pos) <= tol
+
+
+## Gunfire recoil: a pitch kick (radians) plus a short jitter, both decaying on their own.
+func add_kick(pitch_rad: float, shake_amt := 0.0) -> void:
+	kick = minf(kick + pitch_rad, 0.12)
+	shake = minf(shake + shake_amt, 0.15)
 
 
 func _make_snow() -> void:

@@ -55,7 +55,7 @@ func _draw() -> void:
 	if not armed:
 		item = "Fists" if car == 0 else "Driving"
 	_text(Vector2(28, 64), status + "     " + item, ALERT if heat else Color.WHITE)
-	var help := "1  Fists    2  Pistol    Click  Attack"
+	var help := "1  Fists    2  Pistol    Click  Attack    R  Reload"
 	if car:
 		help = "E  Exit vehicle"
 	elif city.can_deliver(pos):
@@ -67,12 +67,9 @@ func _draw() -> void:
 	_text(Vector2(28, 88), help, ICE, 14)
 	if armed and not car:
 		var camera: Camera3D = view.cam_rig.cam
-		var aim := pos + Vector3.UP * 1.25 + Vector3.FORWARD.rotated(Vector3.UP, view.cam_rig.yaw) * 12
-		if camera and not camera.is_position_behind(aim):
-			var at := camera.unproject_position(aim)
-			draw_arc(at, 6, 0, TAU, 24, BG, 4, true)
-			draw_arc(at, 6, 0, TAU, 24, Color.WHITE, 1.5, true)
-			draw_circle(at, 1.75, GOLD)
+		var aim_point: Vector3 = view.aim.point
+		if camera and not camera.is_position_behind(aim_point):
+			_reticle(camera.unproject_position(aim_point), view.aim.target != 0, city)
 	var dims := Vector2(TownLayout.X_MAX - TownLayout.X_MIN, TownLayout.Z_MAX - TownLayout.Z_MIN) * SCALE
 	_base = size - dims - Vector2(23, 56)
 	draw_rect(Rect2(_base - Vector2(7, 33), dims + Vector2(14, 40)), BG)
@@ -103,3 +100,28 @@ func _draw() -> void:
 	draw_circle(origin, 5, BG)
 	draw_colored_polygon(PackedVector2Array([origin + forward * 8, origin + forward.rotated(2.38) * 6, origin + forward.rotated(-2.38) * 6]), Color.WHITE)
 
+
+
+func _reticle(at: Vector2, on_target: bool, city: Node) -> void:
+	var tint := ALERT if on_target else Color.WHITE
+	draw_arc(at, 6, 0, TAU, 24, BG, 4, true)
+	draw_arc(at, 6, 0, TAU, 24, tint, 1.5, true)
+	draw_circle(at, 1.75, ALERT if on_target else GOLD)
+	var ammo := int(city.local.get("ammo", 0))
+	var progress: float = city.reload_progress()
+	for i in 6:   # magazine pips under the reticle
+		var pip := Rect2(at + Vector2(-21 + i * 7.5, 14), Vector2(5, 5))
+		draw_rect(pip.grow(1), BG)
+		if i < ammo:
+			draw_rect(pip, GOLD)
+	if progress >= 0.0:
+		var bar := Rect2(at + Vector2(-21, 23), Vector2(40, 4))
+		draw_rect(bar.grow(1), BG)
+		draw_rect(Rect2(bar.position, Vector2(bar.size.x * progress, bar.size.y)), ICE)
+	var alpha: float = city.hit_alpha()
+	if alpha > 0.0:
+		var c := (GOLD if city.hit_kind == "down" else Color.WHITE)
+		c.a = alpha
+		var r := 9.0 + (1.0 - alpha) * 4.0
+		for d in [Vector2(1, 1), Vector2(-1, 1), Vector2(1, -1), Vector2(-1, -1)]:
+			draw_line(at + d * r, at + d * (r + 6), c, 2.0)
