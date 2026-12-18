@@ -957,7 +957,16 @@ func _unhandled_input(event: InputEvent) -> void:
 		start_job()
 
 
+## True while a counter or dialogue menu deliberately owns the mouse (it released pointer lock itself).
+func _menu_owns_mouse() -> bool:
+	return (shop_menu != null and shop_menu.visible) or (favors != null and favors.menu != null and favors.menu.visible)
+
+
 func _on_browser_release() -> void:
+	# Opening a shop or dialogue sets the mouse visible, which makes the browser drop pointer lock.
+	# That is not the player pressing Esc: pausing here froze the shop menu so it could not be clicked or closed.
+	if _menu_owns_mouse():
+		return
 	if not get_tree().paused:
 		player.cancel_wheel()
 		_toggle_pause()

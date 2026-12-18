@@ -129,6 +129,9 @@ func _run() -> void:
 	await _tap("interact")
 	check(g.shop_menu.visible and not g.player.input_enabled, "interact opens the menu and freezes Aaron")
 	await _shot("3_menu_broke")
+	# a browser drops pointer lock when the menu shows the cursor: that must not pause the game or freeze the shop
+	g._on_browser_release()
+	check(not g.get_tree().paused and g.shop_menu.visible, "browser pointer-lock release while shopping does not pause (menu stays usable)")
 
 	# --- insufficient funds: $40 cannot buy a $60 gun
 	var cash0: int = EC.cash
