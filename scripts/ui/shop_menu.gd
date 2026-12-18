@@ -24,6 +24,7 @@ var _panel: PanelContainer
 
 func _ready() -> void:
 	layer = 30
+	process_mode = Node.PROCESS_MODE_ALWAYS   # the counter must stay clickable even if something pauses the tree behind it
 	visible = false
 	_panel = PanelContainer.new()
 	var sb := StyleBoxFlat.new()
@@ -55,6 +56,13 @@ func _ready() -> void:
 	close.custom_minimum_size = Vector2(0, 36)
 	close.pressed.connect(close_menu)
 	box.add_child(close)
+
+
+func _input(event: InputEvent) -> void:
+	# Browsers may swallow or reorder Esc around pointer lock; handle leaving the counter here, where it always arrives.
+	if visible and event.is_action_pressed("pause"):
+		close_menu()
+		get_viewport().set_input_as_handled()
 
 
 func _label(parent: Node, text: String, size: int, color: Color) -> Label:

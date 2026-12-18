@@ -973,6 +973,13 @@ func _on_browser_release() -> void:
 
 
 func _toggle_pause() -> void:
+	if not get_tree().paused and _menu_owns_mouse():
+		# Any attempt to pause behind an open counter or dialogue (browser Esc, lock loss) just leaves the menu.
+		if shop_menu.visible:
+			shop_menu.close_menu()
+		if favors != null and favors.menu != null and favors.menu.visible:
+			favors.menu.close_menu()
+		return
 	var p := not get_tree().paused
 	get_tree().paused = p
 	pause_menu.visible = p

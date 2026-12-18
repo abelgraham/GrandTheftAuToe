@@ -132,6 +132,11 @@ func _run() -> void:
 	# a browser drops pointer lock when the menu shows the cursor: that must not pause the game or freeze the shop
 	g._on_browser_release()
 	check(not g.get_tree().paused and g.shop_menu.visible, "browser pointer-lock release while shopping does not pause (menu stays usable)")
+	g._toggle_pause()   # any other pause attempt behind the counter just leaves the menu
+	check(not g.get_tree().paused and not g.shop_menu.visible, "pausing behind the counter leaves the menu instead of freezing it")
+	g.shop_menu.open_menu()
+	g.player.input_enabled = false
+	check(g.shop_menu.process_mode == Node.PROCESS_MODE_ALWAYS, "shop menu keeps processing input even if the tree is paused")
 
 	# --- insufficient funds: $40 cannot buy a $60 gun
 	var cash0: int = EC.cash
