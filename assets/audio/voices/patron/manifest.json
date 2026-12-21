@@ -1,0 +1,120 @@
+{
+  "character": "patron",
+  "voice_id": "N2lVS1w4EtoT3dr4eOWO",
+  "model_id": "eleven_multilingual_v2",
+  "test_id": "patron.idle.0",
+  "lines": [
+    {
+      "id": "patron.idle.0",
+      "text": "This jukebox only knows one song.",
+      "audio": "res://assets/audio/voices/patron/patron.idle.0.res",
+      "request_sha256": "41f9494326f82e00406086966d6f181e0a52678072efa4d759b026f3408979bc",
+      "audio_sha256": "66e5c38e7ce340e1a6a95c58635a735ee2460f312efe2f33e6e97d7fbe70222e"
+    },
+    {
+      "id": "patron.idle.1",
+      "text": "Third time he's played that polka. Third time.",
+      "audio": "res://assets/audio/voices/patron/patron.idle.1.res",
+      "request_sha256": "6b922523a85f6f8f6767d95bb53c03746f658bd28998adab36cec6229eaca4d3",
+      "audio_sha256": "4beeaba03f02805ad0defad8843edb779a43851398a0d111d50ba992f85d907d"
+    },
+    {
+      "id": "patron.idle.2",
+      "text": "Hockey's on. Don't talk to me.",
+      "audio": "res://assets/audio/voices/patron/patron.idle.2.res",
+      "request_sha256": "5ae65a177e040ff760c55d9810b417275954abaf717c49f3eda005de38ec95ab",
+      "audio_sha256": "ecbec463de1d3f086f6eef07d0954fc580d3f5cea1a0e206b5d9023b04fba327"
+    },
+    {
+      "id": "patron.idle.3",
+      "text": "You're Aaron, from the radio. Say something funny.",
+      "audio": "res://assets/audio/voices/patron/patron.idle.3.res",
+      "request_sha256": "10a212a559f02105a133d04470c43924d01874265ecd22019074460173030b4f",
+      "audio_sha256": "66089f889ddbb8caae70791725fbd2efa11853937bca39e7b31e259c9d4e303f"
+    },
+    {
+      "id": "patron.idle.4",
+      "text": "I'm not drunk. The floor is just slippery.",
+      "audio": "res://assets/audio/voices/patron/patron.idle.4.res",
+      "request_sha256": "e685e1112d38f6470e32f97dc3fb19be2967c23566ca868f5268616a9efdf100",
+      "audio_sha256": "e4f8b050aaf6c51867d7c83c2f51b6da7f3a6d45a6a41cb252881a346b5e2d50"
+    },
+    {
+      "id": "patron.idle.5",
+      "text": "Another round for the Wild fans. We need it.",
+      "audio": "res://assets/audio/voices/patron/patron.idle.5.res",
+      "request_sha256": "0ad50e9094176251c455e7cb5e396e8e14888b7bc359676d5b6e566ee254ee96",
+      "audio_sha256": "9510bf120a0be29ad7f900d0f1ebd20dd02e828ebe5a9b7965767b50520bef76"
+    },
+    {
+      "id": "patron.drunk.0",
+      "text": "Aaron! Buddy! You're listing!",
+      "audio": "res://assets/audio/voices/patron/patron.drunk.0.res",
+      "request_sha256": "0d550000cc273e6fc63a8336daee2a15bd83699628b8ac4ccb07e8112f396a4a",
+      "audio_sha256": "554ae325cfbcb74e1fccd040d69874526530391e94b79b0c75b03d00389a3973"
+    },
+    {
+      "id": "patron.drunk.1",
+      "text": "Hey, somebody get this man a hotdish.",
+      "audio": "res://assets/audio/voices/patron/patron.drunk.1.res",
+      "request_sha256": "8fad3bb42b0441a71cc843df562af916a4b081d315d188b88039d2af6395d9e9",
+      "audio_sha256": "6d922a8abfe98994f84b139316c11710f5373db3c2f283e6183d7ff2b36352b1"
+    },
+    {
+      "id": "patron.drunk.2",
+      "text": "Bold choice, mixing those.",
+      "audio": "res://assets/audio/voices/patron/patron.drunk.2.res",
+      "request_sha256": "f62ed755132c04c598c156e5863befaa6a70253aa16a90e1f45917dcb8b5f448",
+      "audio_sha256": "5c3f4b90e1784fb992376b5147e183ba5e871e743070362d8cb4fbe23e55ed0a"
+    },
+    {
+      "id": "patron.drunk.3",
+      "text": "Lemme buy you a water.",
+      "audio": "res://assets/audio/voices/patron/patron.drunk.3.res",
+      "request_sha256": "f5941f16cab572f53e7ef20b3b330b48dd73c6a5586bd01e1322924f59e0d375",
+      "audio_sha256": "ac34abe36e3c0bbb8ba168a470813a3d84fd80f4133123532c199e84482e6598"
+    },
+    {
+      "id": "patron.gun.0",
+      "text": "Whoa, whoa, put that away, we're all friends.",
+      "audio": "res://assets/audio/voices/patron/patron.gun.0.res",
+      "request_sha256": "4aceccb8f770b1160c1da991e56edbb49b8d9ba7a98c38880529445847fcb332",
+      "audio_sha256": "eb52087e2c888786648408b05a1c18f02424a6f433d8d8da66db87e4df706afa"
+    },
+    {
+      "id": "patron.gun.1",
+      "text": "Not in here! This is a family bar. Sort of.",
+      "audio": "res://assets/audio/voices/patron/patron.gun.1.res",
+      "request_sha256": "1108dec3a79c9e43c526d4c7e6a838405bd543e8f31008aa25e2bfe4a3c8fafe",
+      "audio_sha256": "7bca94a045dc1c549acc7d5b058deabe94d15d5dfe1e09d6ba073808be702600"
+    },
+    {
+      "id": "patron.gun.2",
+      "text": "I'll just be over here. Under the table.",
+      "audio": "res://assets/audio/voices/patron/patron.gun.2.res",
+      "request_sha256": "b4dfaf6927abc628685b478463990d3e8c5ab47da2b8f464f12699a008e3a6b7",
+      "audio_sha256": "7e6445ad5a7bb99b9c703cc5018a1a9efa30a8e769577dcbd23e8c9272547ec6"
+    },
+    {
+      "id": "patron.cheers.0",
+      "text": "Skol!",
+      "audio": "res://assets/audio/voices/patron/patron.cheers.0.res",
+      "request_sha256": "1948b55ded6939f0e902803e2c76d331cf0fe438f9b79326ead4825f2bc4ed59",
+      "audio_sha256": "980df70f47cad2d67960ffdcf64652aa6f65c67df86c71fa12054308f4fb1a03"
+    },
+    {
+      "id": "patron.cheers.1",
+      "text": "To the long winter!",
+      "audio": "res://assets/audio/voices/patron/patron.cheers.1.res",
+      "request_sha256": "729f1f2cbcd9b844a56e179e14884e0ea584a293ebef6bad310229d5e2bb7dd0",
+      "audio_sha256": "dc84436465c981c3be46c740b04299b3f4ee2766a2426c780a2c1c125acf6bfa"
+    },
+    {
+      "id": "patron.cheers.2",
+      "text": "Cheers, and stay off the ice.",
+      "audio": "res://assets/audio/voices/patron/patron.cheers.2.res",
+      "request_sha256": "a35f5a8fd34b05c18c824d6a772cc566f6afcbd352f820679214603b798192c5",
+      "audio_sha256": "5ef1bdf97113f35e8db4b6f3f4a9d0ca2c6ccdba9ee47055adc72fb40f9f944b"
+    }
+  ]
+}

@@ -22,12 +22,17 @@ signal interact_requested
 signal action_requested(payload: Dictionary)
 const District := preload("res://scripts/online/district.gd")
 var district: District
+const OnlineFx := preload("res://scripts/online/online_fx.gd")
+var fx: OnlineFx
+var walk_ins := false   # server says its map has doorways: build the walk-in interiors (colliders must match)
+## Client-side body styles for some car slots; the server's collision circles are the same for every car.
+const SUPER_SLOTS := {2: "gt", 5: "muscle"}
 signal attack_requested  ## attack key/button: the server decides whether it hits
 
 const SEAT_SCALE := 0.76
 const SEAT_DRIVER := Vector3(-0.45, 0.52, 0.25)
 const SEAT_PASSENGER := Vector3(0.45, 0.50, 0.2)
-const MAX_SAMPLES := 12
+const MAX_SAMPLES := 20   # about 0.66 s of history at 30 Hz
 const SNAP_DISTANCE := 8.0
 const CAR_COLORS: Array[Color] = [
 	Color(0.62, 0.14, 0.14), Color(0.16, 0.32, 0.6), Color(0.2, 0.45, 0.28),
@@ -48,11 +53,18 @@ var cam_rig: CameraRig
 var world_enabled := true  # tests can skip the (slow) map before add_child
 var controls_enabled := true
 var interp_delay := 0.09
+var _snap_gap := 0.05
+var _last_snap := 0.0
 var rtt := 0.0             # smoothed round trip (s) from the session's ping; 0 = unknown
 const FIRE_GAP := 0.57     # client rate limit just above the server's 0.55 s cooldown
 const AIM_RANGE := 20.0
 const AIM_SNAP := deg_to_rad(4.0)
 var aim := {"yaw": 0.0, "point": Vector3.ZERO, "target": 0}   # what the crosshair means right now
+## Tab weapon wheel: only what the server knows (equip armed true/false).
+const WHEEL_ITEMS: Array[String] = ["fists", "mitten_popper"]
+var wheel_open := false
+var wheel_hover := 0
+var _wheel_vec := Vector2.ZERO
 var _next_fire := 0.0
 var _kick_left := 0.0
 var radio: RadioPlayer     # exists only while the local player rides in any car
@@ -85,7 +97,10 @@ func setup(id: int) -> void:
 		world = WorldBuilder.new()
 		world.name = "World"
 		add_child(world)
+		var was := WorldBuilder.story_interiors
+		WorldBuilder.story_interiors = walk_ins
 		world.build(false)  # No AI navigation in server-simulated free roam.
+		WorldBuilder.story_interiors = was
 	cam_rig = CameraRig.new()
 	cam_rig.name = "CameraRig"
 	add_child(cam_rig)
@@ -94,6 +109,9 @@ func setup(id: int) -> void:
 	root.position = _local_pos
 	if not own_look.is_empty():
 		apply_look(my_id, own_look)
+	fx = OnlineFx.new()
+	fx.view = self
+	add_child(fx)
 	cam_rig.yaw = 0.0
 	set_controls_enabled(controls_enabled)
 	_set_camera(1)
@@ -107,19 +125,59 @@ func _exit_tree() -> void:
 
 func set_controls_enabled(value: bool) -> void:
 	controls_enabled = value
+	if not value:
+		wheel_open = false
 	if cam_rig != null:
 		cam_rig.look_enabled = value
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if value else Input.MOUSE_MODE_VISIBLE
 
 
+func _close_wheel(commit: bool) -> void:
+	if not wheel_open:
+		return
+	wheel_open = false
+	cam_rig.look_enabled = controls_enabled
+	if commit and local_car_id() == 0:
+		action_requested.emit({"type": "equip", "armed": wheel_hover == 1})
+
+
 func _unhandled_input(event: InputEvent) -> void:
+	if wheel_open:
+		if event is InputEventMouseMotion:
+			_wheel_vec = (_wheel_vec + event.relative).limit_length(120.0)
+			if _wheel_vec.length() > 30.0:
+				wheel_hover = 0 if _wheel_vec.y < 0.0 else 1
+		elif event is InputEventKey and event.pressed and event.keycode in [KEY_1, KEY_2]:
+			wheel_hover = 0 if event.keycode == KEY_1 else 1
+		if event.is_action_pressed("wheel_cancel"):
+			_close_wheel(false)
+		elif event.is_action_released("weapon_wheel"):
+			_close_wheel(true)
+		get_viewport().set_input_as_handled()
+		return
+	if controls_enabled and district and local_car_id() == 0 and event.is_action_pressed("weapon_wheel"):
+		wheel_open = true
+		_wheel_vec = Vector2.ZERO
+		wheel_hover = 1 if district.armed.get(my_id, false) else 0
+		cam_rig.look_enabled = false
+		return
+	if controls_enabled and local_car_id() == 0 and event is InputEventKey and event.pressed and not event.echo:
+		if event.keycode == KEY_F:
+			action_requested.emit({"type": "shove"})
+		elif event.keycode == KEY_G:
+			action_requested.emit({"type": "emote", "kind": "wave"})
 	if controls_enabled and event.is_action_pressed("interact"):
-		if district and local_car_id() == 0 and district.can_deliver(_local_pos) and not Input.is_key_pressed(KEY_SHIFT):
+		if fx and local_car_id() == 0 and fx.near_jukebox(_local_pos) and nearest_car_id() == 0:
+			fx.emote(my_id, "Interact", 0.6)
+			fx.jukebox().toggle()
+		elif district and local_car_id() == 0 and district.can_deliver(_local_pos) and not Input.is_key_pressed(KEY_SHIFT):
 			action_requested.emit({"type": "activity"})
 		else:
 			# Holster before boarding: the server ignores equip while seated and would keep the pistol drawn on exit.
 			if district and local_car_id() == 0 and district.armed.get(my_id, false) and nearest_car_id() != 0:
 				action_requested.emit({"type": "equip", "armed": false})
+			if fx and local_car_id() == 0:
+				fx.emote(my_id, "Interact", 0.6)
 			interact_requested.emit()
 	elif controls_enabled and district and local_car_id() == 0 and event is InputEventKey and event.pressed and not event.echo:
 		if event.keycode in [KEY_1, KEY_2]:
@@ -219,6 +277,9 @@ func nearest_car_id(max_dist := 4.0) -> int:
 	var best_d := max_dist
 	var origin: Vector3 = _local_pos if local_car_id() == 0 else (cars[local_car_id()] as Node3D).position
 	for cid in cars:
+		var taken := int(_car_driver.get(cid, 0))
+		if taken != 0 and taken != my_id:
+			continue
 		var d := (cars[cid] as Node3D).position.distance_to(origin)
 		if d < best_d:
 			best_d = d
@@ -234,6 +295,7 @@ func read_input() -> Dictionary:
 	if local_car_id() != 0:
 		out["x"] = Input.get_axis("move_left", "move_right")
 		out["z"] = Input.get_axis("move_forward", "move_back")  # forward is negative
+		out["jump"] = Input.is_action_pressed("jump")  # handbrake in gt / muscle (ignored by older servers)
 		return out
 	var v := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
 	var yaw := cam_rig.yaw if cam_rig != null else 0.0
@@ -248,6 +310,15 @@ func read_input() -> Dictionary:
 # --------------------------------------------------------------- snapshots
 func apply_snapshot(state: Dictionary) -> void:
 	var t := _now()
+	if clock_override < 0.0:
+		# interpolate about 1.8 snapshots behind whatever rate the server sends (20 Hz -> 90 ms, 30 Hz -> 66 ms)
+		var gap := t - _last_snap
+		if _last_snap > 0.0 and gap > 0.005 and gap < 0.25:
+			_snap_gap = lerpf(_snap_gap, gap, 0.05)
+			interp_delay = clampf(_snap_gap * 1.8, 0.066, 0.1)
+		_last_snap = t
+	if fx:
+		fx.snapshot(state)
 	if state.get("officers") is Array:
 		if district == null:
 			district = District.new()
@@ -262,7 +333,11 @@ func apply_snapshot(state: Dictionary) -> void:
 			continue
 		seen_cars[cid] = true
 		if not cars.has(cid):
-			_make_car(cid)
+			_make_car(cid, str(c.get("style", "")))
+		var car_node: Node3D = cars[cid]
+		car_node.set_meta("drift", int(c.get("drift", 0)) != 0)
+		car_node.set_meta("parked", int(c.get("parked", 0)) != 0)
+		_set_traffic_driver(car_node, int(c.get("ai", 0)) != 0 and int(c.get("driver", 0)) == 0)
 		_car_driver[cid] = int(c.get("driver", 0))
 		_push(_car_tracks, cid, t, c)
 	var seen := {}
@@ -369,6 +444,8 @@ func update_frame(delta: float) -> void:
 		_apply_seat(pid)
 	if district:
 		district.render(self, rt, delta)
+	if fx:
+		fx.update(delta)
 	_update_camera(delta, lc)
 	_sync_radio(lc)
 
@@ -414,8 +491,8 @@ func _update_local(delta: float, lc: int) -> void:
 	if moving:
 		model.rotation.y = lerp_angle(model.rotation.y, atan2(-dir.x, -dir.z), 1.0 - exp(-12.0 * delta))
 	_anim[my_id] = float(_anim.get(my_id, 0.0)) + delta
-	var vy := 0.0 if buf.size() < 2 else float((buf[buf.size() - 1] as Dictionary)["p"].y - (buf[buf.size() - 2] as Dictionary)["p"].y) * 20.0
-	if not _seated_in.has(my_id):
+	var vy := 0.0 if buf.size() < 2 else float((buf[buf.size() - 1] as Dictionary)["p"].y - (buf[buf.size() - 2] as Dictionary)["p"].y) / maxf(_snap_gap, 0.02)
+	if not _seated_in.has(my_id) and not (fx and fx.ragdolled(my_id)):
 		CharacterBuilder.animate(model, _local_speed, float(_anim[my_id]), absf(vy) > 2.0)
 
 
@@ -430,7 +507,7 @@ func _update_remote(pid: int, rt: float, delta: float) -> void:
 		return  # seated: the seat owns the pose
 	model.rotation.y = float(s["yaw"])
 	_anim[pid] = float(_anim.get(pid, 0.0)) + delta
-	if not _seated_in.has(pid):
+	if not _seated_in.has(pid) and not (fx and fx.ragdolled(pid)):
 		CharacterBuilder.animate(model, float(s["speed"]), float(_anim[pid]), absf(float(s.get("vy", 0.0))) > 2.0)
 
 
@@ -447,6 +524,8 @@ func apply_look(pid: int, raw) -> void:
 	if _look_keys.get(pid, "") == key:
 		return
 	_look_keys[pid] = key
+	if fx:
+		fx.stand_up(pid)
 	_swap_model(pid, AvatarLook.build(look))
 
 
@@ -508,6 +587,9 @@ func _seat_in(pid: int, car: Node3D, driver: bool) -> void:
 		model = _find_seated_model(pid)
 	if model == null:
 		return
+	if fx:
+		fx.stand_up(pid)
+	model.set_meta("no_prints", true)
 	model.get_parent().remove_child(model)
 	var seat := _seat_of(car, driver)
 	seat.add_child(model)
@@ -543,6 +625,7 @@ func _unseat(pid: int) -> void:
 	_seated_in.erase(pid)
 	if model == null or not avatars.has(pid):
 		return
+	model.remove_meta("no_prints")
 	model.get_parent().remove_child(model)
 	var root: Node3D = avatars[pid]
 	root.add_child(model)
@@ -594,18 +677,48 @@ func _refresh_label(pid: int) -> void:
 	label.modulate = GUEST_COLOR if m["guest"] else MEMBER_COLOR
 
 
-func _make_car(cid: int) -> Node3D:
+## Server traffic has no driver id: seat a local townsperson in it so it does not drive itself.
+func _set_traffic_driver(car: Node3D, wanted: bool) -> void:
+	car.set_meta("ai", wanted)
+	var holder := car.get_node_or_null("Npc") as Node3D
+	if not wanted:
+		if holder:
+			car.remove_child(holder)
+			holder.queue_free()
+		return
+	if holder:
+		return
+	holder = Node3D.new()
+	holder.name = "Npc"
+	holder.position = (car.get_node("DriverSeat") as Node3D).position
+	car.add_child(holder)
+	var cid := int(car.get_meta("car_id"))
+	var driver := CharacterBuilder.build_person(SHIRTS[cid % SHIRTS.size()], Color(0.18, 0.2, 0.28),
+		Color(0, 0, 0, 0), Color(0.9, 0.72, 0.6), 3000 + cid)
+	driver.position = Vector3(0, -0.94 * SEAT_SCALE, 0)
+	driver.scale *= SEAT_SCALE
+	driver.set_meta("no_prints", true)
+	holder.add_child(driver)
+	CharacterBuilder.seat_pose(driver)
+
+
+func _make_car(cid: int, server_style := "") -> Node3D:
 	var car := Node3D.new()
 	car.name = "Car_%d" % cid
 	car.set_meta("car_id", cid)
-	car.add_child(VehicleBuilder.build(VehicleBuilder.style_for_slot(cid), CAR_COLORS[cid % CAR_COLORS.size()]))
+	var style: String = server_style if server_style in VehicleBuilder.STYLES else SUPER_SLOTS.get(cid, VehicleBuilder.style_for_slot(cid))
+	car.set_meta("style", style)
+	car.add_child(VehicleBuilder.build(style, CAR_COLORS[cid % CAR_COLORS.size()]))
 	var ds := Node3D.new()
 	ds.name = "DriverSeat"
 	ds.position = SEAT_DRIVER
+	if style == "gt":
+		ds.position.y = 0.4
 	car.add_child(ds)
 	var ps := Node3D.new()
 	ps.name = "PassengerSeat"
 	ps.position = SEAT_PASSENGER
+	ps.position.y = ds.position.y - 0.02
 	car.add_child(ps)
 	add_child(car)
 	cars[cid] = car
@@ -614,6 +727,8 @@ func _make_car(cid: int) -> Node3D:
 
 # ----------------------------------------------------------------- cleanup
 func _remove_avatar(pid: int) -> void:
+	if fx:
+		fx.stand_up(pid)
 	if _seated_in.has(pid):
 		var m := _find_seated_model(pid)
 		if m != null:

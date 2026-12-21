@@ -1,0 +1,232 @@
+{
+  "character": "mn_dale",
+  "voice_id": "iP95p4xoKVk53GoZ742B",
+  "model_id": "eleven_multilingual_v2",
+  "test_id": "npc.ped_gun.0",
+  "lines": [
+    {
+      "id": "npc.ped_gun.0",
+      "text": "Don't shoot! I just got this coat!",
+      "audio": "res://assets/audio/voices/mn_dale/npc.ped_gun.0.res",
+      "request_sha256": "5a3bc9c71ebbad84fa161ba5f3eca0ed776fc791e1b0d3e5e4e5f768ce360dfe",
+      "audio_sha256": "06ada6b5060b9fb821ed0c838fcea90f13c8bb9a40b5d6bc433d304dbb8ad8f1"
+    },
+    {
+      "id": "npc.ped_gun.1",
+      "text": "Whoa, easy, friend! It's a free country!",
+      "audio": "res://assets/audio/voices/mn_dale/npc.ped_gun.1.res",
+      "request_sha256": "dcccf49449b29c46803b8a454671daaf7336494f4969240fd7fcd9f74e7742b7",
+      "audio_sha256": "6e1fd861d27eea66b7cd3016af07f0db88d55c66a4c0e00a2d16a35e7f6d4785"
+    },
+    {
+      "id": "npc.ped_gun.2",
+      "text": "Oh no, oh no, oh no!",
+      "audio": "res://assets/audio/voices/mn_dale/npc.ped_gun.2.res",
+      "request_sha256": "74b27dfcea1b26397406ea393c6fa55e68a494e94e291deb87a21fb82ca344fb",
+      "audio_sha256": "b7b416290360eafa896e5e43290a8e793379d0ddc5a5c224278458627d1b373a"
+    },
+    {
+      "id": "npc.ped_gun.3",
+      "text": "I only came out for milk!",
+      "audio": "res://assets/audio/voices/mn_dale/npc.ped_gun.3.res",
+      "request_sha256": "43bf98ed63599ed77b03fbc4bff28377eba85fd76a0f05b98508843770b2c634",
+      "audio_sha256": "dc75a2a2a545773e3c7bcff2c587ee4ae0e5fa19d4d21a5ede7c67fd2e405167"
+    },
+    {
+      "id": "npc.ped_gun.4",
+      "text": "Take the sidewalk, it's yours!",
+      "audio": "res://assets/audio/voices/mn_dale/npc.ped_gun.4.res",
+      "request_sha256": "b817e14bbc477b39d66e7be3ef2e33a807a02d7c61ecd9334e4c03724904b768",
+      "audio_sha256": "81ab5a0a1750e591db157e96ab3680c0cf46825473d017df66e2ddb3e79de8d7"
+    },
+    {
+      "id": "npc.ped_hit.0",
+      "text": "Ow! What was that for?",
+      "audio": "res://assets/audio/voices/mn_dale/npc.ped_hit.0.res",
+      "request_sha256": "ea6457a1997030bcb1e8f76dddb598be830cea0f4ab4e839f669d3f0cb110aef",
+      "audio_sha256": "90af97cd4bb638c40ed2d41bff50fe278859242879adfc951d59fd282fa217be"
+    },
+    {
+      "id": "npc.ped_hit.1",
+      "text": "I'm calling my sister!",
+      "audio": "res://assets/audio/voices/mn_dale/npc.ped_hit.1.res",
+      "request_sha256": "4bc6039f51087a1c96eabdbf69e233a19b8501e5de011778b359b9f200022a01",
+      "audio_sha256": "73dc1561d7f7856f762204f76a71e604dc1c2c39172b5919a9a3b9cb8072c3c0"
+    },
+    {
+      "id": "npc.ped_hit.2",
+      "text": "This is why I stay home!",
+      "audio": "res://assets/audio/voices/mn_dale/npc.ped_hit.2.res",
+      "request_sha256": "66019ea4ca539aa1574a96b18be673f0ad3cd0e912cfcea7d60d8a3aa5b675b9",
+      "audio_sha256": "6074d11ab3fd5f2c37127997367ee321a5e0d533d2b58704100396e01e52ec8b"
+    },
+    {
+      "id": "npc.ped_hit.3",
+      "text": "Rude! Very rude!",
+      "audio": "res://assets/audio/voices/mn_dale/npc.ped_hit.3.res",
+      "request_sha256": "14dee8d2d4660d0b95a5752a65809b32cb14547b151e99edbc39b244456d6740",
+      "audio_sha256": "f52b9c1a09469db1ce7eeaa96bd570515bfb6cb8c6055baffb6e157a96d21d13"
+    },
+    {
+      "id": "npc.ped_bump.0",
+      "text": "Ope! Sorry, sorry, my fault!",
+      "audio": "res://assets/audio/voices/mn_dale/npc.ped_bump.0.res",
+      "request_sha256": "851a081d2482b2e7d316c694f9300d69a1737aa912fa294f1c28ce2842f5261b",
+      "audio_sha256": "fe324d8b696c7ba2ffe258d49fbb19fccf7925c1810115c4caae60d84dfd10ce"
+    },
+    {
+      "id": "npc.ped_bump.1",
+      "text": "Ope, just gonna scoot by ya there.",
+      "audio": "res://assets/audio/voices/mn_dale/npc.ped_bump.1.res",
+      "request_sha256": "6570aa53808d9d34d30236fd7bd48505218bce96aab72cc8dae6dbcae3d7a39b",
+      "audio_sha256": "0d56c31177da66cad9f1907fdec2b3d05763037d778d135b9b7b3b523a445e5d"
+    },
+    {
+      "id": "npc.ped_bump.2",
+      "text": "Ope! Didn't see ya. Heck.",
+      "audio": "res://assets/audio/voices/mn_dale/npc.ped_bump.2.res",
+      "request_sha256": "3d75a5012b2e6ec30d1c1a72e05e204e28e37a744c19600498c2f5b600222300",
+      "audio_sha256": "91108f83d1f4bc29e4a8a4f4021c2d228fb864faecccc5a2578f7705b6e3f25f"
+    },
+    {
+      "id": "npc.ped_bump.3",
+      "text": "Whoops! Pardon me, hon!",
+      "audio": "res://assets/audio/voices/mn_dale/npc.ped_bump.3.res",
+      "request_sha256": "4d0bb431f2be9ce2bf6e5480c0a3ec447fde8fc21b9322da5de55c5a09564e3d",
+      "audio_sha256": "a1252e536c83d491daac399925f3f525beadb16e2101fc8c02a911a481bc39b4"
+    },
+    {
+      "id": "npc.bystander_idle.0",
+      "text": "Cold enough for you?",
+      "audio": "res://assets/audio/voices/mn_dale/npc.bystander_idle.0.res",
+      "request_sha256": "40f661e019e3fc409dcfa8640f86efabda52991b911488dcd3909259b24916fd",
+      "audio_sha256": "9a589fa82ed344fedcd56f22d49fdc7f7cb86598ef428653c7723e255e4d9428"
+    },
+    {
+      "id": "npc.bystander_idle.1",
+      "text": "That dog gets better parking than I do.",
+      "audio": "res://assets/audio/voices/mn_dale/npc.bystander_idle.1.res",
+      "request_sha256": "28437f560808cf7a36f7cf09e3be248d2e7624b4516aadb4afb4cd6b8ad33387",
+      "audio_sha256": "6c2fd967e8777a075123722a7ee1342e200618e5c96f30a7f850a77e30c23c35"
+    },
+    {
+      "id": "npc.bystander_idle.2",
+      "text": "They don't make snowbanks like they used to.",
+      "audio": "res://assets/audio/voices/mn_dale/npc.bystander_idle.2.res",
+      "request_sha256": "879a62d9c78bd63ff6eec35820d5e9d0e78ea4545417ac54b42173a7cafd8472",
+      "audio_sha256": "fce6e1b80b748641a7a491df8201ff604883586d33c0a22b124fdeeb4d48fe13"
+    },
+    {
+      "id": "npc.bystander_idle.3",
+      "text": "Did you hear the radio? Something about curds.",
+      "audio": "res://assets/audio/voices/mn_dale/npc.bystander_idle.3.res",
+      "request_sha256": "e46457da1fe24605d28fc0fa8b477f80db3febdf3feb6030462124defb3f969e",
+      "audio_sha256": "3c9d8f29d79caa165a60ac29db7b865e77a54267a4a15ba9f72a7a28f0b52165"
+    },
+    {
+      "id": "bump_dale.0",
+      "text": "Ope! Sorry there, didn't see ya.",
+      "audio": "res://assets/audio/voices/mn_dale/bump_dale.0.res",
+      "request_sha256": "f1ae6267e9600c3b482174a4d92720247418598bd43a1908372c47cddc090df4",
+      "audio_sha256": "b09a760538757676596d71daf0ab445cca60abbf3f2e1a58e1e68fa12af0816c"
+    },
+    {
+      "id": "bump_dale.1",
+      "text": "Oh, you bet, you go ahead. I'll just stand here.",
+      "audio": "res://assets/audio/voices/mn_dale/bump_dale.1.res",
+      "request_sha256": "6c2f0d2a293da5d94489df7b16db59250947679d0b01f1b70127de8e13bd2c29",
+      "audio_sha256": "421c2aefd69d63fb8117e6b549d52a5f6d1bc42b01485a731e11cd83e94b326a"
+    },
+    {
+      "id": "bump_dale.2",
+      "text": "Ope, just gonna sneak past ya.",
+      "audio": "res://assets/audio/voices/mn_dale/bump_dale.2.res",
+      "request_sha256": "56e53768ee6c36624cd301e282f65d6e2636574d2b1da504835848bee8d71be4",
+      "audio_sha256": "acae8cca2c83d2f9a74cd76ed0d8ad6eb1bb47a0bcac8429fa3f5aa925212b3b"
+    },
+    {
+      "id": "bump_dale.3",
+      "text": "Well, that's different.",
+      "audio": "res://assets/audio/voices/mn_dale/bump_dale.3.res",
+      "request_sha256": "298edc318bb447315874236d08a9204b2b5c0cc16f47277be7bc386c77716c28",
+      "audio_sha256": "23e1ff8da31863b578e1464b9ae4e0843b5f870cd2b798dd545dd44738ca8667"
+    },
+    {
+      "id": "bump_dale.4",
+      "text": "Oh, for cripes' sake. No, no, my fault.",
+      "audio": "res://assets/audio/voices/mn_dale/bump_dale.4.res",
+      "request_sha256": "7af02352cf3f0f62ac9386c67cc158c473dce3414b03ec3082430e0933357c44",
+      "audio_sha256": "72c1f3a1802082bce5e6a63dc8ce11573ca0e6ac91ab71960217a6cd95489498"
+    },
+    {
+      "id": "bump_dale.5",
+      "text": "Uff da. Close one.",
+      "audio": "res://assets/audio/voices/mn_dale/bump_dale.5.res",
+      "request_sha256": "d5a88b416e0b2eea6085d4424901365a8680956c97f92986262057ca0d950883",
+      "audio_sha256": "ecacb9afcd7f0b2007b9abc951511b5325822ee51826ce407a6db36dd4736db3"
+    },
+    {
+      "id": "bump_apology_dale.0",
+      "text": "No no, that's on me. I shouldn't have been standing there.",
+      "audio": "res://assets/audio/voices/mn_dale/bump_apology_dale.0.res",
+      "request_sha256": "f7cfc29656819a969e1f686d988ea3d9b8230f59c0f0dd0cd2c847ddfa43d95a",
+      "audio_sha256": "69b9dd48aed4edb15a34e9373426b493719336239fbbca40dae354449f9bca3c"
+    },
+    {
+      "id": "bump_apology_dale.1",
+      "text": "Sorry about that. I'll be over here. Being out of the way.",
+      "audio": "res://assets/audio/voices/mn_dale/bump_apology_dale.1.res",
+      "request_sha256": "c4023b26684f2e6984f3059b5f6ccbcc30c65ac48de9e5ffdce97b4071e2d127",
+      "audio_sha256": "8adbf7b4fdbdf4bd968151035d4ca26b4670fa72e0da8743195c79ce8fb9a502"
+    },
+    {
+      "id": "bump_apology_dale.2",
+      "text": "Oh, don't worry about it. Happens.",
+      "audio": "res://assets/audio/voices/mn_dale/bump_apology_dale.2.res",
+      "request_sha256": "be7daeaa9170933564ce18c8bb3f5baa20b59fd6b199cee7e4a99631ca08f333",
+      "audio_sha256": "65f7f40fe079837add9848394e8cb2a4e670f45c56f635ec959bbc91124b39bf"
+    },
+    {
+      "id": "bump_irritated_dale.0",
+      "text": "Well. That wasn't real nice.",
+      "audio": "res://assets/audio/voices/mn_dale/bump_irritated_dale.0.res",
+      "request_sha256": "3329a9ffd875bfa84fd2945ab1dd559392ef443f7459f9d1555402d0fea95beb",
+      "audio_sha256": "3459b87dcd7b38bfbe2264d11eab91c8cf62faf202fa8373e4a7d1eebdd6d630"
+    },
+    {
+      "id": "bump_irritated_dale.1",
+      "text": "I'm not gonna say anything. I'm just gonna think it.",
+      "audio": "res://assets/audio/voices/mn_dale/bump_irritated_dale.1.res",
+      "request_sha256": "6a370c1b7a898d56e9d5e690be261bea9b86b31650897c9b3072c46cf612b19d",
+      "audio_sha256": "74bfa15770070ad715fb49825df15931f7b9c5cb75c2ed8916e3a7d8eda1df72"
+    },
+    {
+      "id": "bump_irritated_dale.2",
+      "text": "Oh, for cripes' sake.",
+      "audio": "res://assets/audio/voices/mn_dale/bump_irritated_dale.2.res",
+      "request_sha256": "b12dca76abc2dc3f83d5845bf7e75c9c38e132c88373f431ed048ea18bb0286f",
+      "audio_sha256": "b9b1b4927c6afc30bb7fefdb89aa473684055cc2a1e818ec1aa56f09b45dbe17"
+    },
+    {
+      "id": "bump_irritated_dale.3",
+      "text": "Okay. That's twice now.",
+      "audio": "res://assets/audio/voices/mn_dale/bump_irritated_dale.3.res",
+      "request_sha256": "02c558adc2ce9690b07b362d25ed9b1930a7648e80e0cbf76d7fc995381c5c9f",
+      "audio_sha256": "d4b1d90632fdefbee172e4607af322cbeb1d1de4eb94403303efb7f2427fe1aa"
+    },
+    {
+      "id": "bump_harass_dale_1.0",
+      "text": "Say, could you maybe not? Thanks.",
+      "audio": "res://assets/audio/voices/mn_dale/bump_harass_dale_1.0.res",
+      "request_sha256": "bd39c9f50f71d13cf38d3eb9f94f62812ae85b9e4846985537a4f40c242e12aa",
+      "audio_sha256": "a43dda41fb9b94c76ab6d3a9cbabce6253238a368f4ff96816163f1038cd5c29"
+    },
+    {
+      "id": "bump_harass_dale_1.1",
+      "text": "Hey, friend. Little personal space, if it's no bother.",
+      "audio": "res://assets/audio/voices/mn_dale/bump_harass_dale_1.1.res",
+      "request_sha256": "b32f6ce1c9960869e6485131fa583c7c22337871f1193c193c01ff68e8fdba0d",
+      "audio_sha256": "486376c6e8ed353b67a2964941b3a6e03409a334a6b0fce620bf3c28b08aa3f8"
+    }
+  ]
+}

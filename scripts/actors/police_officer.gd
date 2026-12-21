@@ -50,7 +50,15 @@ func _ready() -> void:
 	cs.position = Vector3(0, 0.9, 0)
 	add_child(cs)
 	_cs = cs
-	model = CharacterBuilder.build_person(Color(0.1, 0.14, 0.3), Color(0.07, 0.09, 0.2), Color(0.05, 0.07, 0.15))
+	var coat := Color(0.1, 0.14, 0.3)
+	var legs := Color(0.07, 0.09, 0.2)
+	if Wanted.heat >= 6:  # State Patrol maroon
+		coat = Color(0.3, 0.05, 0.08)
+		legs = Color(0.24, 0.2, 0.14)
+	elif Wanted.heat >= 5:  # tactical
+		coat = Color(0.05, 0.06, 0.07)
+		legs = Color(0.04, 0.04, 0.05)
+	model = CharacterBuilder.build_person(coat, legs, Color(0.05, 0.07, 0.15))
 	add_child(model)
 	add_to_group("police_units")
 	add_to_group("officers")
@@ -193,8 +201,14 @@ func _physics_process(delta: float) -> void:
 		_sight_t = 0.25
 		var eye := global_position + Vector3(0, 1.6, 0)
 		var target := player.global_position + Vector3(0, 1.0, 0)
-		if eye.distance_to(target) <= GameConfig.COP_SIGHT_RANGE * 0.8 and Wanted.has_los(eye, target):
+		var sees: bool = eye.distance_to(target) <= GameConfig.COP_SIGHT_RANGE * 0.8 and Wanted.has_los(eye, target)
+		if sees:
 			Wanted.report_sighting(player.global_position)
+		_notice(player, sees)
+	# heads are never still: watch him when he is close, sweep the street while searching
+	var watching := player.global_position - global_position
+	var heading := atan2(-watching.x, -watching.z) - model.global_rotation.y
+	model.set_meta("look_yaw", clampf(wrapf(heading, -PI, PI), -1.1, 1.1) if _saw else sin(_anim_t * 1.3 + float(get_instance_id() % 7)) * 0.9)
 	var dest := player.global_position
 	var spd := GameConfig.OFFICER_SPEED
 	if state == "distracted":
@@ -212,9 +226,9 @@ func _physics_process(delta: float) -> void:
 		_search_wait -= delta
 		if global_position.distance_to(_search_pt) < 1.5 or _search_pt == Vector3.ZERO:
 			if _search_wait <= 0.0:
-				_search_wait = randf_range(1.0, 3.0)
+				_search_wait = randf_range(1.0, 3.0) * float(GameConfig.SEARCH_GAP[Wanted.heat])
 				var a := randf() * TAU
-				var raw := Wanted.last_known_pos + Vector3(cos(a), 0, sin(a)) * randf_range(3.0, 18.0)
+				var raw := Wanted.last_known_pos + Vector3(cos(a), 0, sin(a)) * randf_range(3.0, maxf(18.0, Wanted.search_radius() * 0.5))
 				_search_pt = NavigationServer3D.map_get_closest_point(nav_map, raw) if nav_map.is_valid() else raw
 			dest = global_position
 			spd = 0.0
@@ -225,6 +239,28 @@ func _physics_process(delta: float) -> void:
 		return
 	_move(dest, spd, delta)
 	_check_stuck(delta, spd)
+
+
+var _saw := false
+var _call_t := 0
+
+
+## Officers react to what they see: a shout on spotting the suspect, and a warning at a raised gun.
+func _notice(player: Player, sees: bool) -> void:
+	var now := Time.get_ticks_msec()
+	if now > _call_t and sees:
+		var line := ""
+		if player.aiming and global_position.distance_to(player.global_position) < 14.0:
+			line = "DROP IT!"
+		elif not _saw:
+			line = "THERE HE IS!"
+		if line != "":
+			_call_t = now + 6000
+			_set_flag(line)
+			get_tree().create_timer(1.4).timeout.connect(func() -> void:
+				if is_instance_valid(self) and state == "chase" and aim_time <= 0.0:
+					_set_flag(""))
+	_saw = sees
 
 
 func _lower_weapon() -> void:
@@ -250,7 +286,7 @@ func _engage(player: Player, delta: float) -> bool:
 	var target := player.global_position + Vector3.UP * 1.14
 	var eye := global_position + Vector3.UP * 1.45
 	var distance := eye.distance_to(target)
-	if state != "chase" or leaving or not Wanted.return_fire or Wanted.state != Wanted.State.PURSUIT \
+	if state != "chase" or leaving or not Wanted.armed() or Wanted.state != Wanted.State.PURSUIT \
 			or not Wanted.enabled or not player.input_enabled or player.in_vehicle or player.combat_locked \
 			or distance < 2.7 or distance > 22 or _shot_delay > 0 or not _clear_shot(eye, target):
 		_lower_weapon()

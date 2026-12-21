@@ -42,8 +42,13 @@ static func _sign(world: Node3D, parent: Node3D, text: String, x: float, z: floa
 
 static func _lamp(world: Node3D, parent: Node3D, x: float, z: float) -> void:
 	world._collider(Vector3(x, 2.0, z), Vector3(0.18, 4.0, 0.18))
-	CharacterBuilder.mesh(parent, CharacterBuilder.cyl(0.06, 0.09, 4.0, 6), Vector3(x, 2.0, z), _m(Color(0.2, 0.2, 0.24)))
-	CharacterBuilder.mesh(parent, CharacterBuilder.sphere(0.24), Vector3(x, 4.05, z), _m(Color(1.0, 0.85, 0.55), 2.0))
+	var pole := _m(Color(0.2, 0.2, 0.24))
+	CharacterBuilder.mesh(parent, CharacterBuilder.cyl(0.06, 0.09, 4.0, 8), Vector3(x, 2.0, z), pole)
+	CharacterBuilder.mesh(parent, CharacterBuilder.cyl(0.13, 0.17, 0.5, 8), Vector3(x, 0.25, z), pole)
+	CharacterBuilder.mesh(parent, CharacterBuilder.box(Vector3(0.8, 0.07, 0.07)), Vector3(x + 0.35, 4.0, z), pole)
+	CharacterBuilder.mesh(parent, CharacterBuilder.box(Vector3(0.55, 0.12, 0.26)), Vector3(x + 0.7, 3.95, z), _m(Color(0.28, 0.29, 0.33)))
+	CharacterBuilder.mesh(parent, CharacterBuilder.box(Vector3(0.42, 0.04, 0.2)), Vector3(x + 0.7, 3.88, z), _m(Color(1.0, 0.85, 0.55), 2.0))
+	CharacterBuilder.mesh(parent, CharacterBuilder.box(Vector3(0.6, 0.04, 0.3)), Vector3(x + 0.7, 4.03, z), _m(Color(0.93, 0.96, 1.0)))
 
 
 static func _bench(world: Node3D, parent: Node3D, x: float, z: float, yaw: float) -> void:
@@ -52,11 +57,16 @@ static func _bench(world: Node3D, parent: Node3D, x: float, z: float, yaw: float
 	r.position = Vector3(x, 0.11, z)
 	r.rotation.y = yaw
 	parent.add_child(r)
-	var wood := _m(Color(0.45, 0.3, 0.18))
-	CharacterBuilder.mesh(r, CharacterBuilder.box(Vector3(1.6, 0.08, 0.45)), Vector3(0, 0.5, 0), wood)
-	CharacterBuilder.mesh(r, CharacterBuilder.box(Vector3(1.6, 0.4, 0.06)), Vector3(0, 0.75, 0.22), wood)
-	for s in [-0.7, 0.7]:
-		CharacterBuilder.mesh(r, CharacterBuilder.box(Vector3(0.06, 0.5, 0.4)), Vector3(s, 0.25, 0), _m(Color(0.2, 0.2, 0.22)))
+	var wood := _m(Color(0.5, 0.33, 0.18))
+	var iron := _m(Color(0.16, 0.17, 0.2))
+	for i in 3:   # seat slats
+		CharacterBuilder.mesh(r, CharacterBuilder.box(Vector3(1.6, 0.04, 0.12)), Vector3(0, 0.5, -0.15 + i * 0.15), wood)
+	for i in 3:   # back slats, slightly reclined
+		CharacterBuilder.mesh(r, CharacterBuilder.box(Vector3(1.6, 0.11, 0.035)), Vector3(0, 0.62 + i * 0.15, 0.25 + i * 0.03), wood)
+	for s in [-0.72, 0.72]:
+		CharacterBuilder.mesh(r, CharacterBuilder.box(Vector3(0.05, 0.5, 0.45)), Vector3(s, 0.25, 0), iron)   # cast end
+		CharacterBuilder.mesh(r, CharacterBuilder.box(Vector3(0.07, 0.05, 0.4)), Vector3(s, 0.68, 0.03), iron)  # armrest
+		CharacterBuilder.mesh(r, CharacterBuilder.box(Vector3(0.05, 0.5, 0.05)), Vector3(s, 0.75, 0.27), iron)  # back post
 
 
 static func _dumpster(world: Node3D, parent: Node3D, x: float, z: float, yaw: float) -> void:
@@ -65,8 +75,18 @@ static func _dumpster(world: Node3D, parent: Node3D, x: float, z: float, yaw: fl
 	r.position = Vector3(x, 0, z)
 	r.rotation.y = yaw
 	parent.add_child(r)
-	CharacterBuilder.mesh(r, CharacterBuilder.box(Vector3(2.4, 1.2, 1.2)), Vector3(0, 0.7, 0), _m(Color(0.12, 0.33, 0.2)))
-	CharacterBuilder.mesh(r, CharacterBuilder.box(Vector3(2.5, 0.08, 1.3)), Vector3(0, 1.34, 0), _m(Color(0.08, 0.2, 0.13)))
+	var body := _m(Color(0.12, 0.33, 0.2))
+	var dark := _m(Color(0.07, 0.18, 0.12))
+	CharacterBuilder.mesh(r, CharacterBuilder.box(Vector3(2.4, 1.0, 1.2)), Vector3(0, 0.65, 0), body)
+	CharacterBuilder.mesh(r, CharacterBuilder.box(Vector3(2.2, 0.2, 1.0)), Vector3(0, 0.1, 0), dark)   # tapered base
+	for i in 5:   # vertical ribs on the front
+		CharacterBuilder.mesh(r, CharacterBuilder.box(Vector3(0.07, 0.9, 0.05)), Vector3(-0.96 + i * 0.48, 0.65, 0.62), dark)
+	for lx in [-0.6, 0.6]:   # hinged lids, one propped
+		CharacterBuilder.mesh(r, CharacterBuilder.box(Vector3(1.2, 0.07, 1.25)), Vector3(lx, 1.25 + (0.0 if lx < 0 else 0.0), 0), dark)
+	CharacterBuilder.mesh(r, CharacterBuilder.box(Vector3(2.5, 0.1, 0.1)), Vector3(0, 1.17, 0.64), dark)
+	for lx in [-1.0, 1.0]:
+		CharacterBuilder.mesh(r, CharacterBuilder.cyl(0.1, 0.1, 0.08, 8), Vector3(lx, 0.1, 0.55), _m(Color(0.05, 0.05, 0.06)), Vector3(0, 0, PI / 2.0))
+	CharacterBuilder.mesh(r, CharacterBuilder.box(Vector3(2.3, 0.06, 1.1)), Vector3(0, 1.32, 0), _m(Color(0.93, 0.96, 1.0)))
 
 
 ## Parking bays: n bays of width bw starting at x0, from z0 to z1, with white stripes.

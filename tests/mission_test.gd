@@ -35,6 +35,8 @@ func _run() -> void:
 	var g: Node = load("res://scenes/game.tscn").instantiate()
 	root.add_child(g)
 	await create_timer(0.5).timeout
+	check(not M.is_active(), "a new game starts free: Johnny's errand is optional")
+	g.start_job()
 	check(await wait_step("move"), "intro dialogue -> move")
 	g.player.teleport_to(GameConfig.loc("start") + Vector3(12, 0, 0))
 	g.player.global_position += Vector3(12, 0, 0)

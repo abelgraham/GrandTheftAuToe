@@ -1,0 +1,99 @@
+{
+  "character": "mn_marge",
+  "voice_id": "hpp4J3VqNfWAUOO0d1Us",
+  "model_id": "eleven_multilingual_v2",
+  "test_id": "npc.ped_gun.0",
+  "lines": [
+    {
+      "id": "npc.ped_gun.0",
+      "text": "Don't shoot! I just got this coat!",
+      "audio": "res://assets/audio/voices/mn_marge/npc.ped_gun.0.res",
+      "request_sha256": "0d35921f233ba435d40aa91d491189e4e9a17dc3254d36be18eacf362e1178f1",
+      "audio_sha256": "de8ac8517a9bc058426233b6c154f2707351475da961c127c412a0ee2dfcc42d"
+    },
+    {
+      "id": "npc.ped_gun.1",
+      "text": "Whoa, easy, friend! It's a free country!",
+      "audio": "res://assets/audio/voices/mn_marge/npc.ped_gun.1.res",
+      "request_sha256": "ea284e6d51c2cd369393895c6057e364cec61f90a484ecfa643eb860a450fb43",
+      "audio_sha256": "c37d09a114114d0c32c2f2466a910ee9dfc7e3cfb0e300d7a6826d9a80997966"
+    },
+    {
+      "id": "npc.ped_gun.2",
+      "text": "Oh no, oh no, oh no!",
+      "audio": "res://assets/audio/voices/mn_marge/npc.ped_gun.2.res",
+      "request_sha256": "5fa8aa16721c5683f0c1462f991b9fa7d11e02a7ab2f489d17a3692f5deec3dd",
+      "audio_sha256": "dae624e3703bcbf8eaa7daff84504157f427e64a996f883b8aa7382981cadfb1"
+    },
+    {
+      "id": "npc.ped_gun.3",
+      "text": "I only came out for milk!",
+      "audio": "res://assets/audio/voices/mn_marge/npc.ped_gun.3.res",
+      "request_sha256": "8a7e5cd8d20ec15e4a033f4549381f56ed207f6d7a1ed58e447fbedeacf44ba2",
+      "audio_sha256": "64dc06ba64e184b58fa581b27550ec3ff7b6e93b99e373373434e879207345ba"
+    },
+    {
+      "id": "npc.ped_gun.4",
+      "text": "Take the sidewalk, it's yours!",
+      "audio": "res://assets/audio/voices/mn_marge/npc.ped_gun.4.res",
+      "request_sha256": "cf3a308d941f20db910007ecabfabcdbbfe0338a8a19d868cbba004a1cddef0f",
+      "audio_sha256": "e2bba9912522ef047890120b9890c65cd50dff0b1c3f3b4580b1f9aa1bc7fb7b"
+    },
+    {
+      "id": "npc.ped_hit.0",
+      "text": "Ow! What was that for?",
+      "audio": "res://assets/audio/voices/mn_marge/npc.ped_hit.0.res",
+      "request_sha256": "54827caa8fba308b12515829241381fe5faa2e416facfd5c6b1e0b23bc7328d5",
+      "audio_sha256": "211e2b82b8ff56972a6620108d15dd39935fd9d56f01d40d259e939065c48566"
+    },
+    {
+      "id": "npc.ped_hit.1",
+      "text": "I'm calling my sister!",
+      "audio": "res://assets/audio/voices/mn_marge/npc.ped_hit.1.res",
+      "request_sha256": "a4ef1621c63483eb774a5b7449e54fea090a05f1c243fc495cf1647375d44efc",
+      "audio_sha256": "9a818c4a6ef4df847540a396a88ab39ae2eac7de87d2953601bcc4bea13f66d3"
+    },
+    {
+      "id": "npc.ped_hit.2",
+      "text": "This is why I stay home!",
+      "audio": "res://assets/audio/voices/mn_marge/npc.ped_hit.2.res",
+      "request_sha256": "2f0ca61ba552c7d53e95293820a1be00d15eb6d7311a2b63f9ebb04cf9c5d686",
+      "audio_sha256": "b2cf0857db5650b2f21694724511d32630acd736486d32acd906f986a23ae680"
+    },
+    {
+      "id": "npc.ped_hit.3",
+      "text": "Rude! Very rude!",
+      "audio": "res://assets/audio/voices/mn_marge/npc.ped_hit.3.res",
+      "request_sha256": "ec062d215189b7522012b5793191fcb98c792ed0b8b3a5b6ab738362a9cdc04a",
+      "audio_sha256": "91f7e46ba01ef9427aa88651ee4ae31e877f8f9eb43e8f66b506061d282889f7"
+    },
+    {
+      "id": "npc.ped_bump.0",
+      "text": "Ope! Sorry, sorry, my fault!",
+      "audio": "res://assets/audio/voices/mn_marge/npc.ped_bump.0.res",
+      "request_sha256": "8a1ea53819bdebcf2b53474438e60f5e75c7e851a13d7d86aabc62dcbf550d69",
+      "audio_sha256": "9f92b511a257188aa7278e3622581b278c8c9bde3a8b0686742c92ae336ebd3d"
+    },
+    {
+      "id": "npc.ped_bump.1",
+      "text": "Ope, just gonna scoot by ya there.",
+      "audio": "res://assets/audio/voices/mn_marge/npc.ped_bump.1.res",
+      "request_sha256": "39aa7d65bc5b44b7f5824cad6d80ba3e4ebafb411ee82da08910138ce5fc3d68",
+      "audio_sha256": "250c853bc7676ce2173018aa25f51c6edb74b31f75bc225f73d86f2da18d5846"
+    },
+    {
+      "id": "npc.ped_bump.2",
+      "text": "Ope! Didn't see ya. Heck.",
+      "audio": "res://assets/audio/voices/mn_marge/npc.ped_bump.2.res",
+      "request_sha256": "15cf1869c338c944a427f32166a34fa96715cf1d8a0ecaad9ad2d39e0cba6289",
+      "audio_sha256": "c50f85311306449b0c6e9d2a698d7e7ab94a41f1e57957c32dadb7a3eaf1bf7e"
+    },
+    {
+      "id": "npc.ped_bump.3",
+      "text": "Whoops! Pardon me, hon!",
+      "audio": "res://assets/audio/voices/mn_marge/npc.ped_bump.3.res",
+      "request_sha256": "ba9b2ac80bbb89ba7f27a6b483192419c20c469bf7f9f5499d49c940eedb0441",
+      "audio_sha256": "2c764da693ffc012365c2ab9fd40f3f502249b0342a03978543423b80dac451a"
+    }
+  ]
+}

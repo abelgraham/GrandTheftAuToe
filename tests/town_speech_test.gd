@@ -48,6 +48,9 @@ func _run() -> void:
 	check(game.favors.menu._speech.playing, "Doris greeting")
 	game.favors.menu.close_menu()
 	check(not game.favors.menu._speech.playing, "closing conversation stops voice")
+	if get_first_node_in_group("ambient_peds") == null:
+		game.crowd.spawn_one()  # the crowd fills over time; this test needs one now
+		await process_frame
 	var ped: Node = get_first_node_in_group("ambient_peds")
 	check(ped != null, "local pedestrian")
 	if ped:

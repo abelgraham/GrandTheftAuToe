@@ -39,7 +39,7 @@ static func _water(wb: Node3D) -> void:
 	var x1 := TownLayout.RIVER_X1
 	# the river turns north: a slab for the N-S run and an extension of the old south strip to it
 	wb._deco(Vector3((x0 + x1) * 0.5, 0.03, 0.0), Vector3(x1 - x0, 0.06, 200.0), WATER, wb, 0.3)
-	wb._deco(Vector3((100.0 + x1) * 0.5, 0.032, 84.0), Vector3(x1 - 100.0, 0.06, 36.0), Color(0.62, 0.74, 0.84), wb, 0.3)
+	wb._deco(Vector3((100.0 + x1) * 0.5, 0.045, 84.0), Vector3(x1 - 100.0, 0.06, 36.0), Color(0.62, 0.74, 0.84), wb, 0.3)
 	# dark open water between snow-covered rocks along the rapids (visual only; the bank rail keeps people out)
 	var z0: float = TownLayout.RAPIDS_ROCKS_Z[0]
 	var z1: float = TownLayout.RAPIDS_ROCKS_Z[1]
@@ -187,8 +187,8 @@ static func _bridge(wb: Node3D, index: int) -> void:
 		o.omni_range = 18.0
 		o.position = Vector3(lerpf(x0, x1, k), 5.5, bz)
 		wb.add_child(o)
-	wb._label(wb, TownLayout.BRIDGE_NAMES[index], Vector3(cx, 2.6 + (5.0 if index == 0 else 3.2), bz - hw - 0.2), 0.9, Color(1, 0.9, 0.55), PI)
-	wb._label(wb, TownLayout.BRIDGE_NAMES[index], Vector3(cx, 2.6 + (5.0 if index == 0 else 3.2), bz + hw + 0.2), 0.9, Color(1, 0.9, 0.55), 0.0)
+	SignFit.back(wb._label(wb, TownLayout.BRIDGE_NAMES[index], Vector3(cx, 2.6 + (5.0 if index == 0 else 3.2), bz - hw - 0.2), 0.9, Color(1, 0.9, 0.55), PI), Color(0.05, 0.3, 0.18))
+	SignFit.back(wb._label(wb, TownLayout.BRIDGE_NAMES[index], Vector3(cx, 2.6 + (5.0 if index == 0 else 3.2), bz + hw + 0.2), 0.9, Color(1, 0.9, 0.55), 0.0), Color(0.05, 0.3, 0.18))
 
 
 static func _road_signs(wb: Node3D) -> void:

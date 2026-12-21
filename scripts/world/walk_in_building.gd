@@ -16,6 +16,7 @@ var display_name := ""
 var size := Vector2(11.0, 13.0)   # lateral (X) x depth (Z), inner clear size
 var wall_h := 4.2
 var door_w := 2.8
+var back_door := Vector2.ZERO     # optional rear doorway: x = local centre, y = width (0 = none)
 var out := Vector3(-1, 0, 0)      # world direction from the door into the street
 var roof: Node3D                  # hidden while the player is inside so the camera can see in
 var anchors := {}                 # name -> local Vector3 (counter, stools, door, ...)
@@ -34,6 +35,7 @@ static func build(wb: Node3D, spec: Dictionary) -> WalkInBuilding:
 	b.size = spec.get("size", Vector2(11, 13))
 	b.wall_h = float(spec.get("h", 4.2))
 	b.door_w = float(spec.get("door_w", 2.8))
+	b.back_door = spec.get("back_door", Vector2.ZERO)
 	b.out = spec.get("out", Vector3(-1, 0, 0))
 	b.position = spec["center"]
 	b.rotation.y = atan2(b.out.x, b.out.z)
@@ -76,7 +78,16 @@ func _shell(color: Color) -> void:
 	deco(Vector3(0, 0.03, 0), Vector3(w, 0.06, d), Color(0.36, 0.26, 0.18), 0.8)
 	deco(Vector3(0, 0.05, d * 0.5 - 0.5), Vector3(door_w + 0.6, 0.04, 1.0), Color(0.2, 0.2, 0.22), 0.9)
 	# back and side walls
-	_body(Vector3(0, h * 0.5, -d * 0.5 - T * 0.5), Vector3(w + 2.0 * T, h, T), color)
+	if back_door.y > 0.0:
+		var x0 := -w * 0.5 - T
+		var x1 := w * 0.5 + T
+		var g0 := back_door.x - back_door.y * 0.5
+		var g1 := back_door.x + back_door.y * 0.5
+		_body(Vector3((x0 + g0) * 0.5, h * 0.5, -d * 0.5 - T * 0.5), Vector3(g0 - x0, h, T), color)
+		_body(Vector3((g1 + x1) * 0.5, h * 0.5, -d * 0.5 - T * 0.5), Vector3(x1 - g1, h, T), color)
+		deco(Vector3(back_door.x, (h + 2.7) * 0.5, -d * 0.5 - T * 0.5), Vector3(back_door.y, h - 2.7, T), color)
+	else:
+		_body(Vector3(0, h * 0.5, -d * 0.5 - T * 0.5), Vector3(w + 2.0 * T, h, T), color)
 	_body(Vector3(-w * 0.5 - T * 0.5, h * 0.5, 0), Vector3(T, h, d), color)
 	_body(Vector3(w * 0.5 + T * 0.5, h * 0.5, 0), Vector3(T, h, d), color)
 	# front wall with the doorway gap; the lintel is above head height (not part of the 2D footprint)

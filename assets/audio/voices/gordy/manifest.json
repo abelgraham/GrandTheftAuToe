@@ -1,0 +1,50 @@
+{
+  "character": "gordy",
+  "voice_id": "pqHfZKP75CvOlQylNhV4",
+  "model_id": "eleven_multilingual_v2",
+  "test_id": "gordy.hesitate.0",
+  "lines": [
+    {
+      "id": "gordy.hesitate.0",
+      "text": "Hmph. Forty years in banking, and now this.",
+      "audio": "res://assets/audio/voices/gordy/gordy.hesitate.0.res",
+      "request_sha256": "ceda6112bd0aa7f202641641cbaa09b7aeea0618fe1404d07d6ebc42573f333e",
+      "audio_sha256": "bc795e1312809b799ec596b7ad1379c2bc528cd692c281b023e9f85449db4002"
+    },
+    {
+      "id": "gordy.hesitate.1",
+      "text": "Son, there's a form for that.",
+      "audio": "res://assets/audio/voices/gordy/gordy.hesitate.1.res",
+      "request_sha256": "bd2e1e1ab6bc0e1cbca0beddd28a0d3a6292b32869a7700404d2915683dd33d1",
+      "audio_sha256": "44da301c5cc51d71cabd6e860f0bff08be8843ab728856dc36ad9e942579dd20"
+    },
+    {
+      "id": "gordy.comply.0",
+      "text": "Fine. Fine. Don't scratch the counter.",
+      "audio": "res://assets/audio/voices/gordy/gordy.comply.0.res",
+      "request_sha256": "f100318b3c4e50e06cc6f867b3a3fed5f62855a512326ba30d19d6500096ff9d",
+      "audio_sha256": "cfb713d9958e04ed4ea3ab89a19a7394803d610d06c7b118f5efd18437a7b3f6"
+    },
+    {
+      "id": "gordy.comply.1",
+      "text": "It's not even my money. Take it, uff da.",
+      "audio": "res://assets/audio/voices/gordy/gordy.comply.1.res",
+      "request_sha256": "6ae9f71487f111c8b4d582d2fd56afabc2d760625948592f3e674bab6a4fa1b3",
+      "audio_sha256": "8f6e5f19392484fd66cb35ba0b583a0cb33b2778024f24f7ab9057a7e14b4de2"
+    },
+    {
+      "id": "gordy.after.0",
+      "text": "I was retiring Friday. Now I'm retiring Thursday.",
+      "audio": "res://assets/audio/voices/gordy/gordy.after.0.res",
+      "request_sha256": "709d4d60aea1a14e87965f9d696bba07f4fa10caaab700245367d471d14f73de",
+      "audio_sha256": "1abd75623b2bf5d44b5e386cde539650148b12a8e68549b71de5ed700af606f1"
+    },
+    {
+      "id": "gordy.cooldown.0",
+      "text": "The drawer's mostly lint at this point.",
+      "audio": "res://assets/audio/voices/gordy/gordy.cooldown.0.res",
+      "request_sha256": "042552c3629445fffa7a049ff2d1ccecb1b99814d17bc92a436fb4be44893a8d",
+      "audio_sha256": "a213511c8c5133f8c0a5603a2bef899c3da932c4b00c3be1a17a6e78a4424aa9"
+    }
+  ]
+}

@@ -1,0 +1,113 @@
+{
+  "character": "mn_arlene",
+  "voice_id": "SAz9YHcvj6GT2YYXdXww",
+  "model_id": "eleven_multilingual_v2",
+  "test_id": "npc.ped_gun.0",
+  "lines": [
+    {
+      "id": "npc.ped_gun.0",
+      "text": "Don't shoot! I just got this coat!",
+      "audio": "res://assets/audio/voices/mn_arlene/npc.ped_gun.0.res",
+      "request_sha256": "d6791cbb7d9d6e761bf708af1232dadb7bd9a11d9a91742dd89d98d7ce1e2508",
+      "audio_sha256": "a846e026e202ef0f06f7a6b0488c99cb34f0d2a0aa6eed8c1b072ab9ae05d5ae"
+    },
+    {
+      "id": "npc.ped_gun.1",
+      "text": "Whoa, easy, friend! It's a free country!",
+      "audio": "res://assets/audio/voices/mn_arlene/npc.ped_gun.1.res",
+      "request_sha256": "fccd1732a14580e2ad2291f0cc5b88c22ae91e7bf33c039d38549c8e4f87ef81",
+      "audio_sha256": "ba4da78cdb916a613cd7cb7a6c713f36d8124c78ab62ce9f1ed581dd542adbe6"
+    },
+    {
+      "id": "npc.ped_gun.2",
+      "text": "Oh no, oh no, oh no!",
+      "audio": "res://assets/audio/voices/mn_arlene/npc.ped_gun.2.res",
+      "request_sha256": "32ef52f3867a94a200635183ff3de5f66f40180ecc62ad949af5eff71e96d173",
+      "audio_sha256": "aa4f04eede1b873e63a6077e413a90b47a0be98539bf6b42c81ef3b839a77819"
+    },
+    {
+      "id": "npc.ped_gun.3",
+      "text": "I only came out for milk!",
+      "audio": "res://assets/audio/voices/mn_arlene/npc.ped_gun.3.res",
+      "request_sha256": "82b614df9fef81d1d8e9744ec5473fe6b7b2769a5a2ca530b89d453a6c1c1659",
+      "audio_sha256": "75613e56bdff0d2b766d58ea3c2aae47d6455f7b118225d7cd3a8018ed2c14a0"
+    },
+    {
+      "id": "npc.ped_gun.4",
+      "text": "Take the sidewalk, it's yours!",
+      "audio": "res://assets/audio/voices/mn_arlene/npc.ped_gun.4.res",
+      "request_sha256": "1ebfda5ad7776be74a6fe54917015c070525c50d0b8a1e59e4de13a7a2cbdbea",
+      "audio_sha256": "e3267b0d478f6fa2fb07de94bac77bcbe708ad215140cebca3a89b84b63b88c5"
+    },
+    {
+      "id": "npc.ped_hit.0",
+      "text": "Ow! What was that for?",
+      "audio": "res://assets/audio/voices/mn_arlene/npc.ped_hit.0.res",
+      "request_sha256": "6f8fc933061c5ea75f6a8a2c9ea3ac65d51b71d5b1c72c88599ba604bbe09fd6",
+      "audio_sha256": "f7c515d1886ff007be6b73999c72a5652a22878222aa4907a127b2eae19cc869"
+    },
+    {
+      "id": "npc.ped_hit.1",
+      "text": "I'm calling my sister!",
+      "audio": "res://assets/audio/voices/mn_arlene/npc.ped_hit.1.res",
+      "request_sha256": "b25de162a298beb8365f662c9590ba18e0f5f0e9cc9773a251bff7d5383e27ce",
+      "audio_sha256": "59f3f60ac49bc8c7a77e8781c1cdb0a5549e0afae361dcf0e06c6c8a826e6773"
+    },
+    {
+      "id": "npc.ped_hit.2",
+      "text": "This is why I stay home!",
+      "audio": "res://assets/audio/voices/mn_arlene/npc.ped_hit.2.res",
+      "request_sha256": "bc4dd5df31aab6614a6a9e1a88cb81c32b4abd472ff6eef9c23a51b0c3bf4030",
+      "audio_sha256": "80a7bc3754a3c651c10607f5413129c4ba11f52d0f6a69f571ec8a286c0bc861"
+    },
+    {
+      "id": "npc.ped_hit.3",
+      "text": "Rude! Very rude!",
+      "audio": "res://assets/audio/voices/mn_arlene/npc.ped_hit.3.res",
+      "request_sha256": "43fdcec69548bf81bd1047a2f2d94112de72a60084b08235dfa7d9b2b4b18413",
+      "audio_sha256": "c360294f365f03daf561c345bae33b13521f31a87521c41ad46119b1d0121543"
+    },
+    {
+      "id": "npc.ped_bump.0",
+      "text": "Ope! Sorry, sorry, my fault!",
+      "audio": "res://assets/audio/voices/mn_arlene/npc.ped_bump.0.res",
+      "request_sha256": "85b4937840f73eca8ddb0dfd374c27a5859152eafa96f58cd7e821d64f2e2b74",
+      "audio_sha256": "38a862ab9a20ebde0685942f130efad7e9d98694004af3918f3d62e978a8c918"
+    },
+    {
+      "id": "npc.ped_bump.1",
+      "text": "Ope, just gonna scoot by ya there.",
+      "audio": "res://assets/audio/voices/mn_arlene/npc.ped_bump.1.res",
+      "request_sha256": "a9fe61405b166588210a65ec5102927a8971a1b901a09b375d1e83bba651b71e",
+      "audio_sha256": "94818521175a2fe6a4cc2435cee06f28986a2087a80abff1975eb54f63fe7b3f"
+    },
+    {
+      "id": "npc.ped_bump.2",
+      "text": "Ope! Didn't see ya. Heck.",
+      "audio": "res://assets/audio/voices/mn_arlene/npc.ped_bump.2.res",
+      "request_sha256": "8b1249a2d97f0be1699fda7bd852306e8fb1a0e37c81c26280f5dd002d6f7d78",
+      "audio_sha256": "ab85543aac86ae4ea735930690698b72a3a202d90e673e145fdbffb3472a706d"
+    },
+    {
+      "id": "npc.ped_bump.3",
+      "text": "Whoops! Pardon me, hon!",
+      "audio": "res://assets/audio/voices/mn_arlene/npc.ped_bump.3.res",
+      "request_sha256": "cc76bdf89bfed42e207e85f099553719bc1266effb4b0b221a73b0429f1d6fd2",
+      "audio_sha256": "93af11589d257fc85343c5a3777325ece408e94d4080a6de754bb2d1ceebb790"
+    },
+    {
+      "id": "npc.bystander_alarm.0",
+      "text": "Was that a siren? Oh, it's you.",
+      "audio": "res://assets/audio/voices/mn_arlene/npc.bystander_alarm.0.res",
+      "request_sha256": "1560f644b6bbcfbdee812f2155e82a2e01828b038790e4f8e37a90ec5d30dfd6",
+      "audio_sha256": "305b703d3e512aca3e22d03bf80c5684acf0d23c78137b32de91ed93455448e4"
+    },
+    {
+      "id": "npc.bystander_alarm.1",
+      "text": "Somebody call someone!",
+      "audio": "res://assets/audio/voices/mn_arlene/npc.bystander_alarm.1.res",
+      "request_sha256": "b52c838857b95be5c714caa9be9a4c84e3bbb7c5afc0dedc7ee2d61b34386da6",
+      "audio_sha256": "9c6a740f55b9bf0bd85ba9ad03b274d7dc9fa64182bb212ee7fd591643415e06"
+    }
+  ]
+}

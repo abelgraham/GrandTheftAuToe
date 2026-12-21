@@ -7,7 +7,12 @@ signal checkpoint_requested
 signal unstick_requested
 signal quit_requested
 
-var _controls: Label
+var _root: Control
+var _main: VBoxContainer
+var _art: Control
+var _settings: SettingsScreen
+var _settings_btn: Button
+var _resume: Button
 var _radio_btn: Button
 var _radio_freq: Label
 var _radio_vol: HSlider
@@ -17,32 +22,81 @@ func _ready() -> void:
 	layer = 20
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	visible = false
+	_root = Control.new()
+	_root.theme = UiKit.theme()
+	_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_root.mouse_filter = Control.MOUSE_FILTER_STOP   # nothing under the pause menu receives clicks
+	add_child(_root)
+	# Cover art (cropped, faces in frame) behind a dark scrim; menu column on the left inside the safe area.
+	_art = preload("res://scripts/ui/title_art.gd").new()
+	_root.add_child(_art)
+	_art.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var bg := ColorRect.new()
-	bg.color = Color(0.03, 0.06, 0.12, 0.8)
-	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
-	add_child(bg)
-	var box := VBoxContainer.new()
-	box.set_anchors_preset(Control.PRESET_CENTER)
-	box.position = Vector2(-200, -180)
-	box.custom_minimum_size = Vector2(400, 0)
-	box.add_theme_constant_override("separation", 10)
-	add_child(box)
-	var title := Label.new()
-	title.text = "PAUSED"
-	title.add_theme_font_size_override("font_size", 40)
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	box.add_child(title)
-	_button(box, "Resume", func() -> void: resume_requested.emit())
-	_button(box, "Restart from checkpoint", func() -> void: checkpoint_requested.emit())
-	_button(box, "Unstick Gary's Buick (return to street)", func() -> void: unstick_requested.emit())
-	_radio_row(box)
-	_button(box, "Show / hide controls", func() -> void: _controls.visible = not _controls.visible)
-	_button(box, "Save and quit to title", func() -> void: quit_requested.emit())
-	_controls = Label.new()
-	_controls.text = GameConfig.CONTROLS_TEXT
-	_controls.visible = false
-	_controls.add_theme_font_size_override("font_size", 15)
-	box.add_child(_controls)
+	bg.color = Color(UiKit.BANDANA, 0.55)
+	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_root.add_child(bg)
+	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var mc := MarginContainer.new()
+	_root.add_child(mc)
+	mc.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	UiKit.bind_safe_margins(mc, _root)
+	_main = VBoxContainer.new()
+	_main.custom_minimum_size.x = 460
+	_main.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_main.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	_main.add_theme_constant_override("separation", UiKit.SP_S)
+	mc.add_child(_main)
+	UiKit.label(_main, "Game paused", "kicker")
+	var title := UiKit.label(_main, "PAUSED", "display")
+	title.add_theme_font_size_override("font_size", 64)
+	UiKit.rule(_main, 96)
+	UiKit.spacer(_main, UiKit.SP_S)
+	_resume = UiKit.button(_main, "Resume", func() -> void: resume_requested.emit())
+	UiKit.button(_main, "Restart from checkpoint", func() -> void: checkpoint_requested.emit())
+	UiKit.button(_main, "Unstick Corey's Buick (return to street)", func() -> void: unstick_requested.emit())
+	_radio_row(_main)
+	_settings_btn = UiKit.button(_main, "Settings", func() -> void: _open_settings(0))
+	UiKit.button(_main, "Controls", func() -> void: _open_settings(5))
+	UiKit.button(_main, "Save and quit to title", func() -> void: quit_requested.emit())
+	_settings = SettingsScreen.new()
+	_root.add_child(_settings)
+	_settings.closed.connect(_on_settings_closed)
+	visibility_changed.connect(_on_visibility)
+	RetroLook.load_setting()
+
+
+func _open_settings(tab: int) -> void:
+	_main.hide()
+	_art.hide()
+	_settings.open(tab)
+
+
+func _on_settings_closed() -> void:
+	_main.show()
+	_art.show()
+	if visible:
+		_settings_btn.grab_focus.call_deferred()
+
+
+func _on_visibility() -> void:
+	if visible:
+		_main.show()
+		_art.show()
+		_resume.grab_focus.call_deferred()
+	else:
+		if _settings.visible:
+			_settings.close()   # flushes pending settings; browser pointer-lock release can close the menu from outside
+		get_viewport().gui_release_focus()   # nothing keeps keyboard focus (Space/Enter) once gameplay resumes
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if not visible or _settings.visible:
+		return
+	# Menu input must not leak into gameplay: swallow everything except the pause key, which Game handles.
+	if event.is_action_pressed("pause"):
+		return
+	if event is InputEventKey or event is InputEventMouseButton or event is InputEventJoypadButton:
+		get_viewport().set_input_as_handled()
 
 
 func _radio() -> RadioPlayer:
@@ -52,7 +106,7 @@ func _radio() -> RadioPlayer:
 ## Radio controls: on/off, tuning and volume for WHMH-FM Rockin' 101.
 func _radio_row(parent: Node) -> void:
 	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 6)
+	row.add_theme_constant_override("separation", UiKit.SP_S)
 	parent.add_child(row)
 	_radio_btn = Button.new()
 	_radio_btn.custom_minimum_size = Vector2(86, 36)
@@ -104,11 +158,3 @@ func _refresh_radio() -> void:
 	_radio_freq.text = "%s %.1f" % [GameConfig.STATION_BRAND if r == null or r.is_on_station() else "Static", r.frequency if r else RadioPlayer.STATION_FREQ]
 	if r != null and not _radio_vol.has_focus():
 		_radio_vol.set_value_no_signal(r.volume)
-
-
-func _button(parent: Node, text: String, cb: Callable) -> void:
-	var b := Button.new()
-	b.text = text
-	b.custom_minimum_size = Vector2(0, 40)
-	b.pressed.connect(cb)
-	parent.add_child(b)

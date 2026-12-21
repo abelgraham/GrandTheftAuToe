@@ -352,7 +352,7 @@ func _drive() -> void:
 	p.teleport_to(car.global_position + Vector3(-2.5, 0, 0))
 	p.enter_vehicle(car)
 	await _tick()
-	check(p.in_vehicle == car, "player at the wheel of Gary's Buick")
+	check(p.in_vehicle == car, "player at the wheel of Corey's Buick")
 	# the Buick starts on the highway facing west (heading -x)
 	car.global_transform = Transform3D(Basis(Vector3.UP, PI / 2.0), start)
 	car.reset_physics_interpolation()

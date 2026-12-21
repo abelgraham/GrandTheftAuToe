@@ -53,6 +53,10 @@ var _hold_target: Interactable = null
 var _hold_t := 0.0
 var _coyote := 0.0
 var _jump_buf := 0.0
+var feel: FeelFx              # footsteps, ambience, floor height
+
+const TURN_MAX := 11.0        # rad/s: Aaron swings round instead of snapping to the stick
+const ACCEL_SCALE := 0.65     # a touch of weight when setting off
 
 # --- weapons (Fists are always owned) and the radial wheel
 var weapon_id := Weapons.FISTS
@@ -86,6 +90,9 @@ func _ready() -> void:
 	model = CharacterBuilder.build_aaron()
 	add_child(model)
 	add_to_group("player")
+	feel = FeelFx.new()
+	feel.name = "Feel"
+	add_child(feel)
 
 
 func bind_camera(rig: CameraRig) -> void:
@@ -106,6 +113,9 @@ func get_speed() -> float:
 	if in_vehicle:
 		return absf(in_vehicle.speed)
 	return Vector2(velocity.x, velocity.z).length()
+
+
+var _safe_pos := Vector3.INF
 
 
 func _physics_process(delta: float) -> void:
@@ -172,7 +182,7 @@ func _walk(delta: float) -> void:
 	# braking (or reversing) is snappier than accelerating; air control is reduced
 	var rate := GameConfig.AIR_ACCEL
 	if on_floor:
-		rate = GameConfig.GROUND_ACCEL if goal.length() > cur.length() * 0.98 and goal.dot(cur) >= 0.0 else GameConfig.GROUND_DECEL
+		rate = GameConfig.GROUND_ACCEL * ACCEL_SCALE if goal.length() > cur.length() * 0.98 and goal.dot(cur) >= 0.0 else GameConfig.GROUND_DECEL
 	cur = cur.move_toward(goal, rate * delta)
 	velocity.x = cur.x
 	velocity.z = cur.y
@@ -191,12 +201,20 @@ func _walk(delta: float) -> void:
 		floor_snap_length = 0.3
 	var before := global_position
 	move_and_slide()
+	if is_on_floor() and global_position.y > -0.3:
+		_safe_pos = global_position
+	elif global_position.y < -1.2 and _safe_pos != Vector3.INF:
+		# never fall out of the world: go back to the last solid footing and say where it happened
+		push_warning("Player fell through the floor near %s" % global_position.snappedf(0.1))
+		global_position = _safe_pos + Vector3.UP * 0.2
+		velocity = Vector3.ZERO
 	var flat := Vector2(velocity.x, velocity.z)
 	if aiming:
 		model.rotation.y = lerp_angle(model.rotation.y, cam_rig.yaw, clampf(18.0 * delta, 0.0, 1.0))   # face where the camera looks
 	elif flat.length() > 0.3:
 		var target_yaw := atan2(-velocity.x, -velocity.z)
-		model.rotation.y = lerp_angle(model.rotation.y, target_yaw, clampf(GameConfig.TURN_RESPONSE * delta, 0.0, 1.0))
+		var turn := angle_difference(model.rotation.y, target_yaw) * clampf(GameConfig.TURN_RESPONSE * delta, 0.0, 1.0)
+		model.rotation.y += clampf(turn, -TURN_MAX * delta, TURN_MAX * delta)
 	_anim_t += delta
 	CharacterBuilder.animate(model, flat.length(), _anim_t, not is_on_floor())
 	_apply_punch_pose()
@@ -329,8 +347,26 @@ func _oz_controls() -> void:
 # ------------------------------------------------------------------ vehicles
 ## Pulls the driver out of an occupied car: they land on the pavement beside the door, scared and
 ## running, and the car becomes the player's. The witnesses decide whether it becomes heat.
+var _jacking := false
+
+
+## Grab the door, haul them out, then slide in: a short animated beat before the car changes hands.
 func carjack(v: Vehicle) -> void:
-	if not v.can_be_jacked():
+	if _jacking or not v.can_be_jacked():
+		return
+	_jacking = true
+	input_enabled = false
+	velocity = Vector3.ZERO
+	var to := v.global_position - global_position
+	model.rotation.y = atan2(-to.x, -to.z)
+	UbcDriver.play(model, "Punch_Cross")
+	_car_door_feel()
+	await get_tree().create_timer(0.28).timeout
+	UbcDriver.play(model, "Interact", 0.5)
+	await get_tree().create_timer(0.22).timeout
+	_jacking = false
+	input_enabled = true
+	if not is_instance_valid(v) or in_vehicle != null or not v.can_be_jacked() or global_position.distance_to(v.global_position) > 7.0:
 		return
 	var spot := v.find_exit_point(0.45, -1.0)
 	var victim := v.eject_occupant()
@@ -343,6 +379,7 @@ func carjack(v: Vehicle) -> void:
 	if victim != null:
 		victim.free()
 	get_parent().add_child(ped)
+	UbcDriver.play(ped.model, "Hit_Chest")   # yanked out of the seat
 	ped.scare(global_position, 9.0)
 	ped.say_line(NpcLines.pick("carjack_victim")["text"])
 	last_jacked = v
@@ -365,6 +402,7 @@ func enter_vehicle(v: Vehicle) -> void:
 	v.set_driver(self, true)
 	_seat_in(v)
 	_col.disabled = true
+	_car_door_feel()
 	velocity = Vector3.ZERO
 	global_position = v.global_position
 	cam_rig.set_target(v, true)
@@ -408,7 +446,7 @@ func exit_vehicle() -> bool:
 	if absf(v.speed) > GameConfig.EXIT_MAX_SPEED:
 		hint.emit("Slow down before getting out")
 		return false
-	var spot := v.find_exit_point(0.4, -1.0)  # left (driver) door first
+	var spot := _exit_spot(v)
 	v.set_driver(null, false)
 	in_vehicle = null
 	global_position = spot
@@ -417,9 +455,53 @@ func exit_vehicle() -> bool:
 	_seat_out(v.rotation.y)
 	_col.disabled = false
 	cam_rig.set_target(self, false)
+	_car_door_feel()
 	if dog:
 		dog.leave_vehicle(v)
 	return true
+
+
+func _car_door_feel() -> void:
+	UbcDriver.play(model, "Interact", 0.5)
+	if feel:
+		feel.play("car_door", -7.0)
+
+
+## Where to stand after getting out: driver's side first, but only on the ground, with room for the whole
+## body, and with nothing solid between the car and the spot (never through a wall, rail or into a berm).
+func _exit_spot(v: Vehicle) -> Vector3:
+	var space := get_world_3d().direct_space_state
+	var cap := CapsuleShape3D.new()
+	cap.radius = 0.38
+	cap.height = 1.8
+	var b := v.global_transform.basis
+	var x := Vector3(b.x.x, 0, b.x.z).normalized()
+	var z := Vector3(b.z.x, 0, b.z.z).normalized()
+	var base := v.global_position
+	var from := base + Vector3.UP * 1.0
+	for off: Vector3 in [-x * 2.2, -x * 2.2 + z * 1.8, -x * 2.2 - z * 1.8, -x * 3.4, x * 2.2, x * 2.2 + z * 1.8,
+			x * 2.2 - z * 1.8, z * 3.6, -z * 3.6, x * 3.4, -x * 1.5, x * 1.5]:
+		var down := PhysicsRayQueryParameters3D.create(base + off + Vector3.UP * 1.5, base + off + Vector3.DOWN * 2.5, 1)
+		down.exclude = [v.get_rid()]
+		var ground := space.intersect_ray(down)
+		if ground.is_empty():
+			continue
+		var spot: Vector3 = ground["position"]
+		if spot.y < -0.2 or spot.y > maxf(base.y, 0.0) + 0.6:   # no pits, no rail or berm tops
+			continue
+		var q := PhysicsShapeQueryParameters3D.new()
+		q.shape = cap
+		q.transform = Transform3D(Basis.IDENTITY, spot + Vector3.UP * 0.96)
+		q.collision_mask = 1 | 4
+		q.exclude = [v.get_rid()]
+		if not space.intersect_shape(q, 1).is_empty():
+			continue
+		var los := PhysicsRayQueryParameters3D.create(from, spot + Vector3.UP * 1.0, 1)
+		los.exclude = [v.get_rid()]
+		if not space.intersect_ray(los).is_empty():
+			continue
+		return spot + Vector3.UP * 0.05
+	return base + Vector3.UP * 1.6   # boxed in on every side: climb out over the roof
 
 
 func _vehicle_controls() -> void:
@@ -573,6 +655,7 @@ func attack() -> int:
 	var def: Dictionary = Weapons.DEFS[weapon_id]
 	_attack_cd = float(def["cooldown"])
 	_punch_t = 0.25
+	UbcDriver.play(model, "Punch_Cross" if randi() % 2 == 0 else "Punch_Jab")
 	var fwd := facing_forward()
 	var hit := 0
 	if Weapons.is_gun(weapon_id):
@@ -602,6 +685,10 @@ func attack() -> int:
 		if cop.call("take_hit", float(def["damage"]), "punch", fwd):
 			hit += 1
 			_report_officer(cop)
+	if hit > 0:   # the punch lands: a thud and a small jolt
+		feel.play("thud", -10.0)
+		if cam_rig != null:
+			cam_rig.add_kick(0.0, 0.035)
 	return hit
 
 
@@ -750,6 +837,7 @@ func _fire_gun(def: Dictionary) -> int:
 	if hit > 0:
 		hit_marker_t = 0.2
 		hit_marker_down = down
+		feel.play("tick", -12.0 if not down else -7.0)
 	last_shot = {"hit": hit > 0, "down": down, "victims": hit, "point": first_point, "assisted": info["assisted"], "idx": _shot_idx}
 	shot_result.emit(last_shot)
 	return hit

@@ -302,7 +302,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		KEY_ESCAPE:
 			_open_pause()
 			get_viewport().set_input_as_handled()
-		KEY_TAB:
+		KEY_L:   # Tab is the weapon wheel
 			_list_panel.visible = not _list_panel.visible
 			get_viewport().set_input_as_handled()
 

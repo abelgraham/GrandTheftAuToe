@@ -30,11 +30,11 @@ const PAST_DUE := {
 			"say": [["Aaron", "Let's see if my key still works."]]},
 		{"id": "travel", "type": "reach", "pos": "pawn_approach", "radius": 8.0, "vehicle_ok": true,
 			"checkpoint": true, "spawn": "start", "on_enter": "reset_car",
-			"text": "Get to Lucky Loop Pawn. Walk, or take Gary's blue Buick (E)",
+			"text": "Get to Lucky Loop Pawn. Walk, or take Corey's blue Buick (E)",
 			"say": [
 				["Aaron", "Locked. Of course. Shit."],
 				["Johnny", "Pawn shop on the west side. Crooked promo cash in an envelope."],
-				["Johnny", "Gary's Buick is out front. He's in Florida. Key's under the bumper."],
+				["Johnny", "Corey's Buick is out front. He's in Florida. Key's under the bumper."],
 			]},
 		{"id": "distract", "type": "event", "event": "distracted:lookout", "pos": "lookout",
 			"checkpoint": true, "spawn": "pawn_approach", "on_enter": "reset_pawn",
@@ -58,6 +58,7 @@ const PAST_DUE := {
 			["Johnny", "Three hundred. Exactly. I'm... genuinely impressed."],
 			["Aaron", "Oz did most of the work."], ["Oz", "I take payment in cheese curds."],
 			["Johnny", "Don't let it go to his head. Ring me (J) when you want more work."],
+			["Johnny", "And go home. The Steel Toe Morning Show needs two hundred dollars, and I'm cohosting."],
 		]},
 	],
 }
@@ -198,7 +199,6 @@ const VOICES := {
 	"Aaron. Chair payment's due. Three hundred.": preload("res://audio/dialogue/johnny0.res"),
 	"You deal in unemployment. Go get the money.": preload("res://audio/dialogue/johnny1.res"),
 	"Pawn shop on the west side. Crooked promo cash in an envelope.": preload("res://audio/dialogue/johnny2.res"),
-	"Gary's Buick is out front. He's in Florida. Key's under the bumper.": preload("res://audio/dialogue/johnny3.res"),
 	"Cops? Run, you beautiful idiot!": preload("res://audio/dialogue/johnny4.res"),
 	"I'm home. Come on over, and don't get followed.": preload("res://audio/dialogue/johnny5.res"),
 	"Three hundred. Exactly. I'm... genuinely impressed.": preload("res://audio/dialogue/johnny6.res"),
@@ -250,5 +250,8 @@ static func voice_for(speaker: String, text: String) -> AudioStream:
 			var clip := load(path) as AudioStream
 			if clip and clip.get_meta("dialogue_text", "") == text:
 				return clip
+	var banked := VoiceBank.find(speaker, text)
+	if banked:
+		return banked
 	var npc_clip := NpcLines.for_subtitle(speaker, text)
 	return npc_clip if npc_clip else VOICES.get(text)

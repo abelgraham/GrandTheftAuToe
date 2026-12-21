@@ -173,7 +173,7 @@ static func _roadside() -> void:
 # ------------------------------------------------------------------ signs
 static func _sign(p: Vector3, text: String, yaw: float, color := Color(0.05, 0.3, 0.18), w := 3.8, h := 1.5) -> void:
 	_kit.sign_post(Vector3(p.x, 0, p.z), yaw, color, w, h)
-	_wb._label(_wb, text, Vector3(p.x, 3.0, p.z) + Vector3(sin(yaw), 0, cos(yaw)) * 0.1, 0.34, Color(1, 1, 1), yaw)
+	_wb._label(_wb, text, Vector3(p.x, 3.0, p.z) + Vector3(sin(yaw), 0, cos(yaw)) * 0.1, 0.34, Color(1, 1, 1), yaw).set_meta("sign_max", Vector2(w, h))
 
 
 static func _signs() -> void:
@@ -197,7 +197,7 @@ static func _signs() -> void:
 		_kit.sph(PropKit.WHITE, Vector3(mx, 1.1, -7.2), Vector3(0.2, 0.14, 0.2))
 		_kit.cyl(PropKit.GREEN, Vector3(mx, 0.7, -7.2), 0.22, 0.3)
 		_kit.snow_cap(Vector3(mx, 1.18, -7.2), 0.16, 0.16, 0.03)
-		_wb._label(_wb, "MILE\n%d" % (9 - i), Vector3(mx, 1.0, -7.2) + Vector3(0.12, 0, 0), 0.22, Color(0.95, 0.95, 0.95), PI / 2.0)
+		_wb._label(_wb, "MILE\n%d" % (9 - i), Vector3(mx, 0.75, -7.2) + Vector3(0.235, 0, 0), 0.22, Color(0.95, 0.95, 0.95), PI / 2.0).set_meta("sign_max", Vector2(0.42, 0.7))
 
 
 # ------------------------------------------------------------------ commercial strip
@@ -270,6 +270,28 @@ static func _gas_stop() -> void:
 	PropKit.parked_car(_wb, Vector3(cx + 9.4, 0, g.z - 13.0), PI * 0.5, Color(0.2, 0.32, 0.5), "pickup", -0.03, "ParkedCar_Stop")
 
 
+## A solid rural building; in the story it is hollow with a door facing +z/-z (`face`), `door_x` metres off centre.
+static func _walk_in(cx: float, cz: float, sz: Vector3, color: Color, face: float, door_x: float, type: String, label: String) -> void:
+	if _wb.interiors == null:
+		_wb._solid(Vector3(cx, sz.y * 0.5, cz), sz, color)
+		return
+	var t: float = Interiors.T
+	var dw := 1.4
+	var fz := cz + face * (sz.z - t) * 0.5
+	var a := door_x - dw * 0.5 + sz.x * 0.5
+	var b := sz.x * 0.5 - door_x - dw * 0.5
+	_wb._solid(Vector3(cx, sz.y * 0.5, cz - face * (sz.z - t) * 0.5), Vector3(sz.x, sz.y, t), color)
+	for side in [-1.0, 1.0]:
+		_wb._solid(Vector3(cx + side * (sz.x - t) * 0.5, sz.y * 0.5, cz), Vector3(t, sz.y, sz.z - 2.0 * t), color)
+	_wb._solid(Vector3(cx - sz.x * 0.5 + a * 0.5, sz.y * 0.5, fz), Vector3(a, sz.y, t), color)
+	_wb._solid(Vector3(cx + sz.x * 0.5 - b * 0.5, sz.y * 0.5, fz), Vector3(b, sz.y, t), color)
+	_wb._solid(Vector3(cx + door_x, (2.3 + sz.y) * 0.5, fz), Vector3(dw, sz.y - 2.3, t), color)
+	var leaf: MeshInstance3D = _wb._deco(Vector3(cx + door_x, 1.15, cz + face * (sz.z * 0.5 + 0.03)), Vector3(dw, 2.3, 0.06), Color(0.3, 0.17, 0.1), _wb)
+	_wb.interiors.add_site({"pos": Vector3(cx, 0, cz), "out": Vector3(0, 0, face), "lat": sz.x, "depth": sz.z,
+		"ceil": minf(sz.y - 0.25, 3.4), "door_w": dw, "door_off": door_x * face, "door_h": 2.3, "type": type, "name": label,
+		"hide": [leaf], "slabs": []})
+
+
 # ------------------------------------------------------------------ farm stand
 static func _farm_stand() -> void:
 	var f := TownLayout.FARM_STAND
@@ -287,7 +309,7 @@ static func _farm_stand() -> void:
 	_kit.hay_square(Vector3(f.x - 3.8, 0.4, sz - 1.5), 0.0)
 	_kit.mailbox(Vector3(f.x + 7.0, 0, 7.0), PI * 0.5)
 	PropKit.parked_car(_wb, Vector3(f.x + 8.0, 0, f.z + 2.0), PI * 0.5, Color(0.55, 0.14, 0.1), "pickup", 0.05, "ParkedCar_FarmStand")
-	_wb._label(_wb, "FRESH PRODUCE\nHONEY  SQUASH", Vector3(f.x, 2.45, sz - 1.12), 0.35, Color(1, 0.95, 0.8), PI)
+	SignFit.back(_wb._label(_wb, "FRESH PRODUCE\nHONEY  SQUASH", Vector3(f.x, 2.45, sz - 1.12), 0.35, Color(1, 0.95, 0.8), PI), Color(0.35, 0.22, 0.1))
 
 
 # ------------------------------------------------------------------ grain elevator
@@ -302,7 +324,7 @@ static func _elevator() -> void:
 		CharacterBuilder.mesh(_wb, CharacterBuilder.cyl(0.0, 3.4, 1.8, 14), Vector3(x, 16.9, cz + 4.0), _wb._mat(Color(0.5, 0.52, 0.56), 0.6))
 	var head: StaticBody3D = _wb._solid(Vector3(cx + 1.6, 12.0, cz - 2.0), Vector3(7.0, 24.0, 5.0), Color(0.62, 0.58, 0.5))
 	_wb._deco(Vector3(cx + 1.6, 24.4, cz - 2.0), Vector3(7.3, 0.8, 5.3), SNOW, _wb)
-	_wb._solid(Vector3(cx + 1.6, 3.0, cz - 9.0), Vector3(14.0, 6.0, 9.0), Color(0.55, 0.5, 0.42))
+	_walk_in(cx + 1.6, cz - 9.0, Vector3(14.0, 6.0, 9.0), Color(0.55, 0.5, 0.42), -1.0, 0.0, "office", "elevator office")
 	_wb._deco(Vector3(cx + 1.6, 6.2, cz - 9.0), Vector3(14.4, 0.5, 9.4), SNOW, _wb)
 	_wb._label(_wb, "ST. AUGUSTA\nCO-OP ELEVATOR", Vector3(cx + 1.6, 16.0, cz - 2.0 + 2.6), 1.0, Color(0.15, 0.2, 0.15), 0.0)
 	_rect(cx + 15.0, cx + 19.0, -HALF_W, cz + 7.5, GRAVEL, 0.021, 0.02)   # gravel lane from the highway to the truck scale
@@ -312,7 +334,8 @@ static func _elevator() -> void:
 	gt.name = "GrainTruck"
 	gt.position = Vector3(cx + 17.0, 0.2, cz + 4.0)
 	_wb.add_child(gt)
-	_wb._collider(gt.position + Vector3(0, 0.95, 0), Vector3(1.95, 1.9, 4.7))
+	var gt_body: StaticBody3D = _wb._collider(gt.position + Vector3(0, 0.95, 0), Vector3(1.95, 1.9, 4.7))
+	preload("res://scripts/world/scenery_cars.gd").tag(gt, "grain", "pickup", Color(0.78, 0.7, 0.18), gt_body)
 	_kit.barrel(Vector3(cx + 22.0, 0, cz + 7.0), PropKit.BLUE)
 	_kit.barrel(Vector3(cx + 22.8, 0, cz + 7.3), PropKit.RED)
 	head.name = "ElevatorHead"
@@ -323,15 +346,16 @@ static func _barn_cluster() -> void:
 	var cx := -296.0
 	var cz := -42.0
 	var red := Color(0.5, 0.14, 0.11)
-	_wb._solid(Vector3(cx, 4.0, cz), Vector3(20.0, 8.0, 12.0), red)
+	_walk_in(cx, cz, Vector3(20.0, 8.0, 12.0), red, 1.0, 0.0, "garage", "hay barn")
 	for side in [-1.0, 1.0]:   # gable roof
 		var roof: MeshInstance3D = _wb._deco(Vector3(cx, 9.6, cz + side * 3.1), Vector3(21.0, 0.3, 7.4), Color(0.78, 0.8, 0.84), _wb)
 		roof.rotation.x = -side * 0.43
-	_wb._deco(Vector3(cx, 4.0, cz + 6.06), Vector3(5.0, 5.0, 0.12), Color(0.9, 0.9, 0.85), _wb)   # big door trim (south)
+	if _wb.interiors == null:
+		_wb._deco(Vector3(cx, 4.0, cz + 6.06), Vector3(5.0, 5.0, 0.12), Color(0.9, 0.9, 0.85), _wb)   # big door trim (south)
 	_wb._solid(Vector3(cx + 15.0, 7.0, cz - 2.0), Vector3(4.6, 14.0, 4.6), Color(0.7, 0.72, 0.74))
 	CharacterBuilder.mesh(_wb, CharacterBuilder.cyl(2.3, 2.3, 14.0, 12), Vector3(cx + 15.0, 7.0, cz - 2.0), _wb._mat(Color(0.68, 0.7, 0.72), 0.9))
 	CharacterBuilder.mesh(_wb, CharacterBuilder.cyl(0.0, 2.5, 1.5, 12), Vector3(cx + 15.0, 14.7, cz - 2.0), _wb._mat(Color(0.4, 0.42, 0.46), 0.6))
-	_wb._solid(Vector3(cx - 14.0, 2.0, cz + 4.0), Vector3(9.0, 4.0, 6.0), Color(0.45, 0.4, 0.34))
+	_walk_in(cx - 14.0, cz + 4.0, Vector3(9.0, 4.0, 6.0), Color(0.45, 0.4, 0.34), 1.0, 0.0, "garage", "tool shed")
 	_wb._deco(Vector3(cx - 14.0, 4.1, cz + 4.0), Vector3(9.4, 0.3, 6.4), SNOW, _wb)
 	for i in 8:
 		_kit.hay_round(Vector3(cx + 3.0 + (i % 4) * 1.6 + (0.8 if i >= 4 else 0.0), 0.7 + (0.95 if i >= 4 else 0.0), cz + 9.5 + (0.4 if i == 6 else 0.0)), 0.0)
@@ -342,7 +366,8 @@ static func _barn_cluster() -> void:
 	tr.add_child(tv)
 	tr.position = Vector3(cx + 14.0, 0, cz + 8.0)
 	tr.rotation.y = -0.5
-	_wb._collider(tr.position + Vector3(0, 1.4, 0), Vector3(3.6, 2.8, 4.4))
+	var tr_body: StaticBody3D = _wb._collider(tr.position + Vector3(0, 1.4, 0), Vector3(3.6, 2.8, 4.4))
+	preload("res://scripts/world/scenery_cars.gd").tag(tv, "tractor", "sedan", Color(0.72, 0.16, 0.12), tr_body)
 	_kit.barrel(Vector3(cx - 8.0, 0, cz + 6.8), PropKit.BLUE)
 	_kit.barrel(Vector3(cx - 7.2, 0, cz + 7.0), PropKit.RED)
 	_wb._collider(Vector3(cx + 4.5, 1.0, cz + 9.5), Vector3(7.0, 2.0, 1.6))
@@ -354,14 +379,15 @@ static func _house(cx: float, cz: float, face_south: bool, color: Color) -> void
 	var w := 10.0
 	var d := 7.5
 	var s := 1.0 if face_south else -1.0   # +z faces south
-	_wb._solid(Vector3(cx, 2.3, cz), Vector3(w, 4.6, d), color)
+	_walk_in(cx, cz, Vector3(w, 4.6, d), color, s, 2.0, "house", "farmhouse")
 	for side in [-1.0, 1.0]:
 		var roof: MeshInstance3D = _wb._deco(Vector3(cx, 5.6, cz + side * 2.1), Vector3(w + 0.8, 0.25, 4.7), Color(0.32, 0.3, 0.32), _wb)
 		roof.rotation.x = -side * 0.5
 		var snow: MeshInstance3D = _wb._deco(Vector3(cx, 6.0, cz + side * 1.9), Vector3(w + 0.8, 0.12, 4.0), SNOW, _wb)
 		snow.rotation.x = -side * 0.5
 	var fz := cz + s * (d * 0.5 + 0.05)
-	_wb._deco(Vector3(cx + 2.0, 1.1, fz), Vector3(1.1, 2.2, 0.1), Color(0.3, 0.17, 0.1), _wb)
+	if _wb.interiors == null:
+		_wb._deco(Vector3(cx + 2.0, 1.1, fz), Vector3(1.1, 2.2, 0.1), Color(0.3, 0.17, 0.1), _wb)
 	for wx in [-3.0, 0.0, 3.5]:
 		_wb._deco(Vector3(cx + wx - 0.5, 2.5, fz), Vector3(1.2, 1.3, 0.08), Color(1.0, 0.82, 0.5), _wb, 0.3, 1.0)
 	_wb._deco(Vector3(cx - 3.0, 7.0, cz), Vector3(0.9, 2.4, 0.9), Color(0.4, 0.2, 0.17), _wb)
@@ -372,7 +398,7 @@ static func _farmhouses() -> void:
 	_rect(-275.0, -272.0, -HALF_W, -46.0, GRAVEL, 0.021, 0.02)
 	_house(-212.0, 42.0, false, Color(0.66, 0.74, 0.8))
 	_rect(-214.0, -210.0, 38.0, HALF_W, GRAVEL, 0.021, 0.02)
-	_wb._solid(Vector3(-196.0, 2.0, 46.0), Vector3(8.0, 4.0, 6.0), Color(0.5, 0.2, 0.15))   # shed
+	_walk_in(-196.0, 46.0, Vector3(8.0, 4.0, 6.0), Color(0.5, 0.2, 0.15), -1.0, 0.0, "garage", "shed")
 	_house(-298.0, 44.0, false, Color(0.82, 0.78, 0.68))
 	_rect(-300.0, -296.0, 40.0, HALF_W, GRAVEL, 0.021, 0.02)
 

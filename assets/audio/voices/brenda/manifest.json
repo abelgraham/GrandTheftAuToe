@@ -1,0 +1,57 @@
+{
+  "character": "brenda",
+  "voice_id": "hpp4J3VqNfWAUOO0d1Us",
+  "model_id": "eleven_multilingual_v2",
+  "test_id": "brenda.hesitate.0",
+  "lines": [
+    {
+      "id": "brenda.hesitate.0",
+      "text": "Oh. Oh, jeez.",
+      "audio": "res://assets/audio/voices/brenda/brenda.hesitate.0.res",
+      "request_sha256": "a42d50078a87fd505a5adddef954b046870c3f7b0a29e632928d54cd5be64fd2",
+      "audio_sha256": "f64fdcfa04c3f96cc9c53bd51e5ba06baa9cb1f8901b05b108db17b6352149ee"
+    },
+    {
+      "id": "brenda.hesitate.1",
+      "text": "Hon, I think you've got the wrong window.",
+      "audio": "res://assets/audio/voices/brenda/brenda.hesitate.1.res",
+      "request_sha256": "99f0f2ca5e09f48dbf64a3580975c5452f86940df3638951a6f0a726dfebbe86",
+      "audio_sha256": "c4d86233177be4e428f363656018b5a5e4587cdadccad4a71ad56465c0cdcdae"
+    },
+    {
+      "id": "brenda.comply.0",
+      "text": "Okay. Okay, you betcha, take it.",
+      "audio": "res://assets/audio/voices/brenda/brenda.comply.0.res",
+      "request_sha256": "199c7f299a7d112c8942f19352e7ef8ffe75f49ac826159f78617d761d3fd0c4",
+      "audio_sha256": "36d70bc89316a4c3422a9fa0c91f3a3d9bd902bf15a881c06a4e7ae30d28f5a1"
+    },
+    {
+      "id": "brenda.comply.1",
+      "text": "Oh, for heaven's sake. Here. Don't drop any.",
+      "audio": "res://assets/audio/voices/brenda/brenda.comply.1.res",
+      "request_sha256": "b2135e10ddc2f184014ef35060ac4d958a056510517a55f6c7a7266f19bf185a",
+      "audio_sha256": "09e2a64874c2b61fc9b7bc160baf04b489de82e9433ebc8ba9435c986a040915"
+    },
+    {
+      "id": "brenda.after.0",
+      "text": "Well. That's going in the newsletter.",
+      "audio": "res://assets/audio/voices/brenda/brenda.after.0.res",
+      "request_sha256": "117a607af23f97bfcdf5ebc252a277080b39322e0c9a0df5dd8200912a842fbc",
+      "audio_sha256": "b7ba96605a19c85fdc4b4b5750b5dadc878a6ab23c60f9b445bde7e63105607f"
+    },
+    {
+      "id": "brenda.after.1",
+      "text": "Thirty-one years and I've never had to use the good pen for this.",
+      "audio": "res://assets/audio/voices/brenda/brenda.after.1.res",
+      "request_sha256": "332764d19a481a0111c6e1a951ea3f4fa208faf3e0daa84fe9f5adaf3cebcb02",
+      "audio_sha256": "5e41b3f667c93f3213c1c6673fa49da48cff0f01c79f0661c18cb7c8be3005d3"
+    },
+    {
+      "id": "brenda.cooldown.0",
+      "text": "Back already? We're still picking up the pens.",
+      "audio": "res://assets/audio/voices/brenda/brenda.cooldown.0.res",
+      "request_sha256": "74ac4db8b595ca67c8f20f3df19541a7f2d7ec02619fbb8a58ce528c61629865",
+      "audio_sha256": "113d848eba2dff92f295d4439e78fe7f8fa1dab5b3e40ffad687c0e4c5149f50"
+    }
+  ]
+}

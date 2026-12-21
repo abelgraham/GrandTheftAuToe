@@ -11,6 +11,24 @@ const DUST := Color(0.85, 0.88, 0.95)  # snow and plaster off cover
 
 static var _flash_mesh: SphereMesh
 static var _spark_mesh: BoxMesh
+static var _puff_mesh: QuadMesh
+static var _soft: GradientTexture2D
+
+
+## Soft round particle texture (white centre, transparent rim), shared by smoke and dust puffs.
+static func soft_tex() -> GradientTexture2D:
+	if _soft == null:
+		var g := Gradient.new()
+		g.set_color(0, Color(1, 1, 1, 1))
+		g.set_color(1, Color(1, 1, 1, 0))
+		_soft = GradientTexture2D.new()
+		_soft.gradient = g
+		_soft.fill = GradientTexture2D.FILL_RADIAL
+		_soft.fill_from = Vector2(0.5, 0.5)
+		_soft.fill_to = Vector2(1.0, 0.5)
+		_soft.width = 32
+		_soft.height = 32
+	return _soft
 
 
 static func _mat(c: Color) -> StandardMaterial3D:
@@ -34,6 +52,39 @@ static func muzzle_flash(parent: Node3D, pos: Vector3, dir: Vector3, size := 1.0
 	var tw := fx.create_tween()
 	tw.tween_property(fx, "scale", Vector3(0.1, 0.1, 0.1), 0.07)
 	tw.tween_callback(fx.queue_free)
+	_bang(parent, pos, size)
+
+
+static func _bang(parent: Node3D, pos: Vector3, size: float) -> void:
+	var a := AudioStreamPlayer3D.new()
+	a.stream = AudioGen.gunshot()
+	a.volume_db = -6.0
+	a.unit_size = 9.0
+	a.max_distance = 80.0
+	a.pitch_scale = randf_range(0.92, 1.08) / sqrt(maxf(size, 0.5))
+	a.position = pos
+	a.autoplay = true
+	parent.add_child(a)
+	a.create_tween().tween_interval(0.4).finished.connect(a.queue_free)
+
+
+## A soft cloud of snow or plaster that swells and fades where a shot hits cover.
+static func _puff(parent: Node3D, pos: Vector3) -> void:
+	if _puff_mesh == null:
+		_puff_mesh = QuadMesh.new()
+		_puff_mesh.size = Vector2(0.35, 0.35)
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	m.billboard_keep_scale = true
+	m.albedo_texture = soft_tex()
+	m.albedo_color = Color(DUST, 0.7)
+	var s := CharacterBuilder.mesh(parent, _puff_mesh, pos, m)
+	var tw := s.create_tween().set_parallel(true)
+	tw.tween_property(s, "scale", Vector3.ONE * 2.2, 0.35)
+	tw.tween_property(m, "albedo_color:a", 0.0, 0.35)
+	tw.chain().tween_callback(s.queue_free)
 
 
 ## A thin streak from a to b that thins out over `life` seconds.
@@ -58,6 +109,8 @@ static func impact(parent: Node3D, pos: Vector3, kind := "cover", count := 5) ->
 		_spark_mesh = BoxMesh.new()
 		_spark_mesh.size = Vector3(0.06, 0.06, 0.06)
 	var color := COOK if kind == "body" else DUST
+	if kind != "body":
+		_puff(parent, pos)
 	for i in count:
 		var s := CharacterBuilder.mesh(parent, _spark_mesh, pos, _mat(color))
 		var out := Vector3(randf_range(-1, 1), randf_range(0.2, 1.2), randf_range(-1, 1)).normalized() * randf_range(0.25, 0.6)

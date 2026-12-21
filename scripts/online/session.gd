@@ -64,8 +64,8 @@ func connect_to(endpoint: String, guest_name: String, credential: String) -> voi
 	_join_payload = JSON.stringify(payload)
 	payload.clear()
 	_peer = WebSocketPeer.new()
-	_peer.inbound_buffer_size = MAX_PACKET * 2
-	_peer.max_queued_packets = 256
+	_peer.inbound_buffer_size = MAX_PACKET * 64  # holds the backlog that arrives while the town builds (30 Hz)
+	_peer.max_queued_packets = 4096
 	var tls: TLSOptions = null
 	if not OS.has_feature("web") and account_endpoint(url):
 		var trust := X509Certificate.new()
@@ -231,6 +231,8 @@ func _handle(text: String) -> void:
 				snapshot.emit(msg)
 		"chat":
 			if _phase == Phase.ACTIVE:
+				if roam and roam.fx:
+					roam.fx.emote(int(msg.get("id", 0)), "Idle_Talking_Loop", 2.5)
 				chat_received.emit(int(msg.get("id", 0)), _clean(str(msg.get("sender", "?")), 24),
 					_clean(str(msg.get("text", "")), CHAT_MAX), bool(msg.get("nearby", false)))
 		"look_ack":
@@ -250,11 +252,16 @@ func _handle(text: String) -> void:
 		"shot":
 			if _phase == Phase.ACTIVE and roam and roam.district:
 				roam.district.shot(msg)
+		"bump", "shove", "emote", "officer_shot", "carjack":
+			if _phase == Phase.ACTIVE and roam and roam.fx:
+				roam.fx.world_event(str(msg.get("type")), msg)
 		"hit", "down", "respawn", "arrest":
 			if _phase == Phase.ACTIVE and roam and roam.district and msg.get("src") == "punch":
 				roam.district.punch(int(msg.get("by", 0)))
 			if _phase == Phase.ACTIVE and roam and roam.district:
 				roam.district.note_combat(str(msg.get("type")), msg)
+			if _phase == Phase.ACTIVE and roam and roam.fx:
+				roam.fx.combat(str(msg.get("type")), msg)
 			if _phase == Phase.ACTIVE:
 				combat_event.emit(str(msg.get("type")), msg)
 		"admin_info":
@@ -273,6 +280,7 @@ func _on_welcome(msg: Dictionary) -> void:
 	status_changed.emit("Loading St. Cloud")
 	roam = load("res://scripts/online/roam.gd").new()
 	add_child(roam)
+	roam.walk_ins = msg.get("interiors", false) == true   # absent on older servers: solid buildings
 	server_look = AvatarLook.clean(msg.get("look", {}))
 	var saved := AvatarLook.load_saved()
 	my_look = saved if not saved.is_empty() else server_look

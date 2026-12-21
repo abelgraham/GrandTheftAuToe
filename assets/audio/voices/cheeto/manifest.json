@@ -157,6 +157,48 @@
       "audio": "res://assets/audio/voices/cheeto/cheeto.last_call.2.res",
       "request_sha256": "4ab843c9bebdb53cde8a8b0027364b5ef4096e6e3bc38336b720e1b5224d7cc9",
       "audio_sha256": "50fd99e8939062fa2c620c8a8504a939f327837d37e4de2c55087b0a98753cba"
+    },
+    {
+      "id": "cheeto.robbed.1",
+      "text": "Take it, take it! Just don't touch the jukebox!",
+      "audio": "res://assets/audio/voices/cheeto/cheeto.robbed.1.res",
+      "request_sha256": "e3e7b30022bd137748523cf3e61ee5c0e038a207b23a3f3c61ceed93d8f12e23",
+      "audio_sha256": "57a74931d18f3ca6b29dfb4e46ce2cd0a8ccbfe2353a1221c4e5a2c01a930a40"
+    },
+    {
+      "id": "cheeto.robbed.2",
+      "text": "I'm calling the cops. And your mother.",
+      "audio": "res://assets/audio/voices/cheeto/cheeto.robbed.2.res",
+      "request_sha256": "10976212d0d9f6d19ce96e1d6f629de4b687ab039b3e9198cbc191e2b02befe0",
+      "audio_sha256": "8bfb028a80bcb70c0be0534256269d757a01f546da724ffb7e2eedc11518ce73"
+    },
+    {
+      "id": "cheeto.poor.0",
+      "text": "Short on cash? Come back when you're flush.",
+      "audio": "res://assets/audio/voices/cheeto/cheeto.poor.0.res",
+      "request_sha256": "e7fb7a9ea860b80f3cd8643d3f1a671e55e7e74ba3886dbfcb8eaf59d54f051b",
+      "audio_sha256": "fb29e5a4270784a6577dac7e0e6bea9527d4b84350ced01be578ddbc20b6587f"
+    },
+    {
+      "id": "cheeto.poor.1",
+      "text": "I don't do tabs. Ask the guy in the corner.",
+      "audio": "res://assets/audio/voices/cheeto/cheeto.poor.1.res",
+      "request_sha256": "7f00aabd01a94661f6d11c671e9fde431c1ea839f8f1c563b9b9860fcf63dfe6",
+      "audio_sha256": "24203ffde3fc278536c63cbefcff7addd10413b7e1b4bc7b2b97af99dd7413d6"
+    },
+    {
+      "id": "cheeto.hotdish.0",
+      "text": "Hotdish, still warm! Johnny sent you? Co-op's got his envelope.",
+      "audio": "res://assets/audio/voices/cheeto/cheeto.hotdish.0.res",
+      "request_sha256": "fd0abb03e480144d802fc7711cda5878a7605d63c29169f9e5f5bce699dcf6a8",
+      "audio_sha256": "f4ad77c20318135b89df324e9d62d866442918b734749a89b6b8b97cd24f422f"
+    },
+    {
+      "id": "cheeto.hotdish.1",
+      "text": "That's the good tater tot. Tell Johnny we're square. Co-op has the rest.",
+      "audio": "res://assets/audio/voices/cheeto/cheeto.hotdish.1.res",
+      "request_sha256": "8a460956ded7ef52ef0889cfbd82a2e6b29e2c35916fed5d07e94b759e1d6a10",
+      "audio_sha256": "13dc04a69cfc3b345976ad232da0b28e9847d7cf362851cdc1451a12ef6016b2"
     }
   ]
 }

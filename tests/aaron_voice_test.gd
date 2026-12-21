@@ -28,7 +28,7 @@ func _run() -> void:
 			if cue[0] in MissionData.MANIFESTS:
 				if not clip or clip.resource_path != data_path(cue[0], cue[1]):
 					errors += 1
-			elif clip != MissionData.VOICES.get(cue[1]):
+			elif clip != null and clip.get_meta("dialogue_text", cue[1]) != cue[1]:
 				errors += 1
 	print("Dialogue routing and timing failures: ", errors)
 	quit(1 if errors else 0)

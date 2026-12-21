@@ -80,6 +80,19 @@ static func _bus_stop(wb: Node3D) -> void:
 	sign_post.name = "BusSignPost"
 	wb._deco(Vector3(x + 1.7, 3.1, z - 2.0), Vector3(0.12, 0.9, 0.9), Color(0.1, 0.35, 0.65), wb, 0.5, 0.6)
 	wb._label(wb, "BUS\nSAUK RAPIDS\nTRANSIT", Vector3(x + 1.77, 3.1, z - 2.0), 0.22, Color(1, 1, 1), PI / 2.0)
+	# shelter detail: roof fascia, back-panel frame, bench slats and a route map board
+	wb._deco(Vector3(x, 2.2, z), Vector3(2.75, 0.2, 3.35), STEEL, wb)
+	for dz in [-1.35, 0.0, 1.35]:
+		wb._deco(Vector3(x - 1.0, 1.2, z + dz), Vector3(0.08, 2.05, 0.07), STEEL, wb)
+	wb._deco(Vector3(x - 1.0, 0.15, z), Vector3(0.08, 0.3, 2.75), STEEL, wb)
+	for k in 3:
+		wb._deco(Vector3(x - 0.5, 0.62, z - 0.6 + k * 0.6), Vector3(0.5, 0.05, 0.5), WOOD.lightened(0.15), wb)
+	for dz in [-0.9, 0.9]:
+		wb._deco(Vector3(x - 0.5, 0.3, z + dz), Vector3(0.45, 0.6, 0.06), STEEL, wb)
+	wb._deco(Vector3(x - 0.9, 1.3, z + 0.5), Vector3(0.04, 0.8, 0.6), Color(0.9, 0.9, 0.85), wb, 0.5)
+	wb._deco(Vector3(x - 0.5, 0.7, z), Vector3(0.1, 0.04, 2.2), SNOW, wb, 1.0)
+	wb._deco(Vector3(x + 1.7, 3.62, z - 2.0), Vector3(0.14, 0.1, 0.95), SNOW, wb, 1.0)
+	wb._deco(Vector3(x + 1.7, 0.1, z - 2.0), Vector3(0.4, 0.2, 0.4), STEEL.lightened(0.3), wb)
 	var lamp: MeshInstance3D = wb._deco(Vector3(x, 2.25, z), Vector3(1.8, 0.06, 0.3), Color(1.0, 0.95, 0.8), wb, 0.4, 2.0)
 	lamp.name = "BusLamp"
 
@@ -110,6 +123,7 @@ static func water_tower_at(wb: Node3D, p: Vector3, town: String) -> void:
 			wb._label(wb, town, Vector3(p.x, h + 2.8, p.z - 4.45), 1.6, Color(0.1, 0.2, 0.45), PI),
 			wb._label(wb, town, Vector3(p.x - 4.45, h + 2.8, p.z), 1.6, Color(0.1, 0.2, 0.45), -PI / 2.0)]:
 		l.double_sided = false
+		l.set_meta("sign_max", Vector2(7.2, 3.0))
 
 
 # ------------------------------------------------------------- The Clearing
@@ -129,7 +143,7 @@ static func _clearing(wb: Node3D) -> void:
 		_picnic_table(wb, Vector3(c.x + dx, 0, c.z), false)
 	var lamp: MeshInstance3D = wb._deco(Vector3(c.x, 3.3, c.z), Vector3(2.5, 0.08, 0.3), Color(1.0, 0.92, 0.75), wb, 0.4, 2.2)
 	lamp.name = "PavilionLamp"
-	wb._label(wb, "THE CLEARING", Vector3(c.x + 4.9, 3.9, c.z), 0.8, Color(1.0, 0.88, 0.5), PI / 2.0)
+	SignFit.back(wb._label(wb, "THE CLEARING", Vector3(c.x + 4.9, 3.9, c.z), 0.8, Color(1.0, 0.88, 0.5), PI / 2.0), Color(0.3, 0.2, 0.15))
 	# two open picnic shelters north and south of the pavilion
 	for s in [Vector3(c.x - 3.0, 0, c.z - 15.0), Vector3(c.x - 3.0, 0, c.z + 15.0)]:
 		_shelter(wb, s)
@@ -237,12 +251,21 @@ static func _trees(wb: Node3D) -> void:
 		var s := rng.randf_range(0.8, 1.4)
 		pts.append(Transform3D(Basis().scaled(Vector3(s, s, s)), Vector3(x, 2.6 * s, z)))
 		trunks.append(Transform3D(Basis().scaled(Vector3(s, s, s)), Vector3(x, 0.5 * s, z)))
-	_multi(wb, CharacterBuilder.cyl(0.0, 1.7, 5.2, 7), wb._mat(Color(0.16, 0.3, 0.24), 0.95), pts)
-	_multi(wb, CharacterBuilder.cyl(0.18, 0.25, 1.0, 5), wb._mat(Color(0.28, 0.2, 0.15), 0.95), trunks)
-	var caps: Array[Transform3D] = []
-	for t in pts:
-		caps.append(Transform3D(t.basis, t.origin + Vector3(0, 0.9 * t.basis.y.y, 0)))
-	_multi(wb, CharacterBuilder.cyl(0.0, 1.0, 2.6, 7), wb._mat(SNOW, 1.0), caps)
+	# five tapered tiers (each a shared cone MultiMesh), a snow skirt on tiers 1-3 and a trunk
+	var cols := [Color(0.1, 0.24, 0.17), Color(0.12, 0.28, 0.2), Color(0.14, 0.31, 0.22), Color(0.16, 0.33, 0.24), Color(0.18, 0.35, 0.26)]
+	for i in 5:
+		var tier: Array[Transform3D] = []
+		var snow: Array[Transform3D] = []
+		for t in pts:
+			var sc := t.basis.y.y
+			var o := t.origin - Vector3(0, 2.6 * sc, 0)
+			tier.append(Transform3D(t.basis, o + Vector3(0, (1.0 + i * 0.95) * sc, 0)))
+			var rs := (2.0 - i * 0.38) / 1.7
+			snow.append(Transform3D(Basis().scaled(Vector3(sc * rs * 0.42, sc, sc * rs * 0.42)), o + Vector3(0, (1.45 + i * 0.95) * sc, 0)))
+		var r := 1.7 * (2.0 - i * 0.38) / 1.7
+		_multi(wb, CharacterBuilder.cyl(0.05, r, 1.5 / 1.0 * 0.9, 8), wb._mat(cols[i], 0.95), tier)
+		_multi(wb, CharacterBuilder.cyl(0.02, 1.7, 0.45, 8), wb._mat(SNOW, 1.0), snow)
+	_multi(wb, CharacterBuilder.cyl(0.14, 0.25, 1.4, 6), wb._mat(Color(0.28, 0.2, 0.15), 0.95), trunks)
 
 
 static func _tree_blocked(x: float, z: float) -> bool:

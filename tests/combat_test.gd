@@ -254,7 +254,7 @@ func _vehicle(wanted) -> void:
 	check(wanted.pending_reports.size() <= before and reports == 1, "driving over the victims again adds no report")
 	await create_timer(2.8).timeout
 	check(wanted.heat == 1, "hit-and-run raises wanted level to 1 (heat %d)" % wanted.heat)
-	check(a.model.rotation.x != 0.0 or a.state == "flee", "victim is visibly laid out (no gore)")
+	check(a.model.rotation.x != 0.0 or a.state == "flee" or a._rag != null, "victim is visibly laid out (no gore)")
 
 
 func _consequences(wanted) -> void:

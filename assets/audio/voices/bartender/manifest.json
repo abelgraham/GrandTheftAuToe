@@ -1,0 +1,99 @@
+{
+  "character": "bartender",
+  "voice_id": "FGY2WhTYpPnrIDTdsKH5",
+  "model_id": "eleven_multilingual_v2",
+  "test_id": "bartender.greet.0",
+  "lines": [
+    {
+      "id": "bartender.greet.0",
+      "text": "What can I get ya?",
+      "audio": "res://assets/audio/voices/bartender/bartender.greet.0.res",
+      "request_sha256": "27508a0c548f2d1f82c7a05c7c081f191acb39c5ec51a7222d4f0ef3de65694c",
+      "audio_sha256": "ea4ad9c8ace1cef9425254c07b57e5bd3551827b9fb9d9d85dd4e25ee796078b"
+    },
+    {
+      "id": "bartender.greet.1",
+      "text": "Pull up a stool.",
+      "audio": "res://assets/audio/voices/bartender/bartender.greet.1.res",
+      "request_sha256": "7e9544c5a79a31e179af42adb4925d17c3123ec9e9553f7a2f58157a327b94b7",
+      "audio_sha256": "8bd4e78a38db422904154a45431a939902f6025fbebfd540a2212424c529dc28"
+    },
+    {
+      "id": "bartender.greet.2",
+      "text": "Cold one? Or something stronger?",
+      "audio": "res://assets/audio/voices/bartender/bartender.greet.2.res",
+      "request_sha256": "4090a7e2cd933cb8f4e4c0a50736dfec7570313f87a98125ec6227112fd6a7e4",
+      "audio_sha256": "0df440b00a32dce5c727c3e88ea1086c26bfc449f3b1bfdde937d62bd1e1eef5"
+    },
+    {
+      "id": "bartender.serve.0",
+      "text": "Here's your drink.",
+      "audio": "res://assets/audio/voices/bartender/bartender.serve.0.res",
+      "request_sha256": "2d18fe484760cc212c64c0ce1805d1ae8414b23f7dfeda1385688ebf4d76ebfc",
+      "audio_sha256": "82538f2597a79685059f220fb574129af6f6cdae46cf7c02c48b7e16c7515402"
+    },
+    {
+      "id": "bartender.serve.1",
+      "text": "Enjoy.",
+      "audio": "res://assets/audio/voices/bartender/bartender.serve.1.res",
+      "request_sha256": "aa55cb36db238ae2840f3fa96bbd2e18b5293675fcaf08b31eaa9cf269d0cafb",
+      "audio_sha256": "d8377d74bf97cbcb8ee436a1705e7de52c7f148f28370bb869afb3ce6c34b613"
+    },
+    {
+      "id": "bartender.serve.2",
+      "text": "That's a Minnesota Mule. Mostly ginger beer.",
+      "audio": "res://assets/audio/voices/bartender/bartender.serve.2.res",
+      "request_sha256": "96b0f667271a59f54f85ef7678eeb3295e82b19db1454dc16b058e3841585065",
+      "audio_sha256": "f0fd9145b442906099fa1d1e31c6ed79d288ec3ffa63cd129813f7844a3cb44f"
+    },
+    {
+      "id": "bartender.drunk.0",
+      "text": "I think you've had enough, hon.",
+      "audio": "res://assets/audio/voices/bartender/bartender.drunk.0.res",
+      "request_sha256": "5bfe2367404ae7d9c472b4bf74d688479edb73fd81f1cb223594901d60f741d3",
+      "audio_sha256": "1a7bdf1e2f1e5fd6ecd308f0f41cdc163c47ed2d651d0fbe6c06577d2b5f7372"
+    },
+    {
+      "id": "bartender.drunk.1",
+      "text": "Water's free. Take two.",
+      "audio": "res://assets/audio/voices/bartender/bartender.drunk.1.res",
+      "request_sha256": "0507e4513f1eacfe7e85444ac74634fb6fb5fdbfe22eb90408fc7bb742507c9d",
+      "audio_sha256": "485aa7c64d2f9feb5f4fe5f0dcd21aead31c5d27efb6e7e176108595b844e7f0"
+    },
+    {
+      "id": "bartender.drunk.2",
+      "text": "Do I need to call you a ride?",
+      "audio": "res://assets/audio/voices/bartender/bartender.drunk.2.res",
+      "request_sha256": "75315ea2e2e7cb7d4413d4bd03ed0ab467cff82dbdbea32d443ae0550636f350",
+      "audio_sha256": "9928cd5e4af20cf5b49063b8fa0514a21dc248c717ab3b703ea4f6062f12867b"
+    },
+    {
+      "id": "bartender.last_call.0",
+      "text": "Last call, everybody.",
+      "audio": "res://assets/audio/voices/bartender/bartender.last_call.0.res",
+      "request_sha256": "4b5fcad709c1701c491dc1fda77051dcbc1b0d16eeb1b954082f5662852d2ec1",
+      "audio_sha256": "27c1f3abef7295cf54619dee324a893bb3b4ac4ba9a6ab6a4f22d6abb648267f"
+    },
+    {
+      "id": "bartender.last_call.1",
+      "text": "Lights up in ten.",
+      "audio": "res://assets/audio/voices/bartender/bartender.last_call.1.res",
+      "request_sha256": "a6c8b00d578fe5a5a549ab56792145bb4ab4e51e0c768c9209f8b58ac2b9b07b",
+      "audio_sha256": "feca207a00b3636b8ebe8e858f6b86462e4bab8a33c33e1b119def33cb9fcc61"
+    },
+    {
+      "id": "bartender.robbed.0",
+      "text": "Take the register, I get paid hourly!",
+      "audio": "res://assets/audio/voices/bartender/bartender.robbed.0.res",
+      "request_sha256": "01d4f30fe69c675af88bff7319ecd4fb7b7a53c6fbdb670a44bdeaaefa415fbb",
+      "audio_sha256": "d30a25b95937df22e663fdbc95b56a70d6c8742fb232c8b92cdf81a3a50b2a93"
+    },
+    {
+      "id": "bartender.robbed.1",
+      "text": "Please don't shoot the bar!",
+      "audio": "res://assets/audio/voices/bartender/bartender.robbed.1.res",
+      "request_sha256": "d3cf46f2ce51cd49a85462dd21bde3fdd87ab967c305b9969cef1d938b7b7c4b",
+      "audio_sha256": "6c513fa108f290177630117fc2161a66697ec345658172956d29515968fe9e33"
+    }
+  ]
+}

@@ -50,3 +50,44 @@ Old clients keep working: nothing existing changes shape. New keys are extra and
 ## Rockville (west extension, local)
 - World limits: x -560..256 (TownLayout.X_MIN is -560). `map.json` must be re-exported from Godot after any footprint change (`test_collision.py` diffs it).
 - Officers, courier endpoints and respawns stay in the original St. Cloud and Sauk Rapids area. A wanted player who drives west into Rockville outruns the patrol graph: officers give up beyond 90 m and heat decays out of sight. Stoney's footprint is in `map.json` like every other building.
+
+## Parity update (walk-ins, 30 Hz, 6 stars, traffic, law). Local, not deployed
+
+All additive: the deployed client keeps working. Everything below is decided by the server.
+
+### Handshake and snapshots
+- `welcome` gains `tick` (int, snapshot rate in Hz, default 30: interval = 1/tick s), `max_heat` (6), `interiors` (bool: `map.json` has doorways, so build the world with `WorldBuilder.story_interiors`).
+- Interpolation hint: keep about 2 to 3 snapshots of delay (0.07 to 0.1 s at 30 Hz) and buffer at least 0.5 s of samples (>= 16). Do not assume a fixed interval; read `tick` and fall back to 20 when absent. Input rate is unchanged (server drops a connection above 70 frames/s).
+- Floats in `state` are rounded to 2 decimals.
+- `state.cars[i]`: new `style` (string: sedan, buick, cutlass, wagon, gt, muscle). Optional, **absent means 0**: `slip` (m/s sideways, + = car's right), `drift` (1), `ai` (1 = AI driver aboard, `driver` is 0: seat an NPC), `parked` (1 = untouched parked car).
+- Car ids: 1..8 free fleet (2 = gt, 5 = muscle), 101.. AI traffic (default 5, max 8), 201.. stealable parked cars (default 4, max 6). Ids never change meaning; a recycled car keeps its id and teleports.
+- `players[i].heat` is now 0..6. The old HUD clamps it to 3.
+
+### Driving
+- gt / muscle: top speed 38 / 32 m/s (turbo cheat capped at 48), grip/slip model, `input.jump` is the handbrake. Other cars are unchanged (23 m/s) and ignore it.
+
+### Events (server -> client)
+- `hit` gains: car hits `kx, kz` (knockback m/s), `speed` (impact m/s), `knock` (2 = knock-down at >= 6 m/s, ragdoll; 1 = stagger), `car`; melee `kx, kz, speed, knock:1`; crash `speed, knock:0, car`. `src` may also be `"police"` (no `kx`/`knock`).
+- `bump {id, car, speed, kx, kz}`: a 2 to 4 m/s nudge, no damage (flinch).
+- `shove {id, vid, kx, kz}`, `emote {id, kind}` (only to players within 40 m).
+- `officer_shot {officer, x, z, tx, tz, vid, hit}`: police cork (`officer` is an officer id, not a player id).
+- `carjack {id, car, kind: "traffic"|"parked", x, z, yaw}`: `id` took the car; for `traffic` spawn the ejected driver (cosmetic) at x, z.
+
+### Commands (client -> server)
+- `{type:"shove"}`: push the player in front (1.6 m), no damage or crime; 1 s cooldown, 2 s protection for the victim.
+- `{type:"emote", kind:"taunt"|"wave"|"talk"}`: 3 per 5 s; muted or downed players cannot.
+
+### Traffic and theft
+- Traffic drives fixed right-hand loops (St. Cloud ring road, both bridges, Hwy 23, Benton Drive), stops for people, officers and cars ahead, and is only simulated while players are connected. `interact` takes it when it moves at <= 6 m/s. Stuck or abandoned cars are recycled out of sight (45 s abandoned, 60 m clear).
+- Server flags: `--traffic 0..8`, `--parked 0..6`.
+- Static scenery cars in the town stay decorative online.
+
+### Law (replaces the 0..3 rules above)
+- Crimes: melee/cork +1 (up to 3 stars), hit-and-run/crash +2 (up to 4), officer +3 (up to 6), taking a parked car +1 (up to 2), carjacking traffic +2 (up to 3). The fleet cars 1..8 are free. Above 3 stars, one star at a time, 6 s apart.
+- Decay: 25 s per star at 3 and below, 12 s per star above.
+- Patrols per wanted player by stars 1..6: roaming only, 2, 3, 3, 4, 4 (total officers still <= 8); faster run, shorter arrest and quicker reinforcement as stars rise.
+- 4+ stars: officers fire corks (6 damage, 14 m, every 2 s, misses a target moving >= 6 m/s, never downs). The third hit within 8 s is an arrest.
+- Arrest and fine are unchanged.
+
+### Walk-in buildings
+- `server/map.json` was deliberately re-exported with `story_interiors` on (446 -> 1360 footprints; `map.gd` now sets it). Re-export after any world change. Deploy server and client together for matching walls; an old client only sees others walk into a facade.

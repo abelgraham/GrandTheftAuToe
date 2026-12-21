@@ -101,3 +101,207 @@ static func music() -> AudioStreamWAV:
 		var f: float = notes[idx]
 		s[i] = (sin(TAU * f * t) * 0.5 + sin(TAU * f * 2.0 * t) * 0.15) * env * 0.45
 	return _make(s, true)
+
+
+# ---------------------------------------------------------------- supercar voices
+static var _gt_loop: AudioStreamWAV
+static var _whoosh_loop: AudioStreamWAV
+static var _squeal_loop: AudioStreamWAV
+static var _pop_one: AudioStreamWAV
+
+
+## Supercar engine: one 110 Hz firing cycle built from harmonics (hard, high-revving, 8 cylinders
+## with uneven firing), tiled for an exact whole number of cycles so the loop is seamless at any
+## pitch_scale. Intake noise rides on top. Cheap to generate (web-safe): one cycle of maths.
+static func engine_gt() -> AudioStreamWAV:
+	if _gt_loop != null:
+		return _gt_loop
+	var f0 := 110.0
+	var cyc := int(round(RATE / f0))   # 200 samples
+	var cycles := 55
+	var one := PackedFloat32Array()
+	one.resize(cyc)
+	for i in cyc:
+		var ph := TAU * float(i) / cyc
+		var v := 0.0
+		for h in range(1, 13):
+			var amp := 1.0 / pow(float(h), 0.85)
+			if h % 2 == 0:
+				amp *= 1.15   # exhaust-note bite
+			v += amp * sin(ph * h + 0.6 * sin(ph * 2.0) * (1.0 if h < 4 else 0.0))
+		one[i] = v * 0.16
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 5150
+	var out := PackedFloat32Array()
+	out.resize(cyc * cycles)
+	var air := 0.0
+	var pat := [1.0, 0.82, 0.95, 0.78, 0.9, 0.86, 1.0, 0.8]
+	for c in cycles:
+		var amp: float = pat[c % 8] * rng.randf_range(0.93, 1.05)
+		for i in cyc:
+			air = lerpf(air, rng.randf_range(-1, 1), 0.35)
+			out[c * cyc + i] = amp * one[i] + 0.05 * air
+	_gt_loop = _make(out, true)
+	return _gt_loop
+
+
+## Turbo / intake whoosh: low-passed noise with a slow flutter, crossfaded at the seam.
+static func whoosh() -> AudioStreamWAV:
+	if _whoosh_loop != null:
+		return _whoosh_loop
+	var n := RATE
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 808
+	var raw := PackedFloat32Array()
+	raw.resize(n)
+	var a := 0.0
+	var b := 0.0
+	for i in n:
+		a = lerpf(a, rng.randf_range(-1, 1), 0.22)
+		b = lerpf(b, a, 0.35)
+		raw[i] = b * (0.7 + 0.3 * sin(TAU * 7.0 * float(i) / n)) * 1.6
+	var fade := RATE / 10
+	var s := PackedFloat32Array()
+	s.resize(n - fade)
+	for i in n - fade:
+		s[i] = raw[i]
+	for i in fade:   # fade the tail into the head so the loop has no click
+		var t := float(i) / fade
+		s[i] = raw[i] * t + raw[n - fade + i] * (1.0 - t)
+	_whoosh_loop = _make(s, true)
+	return _whoosh_loop
+
+
+## Tyre squeal: 1.5 kHz + 2.25 kHz tones with scrub noise and a stick-slip flutter (whole cycles).
+static func squeal() -> AudioStreamWAV:
+	if _squeal_loop != null:
+		return _squeal_loop
+	var n := RATE
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 33
+	var s := PackedFloat32Array()
+	s.resize(n)
+	var a := 0.0
+	for i in n:
+		var t := float(i) / RATE
+		a = lerpf(a, rng.randf_range(-1, 1), 0.5)
+		var flutter := 0.75 + 0.25 * sin(TAU * 13.0 * t)
+		s[i] = (0.2 * sin(TAU * 1500.0 * t + 2.0 * sin(TAU * 5.0 * t)) + 0.1 * sin(TAU * 2250.0 * t) + 0.12 * a) * flutter
+	_squeal_loop = _make(s, true)
+	return _squeal_loop
+
+
+## One exhaust pop / crackle (not looped).
+static func pop() -> AudioStreamWAV:
+	if _pop_one != null:
+		return _pop_one
+	var n := int(RATE * 0.16)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 77
+	var s := PackedFloat32Array()
+	s.resize(n)
+	for i in n:
+		var t := float(i) / RATE
+		s[i] = (0.7 * rng.randf_range(-1, 1) * exp(-60.0 * t) + 0.6 * sin(TAU * 95.0 * t) * exp(-30.0 * t)) * (1.0 - exp(-3000.0 * t))
+	_pop_one = _make(s, false)
+	return _pop_one
+
+
+# ---------------------------------------------------------------- feel: steps, doors, weather, guns
+static var _cache: Dictionary = {}
+
+
+## Short filtered-noise burst with an optional body tone. `lp` is the low-pass coefficient (1 = bright).
+static func _burst(key: String, secs: float, lp: float, decay: float, tone: float, tone_amp: float, noise_amp: float, grain := 0.0) -> AudioStreamWAV:
+	if _cache.has(key):
+		return _cache[key]
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash(key)
+	var n := int(RATE * secs)
+	var s := PackedFloat32Array()
+	s.resize(n)
+	var a := 0.0
+	var g := 1.0
+	for i in n:
+		var t := float(i) / RATE
+		a = lerpf(a, rng.randf_range(-1, 1), lp)
+		if grain > 0.0 and i % 90 == 0:
+			g = 1.0 - grain * rng.randf()   # crunching snow: uneven little grains
+		s[i] = (a * noise_amp * g + tone_amp * sin(TAU * tone * t)) * exp(-decay * t) * (1.0 - exp(-900.0 * t)) * (1.0 - float(i) / n)
+	_cache[key] = _make(s, false)
+	return _cache[key]
+
+
+static func step(surface: String, variant: int) -> AudioStreamWAV:
+	match surface:
+		"wood":
+			return _burst("wood%d" % variant, 0.12, 0.12, 38.0, 115.0 + variant * 14.0, 0.45, 0.8)
+		"hard":
+			return _burst("hard%d" % variant, 0.09, 0.45, 55.0, 190.0 + variant * 20.0, 0.12, 0.6)
+	return _burst("snow%d" % variant, 0.17, 0.55, 17.0, 70.0, 0.1, 0.75, 0.85)
+
+
+static func thud() -> AudioStreamWAV:
+	return _burst("thud", 0.28, 0.08, 17.0, 68.0, 0.7, 1.4)
+
+
+static func car_door() -> AudioStreamWAV:
+	return _burst("car_door", 0.3, 0.2, 22.0, 92.0, 0.55, 1.0)
+
+
+static func hit_tick() -> AudioStreamWAV:
+	return _burst("tick", 0.07, 0.6, 60.0, 1250.0, 0.35, 0.25)
+
+
+static func gunshot() -> AudioStreamWAV:
+	return _burst("gunshot", 0.32, 0.4, 19.0, 85.0, 0.5, 1.6)
+
+
+static func door() -> AudioStreamWAV:
+	if _cache.has("door"):
+		return _cache["door"]
+	var n := int(RATE * 0.5)
+	var s := PackedFloat32Array()
+	s.resize(n)
+	var ph := 0.0
+	for i in n:
+		var t := float(i) / RATE
+		ph += TAU * (340.0 + 190.0 * t + 25.0 * sin(TAU * 11.0 * t)) / RATE
+		var creak := 0.09 * sin(ph) * signf(sin(TAU * 34.0 * t)) * maxf(sin(PI * minf(t / 0.32, 1.0)), 0.0)
+		var latch := 0.4 * sin(TAU * 110.0 * t) * exp(-35.0 * maxf(t - 0.34, 0.0)) if t > 0.34 else 0.0
+		s[i] = creak + latch * (1.0 - float(i) / n)
+	_cache["door"] = _make(s, false)
+	return _cache["door"]
+
+
+## Looping noise bed, tail crossfaded into the head. `gust` swells it slowly (whole cycles per loop).
+static func _bed(key: String, secs: float, lp: float, amp: float, gust: float, hum: float) -> AudioStreamWAV:
+	if _cache.has(key):
+		return _cache[key]
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash(key)
+	var n := int(RATE * secs)
+	var fade := RATE / 4
+	var raw := PackedFloat32Array()
+	raw.resize(n + fade)
+	var a := 0.0
+	var b := 0.0
+	for i in n + fade:
+		a = lerpf(a, rng.randf_range(-1, 1), lp)
+		b = lerpf(b, a, lp)
+		var p := float(i % n) / n
+		raw[i] = b * amp * (1.0 - gust + gust * (0.5 + 0.5 * sin(TAU * p * 2.0) * cos(TAU * p * 3.0))) + hum * sin(TAU * 60.0 * float(i % n) / RATE)
+	var s := raw.slice(0, n)
+	for i in fade:
+		var t := float(i) / fade
+		s[i] = raw[i] * t + raw[n + i] * (1.0 - t)
+	_cache[key] = _make(s, true)
+	return _cache[key]
+
+
+static func wind() -> AudioStreamWAV:
+	return _bed("wind", 6.0, 0.09, 2.6, 0.75, 0.0)
+
+
+static func room_tone() -> AudioStreamWAV:
+	return _bed("room", 3.0, 0.03, 1.2, 0.0, 0.05)

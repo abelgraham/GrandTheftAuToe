@@ -27,7 +27,7 @@
     },
     {
       "id": "mission.buick",
-      "text": "Gary's Buick is out front. He's in Florida. Key's under the bumper.",
+      "text": "Corey's Buick is out front. He's in Florida. Key's under the bumper.",
       "audio": "res://assets/audio/voices/johnny/mission.buick.res",
       "request_sha256": "7d0623d2af71f838ec9da3d60ac15dca1c67b7077465e0b603cb0428280d8e52",
       "audio_sha256": "c5968694a6d4bb02c959e0355a78fcff2e6d47705592e4c5ccc80545e1235adf"
@@ -207,6 +207,62 @@
       "audio": "res://assets/audio/voices/johnny/johnny.react.5.res",
       "request_sha256": "922cd6ca31c342e5a29553fb5940b0273e6c3b9fb4352b77e3016c965ccd4d95",
       "audio_sha256": "b64d6b4ae5ed10e73af4e5b10697ed9388fcf4ec4384d5ec8b0c884a3a204944"
+    },
+    {
+      "id": "npc.ped_hit.0",
+      "text": "Ow! What was that for?",
+      "audio": "res://assets/audio/voices/johnny/npc.ped_hit.0.res",
+      "request_sha256": "d3e2bd5b9839a274a077615831a18de95cb732aa11232098c882a5d81ef787fd",
+      "audio_sha256": "bce42b63b0019013dc4bb7a7a8b265f7d780a66e285c796e852462816e3273ae"
+    },
+    {
+      "id": "npc.ped_hit.1",
+      "text": "I'm calling my sister!",
+      "audio": "res://assets/audio/voices/johnny/npc.ped_hit.1.res",
+      "request_sha256": "43976be25cf45c1b958c6d9e89e36072eeb98cffb752353b47e539e4db4875f4",
+      "audio_sha256": "092903dbb252d94a1e77ebfb3335e5d7e57c2dc887bf4452333d1a22e80f7019"
+    },
+    {
+      "id": "npc.ped_hit.2",
+      "text": "This is why I stay home!",
+      "audio": "res://assets/audio/voices/johnny/npc.ped_hit.2.res",
+      "request_sha256": "4dc9b595a7f51c51b8f1d0ce50d535eb41a023086ec625ec73c6c5c854c8caaf",
+      "audio_sha256": "cc2bfc8f3ab6e83fe33ed1f6e3e33dbd3e2088ba9c28cf8cc8352f4f68a0887c"
+    },
+    {
+      "id": "npc.ped_hit.3",
+      "text": "Rude! Very rude!",
+      "audio": "res://assets/audio/voices/johnny/npc.ped_hit.3.res",
+      "request_sha256": "cf3a8559243eb0c76b916873823042b2dbba9f260fb044453185b1f70580ce42",
+      "audio_sha256": "d06e89e19bc7195ea51fd8f2e82c1df0ef1ef51f9de2906c44b101787dfb8a3d"
+    },
+    {
+      "id": "npc.ped_bump.0",
+      "text": "Ope! Sorry, sorry, my fault!",
+      "audio": "res://assets/audio/voices/johnny/npc.ped_bump.0.res",
+      "request_sha256": "27cd12660f478e86fae86834053bc96a63748a11fefa8fa0c4d799206f520980",
+      "audio_sha256": "d1ae987e2a0aa142001aa36dacff828f411ea318ae5c1ed26ea953618823e8bb"
+    },
+    {
+      "id": "npc.ped_bump.1",
+      "text": "Ope, just gonna scoot by ya there.",
+      "audio": "res://assets/audio/voices/johnny/npc.ped_bump.1.res",
+      "request_sha256": "b54473fbbaafa4ccfa9ffafb7af0725836adb43d2f660219daebb9555d0bbac2",
+      "audio_sha256": "b303eb2e0ee496a38991d545d78be76f88c9310cb8e9d03196fb0e4358148d87"
+    },
+    {
+      "id": "npc.ped_bump.2",
+      "text": "Ope! Didn't see ya. Heck.",
+      "audio": "res://assets/audio/voices/johnny/npc.ped_bump.2.res",
+      "request_sha256": "5c357c102fde6bdba505536fb0cc213c5355a7b8242753695abdcbce887eead4",
+      "audio_sha256": "a57ca8c722f83b0daf4b23efaf96f36ef2d5bfc7d58e9fd64c1e7316228fa3dc"
+    },
+    {
+      "id": "npc.ped_bump.3",
+      "text": "Whoops! Pardon me, hon!",
+      "audio": "res://assets/audio/voices/johnny/npc.ped_bump.3.res",
+      "request_sha256": "eee14ff766ddc7d2bce4db1310a8ad2da740dd4dfe10d9ed6975691700d29ea5",
+      "audio_sha256": "a53116728a98eb0ef31cd2e671c69211a73c9d28b8fbed08d83e8f48cb4ae3b5"
     }
   ]
 }

@@ -1,0 +1,50 @@
+{
+  "character": "kayla",
+  "voice_id": "cgSgspJ2msm6clMCkdW9",
+  "model_id": "eleven_multilingual_v2",
+  "test_id": "kayla.hesitate.0",
+  "lines": [
+    {
+      "id": "kayla.hesitate.0",
+      "text": "Wait, is that a real... it's a cork gun. It's a cork gun. Right?",
+      "audio": "res://assets/audio/voices/kayla/kayla.hesitate.0.res",
+      "request_sha256": "9a676121cc50fee82a750818d084b6e9aa11af18d7186064ae505d38d3764459",
+      "audio_sha256": "a2b55eb66589fca49898ee0a616e15707e914ddf3a57209ec0d8af76d5b2f4d1"
+    },
+    {
+      "id": "kayla.hesitate.1",
+      "text": "Um. I'm not allowed to do this. Is anybody allowed to do this?",
+      "audio": "res://assets/audio/voices/kayla/kayla.hesitate.1.res",
+      "request_sha256": "4b54cc75b5f6347396a9e06ff6ec0b00fe537604427096b0e084193252e607ea",
+      "audio_sha256": "2410dbb54a5299263a59f677a0ea7412b3f610999d3dbec680c34f2255fa1e27"
+    },
+    {
+      "id": "kayla.comply.0",
+      "text": "Okay! Okay okay okay! Drawer's open, sorry, sorry!",
+      "audio": "res://assets/audio/voices/kayla/kayla.comply.0.res",
+      "request_sha256": "d01f6f7611f2c5e157b45b99518f9ff74d181bb0d46140c6971ea6aacbb503e2",
+      "audio_sha256": "ea8cf001fd24e6100a9f10996d8f7e163c15b3910027c5befb9ac396418fbbe2"
+    },
+    {
+      "id": "kayla.comply.1",
+      "text": "I'm just the Thursday girl! Take it!",
+      "audio": "res://assets/audio/voices/kayla/kayla.comply.1.res",
+      "request_sha256": "146bf6f8fc306586e693aedb1b41675ca5997014208522b634bab597055958e6",
+      "audio_sha256": "e8230f33129f4c6b0617677f68ceeb3742d526aa24c8b68d78fd7addc86efa32"
+    },
+    {
+      "id": "kayla.after.0",
+      "text": "I'm going to need a minute. And a hotdish.",
+      "audio": "res://assets/audio/voices/kayla/kayla.after.0.res",
+      "request_sha256": "bb0719ece3bdfe46801997cd4fe8be4ed5453550f095c853dcbaec83075bc5b2",
+      "audio_sha256": "f0205e1ce8da82df43019575d23e0f80818435791db3f23fdacae281a8ffce48"
+    },
+    {
+      "id": "kayla.cooldown.0",
+      "text": "I'm, uh, on break. A really long one.",
+      "audio": "res://assets/audio/voices/kayla/kayla.cooldown.0.res",
+      "request_sha256": "b24d1664f9090ab33ce9c751fe7edd8d92a8869823ee981bde467090ebccf75c",
+      "audio_sha256": "500de83d8513df83bc6103e41043ce3e402438a8d05718bfc2cd6a817de9c697"
+    }
+  ]
+}

@@ -6,7 +6,7 @@ extends Node3D
 const SHOW_RANGE := 35.0
 const H := 6.8
 const KIND_COLOR := {"guns": Color(1.0, 0.45, 0.2), "food": Color(0.4, 0.9, 0.4)}
-const KIND_ICON := {"guns": "[+]", "food": "[o]"}
+const KIND_ICON := {"guns": "ARMS", "food": "FOOD"}   # text tags, matching the menus (no ASCII art)
 
 const LANDMARK_RANGE := 70.0
 const PARK_COLOR := Color(0.35, 0.85, 0.5)
@@ -46,7 +46,9 @@ static func _label(text: String, col: Color, px: float) -> Label3D:
 	l.fixed_size = false
 	l.pixel_size = px
 	l.modulate = col
-	l.outline_size = 12
+	l.outline_size = 14
+	l.outline_modulate = Color(UiKit.BANDANA, 0.95)
+	l.font = UiKit.bold_font()
 	l.font_size = 48
 	l.shaded = false
 	l.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -95,7 +97,7 @@ func setup(g: Node) -> void:
 		n.name = "Shop_" + str(id)
 		n.position = (b["door"] as Vector3) + Vector3(0, H, 0)
 		n.add_child(_diamond(0.28, col))
-		var l := _label("%s %s" % [KIND_ICON.get(b.get("kind", ""), "[*]"), b["name"]], col, 0.011)
+		var l := _label("%s  %s" % [KIND_ICON.get(b.get("kind", ""), "SHOP"), str(b["name"]).to_upper()], col, 0.011)
 		l.position = Vector3(0, 0.75, 0)
 		n.add_child(l)
 		var beam := CylinderMesh.new()
@@ -125,7 +127,7 @@ func setup(g: Node) -> void:
 		landmark_markers[lm["id"]] = ln
 	beacon = Node3D.new()
 	beacon.name = "ObjectiveBeacon"
-	var gold := Color(1.0, 0.85, 0.2)
+	var gold := UiKit.GOLD_HI
 	var cyl := CylinderMesh.new()
 	cyl.top_radius = 0.5
 	cyl.bottom_radius = 0.9

@@ -4,7 +4,7 @@ After=network.target
 
 [Service]
 WorkingDirectory=%h/.local/share/autoe/current
-Environment=GAME_BIND=127.0.0.1 GAME_PORT=9443 GUEST_PORT=9444 PLAYER_LIMIT=16 TICK=20
+Environment=GAME_BIND=127.0.0.1 GAME_PORT=9443 GUEST_PORT=9444 PLAYER_LIMIT=16 TICK=30
 EnvironmentFile=-%h/.local/share/autoe/server.env
 ExecStart=/usr/bin/python3 -B -s serve.py --data %h/.local/share/autoe/profiles --bind ${GAME_BIND} --port ${GAME_PORT} --guest-port ${GUEST_PORT} --limit ${PLAYER_LIMIT} --tick ${TICK} --cert %h/.local/share/autoe/tls/server.crt --key %h/.local/share/autoe/tls/key.pem
 UMask=0077

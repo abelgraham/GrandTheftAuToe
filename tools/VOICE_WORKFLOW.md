@@ -27,3 +27,11 @@ Use Godot 4.8, Python 3 and Linux. Set `GODOT_BIN` if Godot is outside PATH. Set
 5. Unset the key. Run `python3 tools/aaron_voice.py verify` for offline hash and playback checks. Commit the manifest and matching resources together.
 
 The development cache lives under `$XDG_CACHE_HOME/GrandTheftAuToe/elevenlabs` (defaults to `~/.cache`). It contains raw MP3s, never credentials. Keep it private. A pending marker after an interrupted request blocks silent retries. Check the provider history and recover the corresponding MP3 into the cache under the same fingerprint before retrying. Remove a pending marker without recovering the file only if you verified the request was never charged.
+
+## Full cast build
+
+`python3 -B tools/voice_build.py` lists coverage and the character estimate offline. Add `--execute` with `ELEVENLABS_API_KEY` (or `ELEVENLABS_KEY_FILE`) to build missing or changed lines; run `--import` afterwards, then `tests/voice_coverage_test.gd`. New lines need no code: the inventory reads NpcLines, MissionData and the hard-coded strings. `VoiceBank` resolves (speaker, subtitle) to a clip at run time.
+
+`tools/voice_cast.py` designs dedicated Minnesotan voices. It needs a key with the `voice_generation` permission and has not run successfully yet. After it does, copy the new ids from voice_map.json into `CAST` in voice_build.py.
+
+Pending for Oz: run `python3 -B tools/oz_minnesota.py`, then the build. That rewrites Oz's lines and re-records them with the account's generated voice "Oz" (kCsSdctxeSyWoN8e3Mmw, "More American, Minnesota"). Building without the rewrite also switches Oz to that voice; restore zbwJHrQt2l86JeET4PxH in CAST to keep the cloned one.

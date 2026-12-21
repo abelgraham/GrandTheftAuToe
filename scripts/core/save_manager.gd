@@ -22,7 +22,7 @@ func save_game(spawn_pos: Vector3 = spawn) -> bool:
 		state = Missions.checkpoint["economy"]
 	var data := {
 		"version": GameConfig.SAVE_VERSION,
-		"cash": state["cash"],
+		"cash": maxi(0, int(state["cash"]) - Economy.hot_cash),   # hot bank loot is never saved
 		"fund": state["fund"],
 		"contributions": state["contributions"],
 		"completed": Missions.completed.keys(),
@@ -30,6 +30,8 @@ func save_game(spawn_pos: Vector3 = spawn) -> bool:
 		"arsenal": state["arsenal"],
 		"weight": state["weight"],
 		"tills": Economy.tills,
+		"bank": [Economy.bank_stock, Economy.bank_heists],
+		"show": [Economy.show_earned, Economy.shows_done, Economy.show_fresh, Economy.show_cooldown, Economy.chair_quest],
 	}
 	var tmp := PATH + ".tmp"
 	var f := FileAccess.open(tmp, FileAccess.WRITE)
@@ -70,11 +72,27 @@ func load_game() -> bool:
 			var balance: Variant = balances.get(shop)
 			if balance is float and is_finite(balance):
 				Economy.tills[shop] = clampf(balance, 0.0, GameConfig.TILL_CAP)
+	Economy.bank_stock = 1.0
+	Economy.bank_heists = 0
+	Economy.hot_cash = 0
+	var bank: Variant = d.get("bank", [])
+	if bank is Array and (bank as Array).size() == 2 and (bank[0] is float) and is_finite(bank[0]) and (bank[1] is float):
+		Economy.bank_stock = clampf(bank[0], 0.0, 1.0)
+		Economy.bank_heists = clampi(int(bank[1]), 0, 1000)
 	Economy.restore({
 		"cash": maxi(0, int(d["cash"])),
 		"fund": clampi(int(d["fund"]), 0, 1_000_000),
 		"contributions": d.get("contributions", []),
 	})
+	# saves from before the show have no "show" entry; anyone who had chipped in keeps the chair side quest
+	var show: Variant = d.get("show", [])
+	var ok: bool = show is Array and (show as Array).size() == 5 and show[0] is float and show[1] is float and show[2] is float and show[3] is float and show[4] is bool
+	Economy.show_earned = clampi(int(show[0]), 0, 1_000_000) if ok else 0
+	Economy.shows_done = clampi(int(show[1]), 0, 100000) if ok else 0
+	Economy.show_fresh = clampi(int(show[2]), 0, 3) if ok else 0
+	Economy.show_cooldown = clampf(show[3], 0.0, 90.0) if ok else 0.0
+	Economy.chair_quest = show[4] if ok else Economy.fund > GameConfig.PAYMENT_DUE
+	Economy.changed.emit()
 	Missions.completed.clear()
 	for id in d.get("completed", []):
 		Missions.completed[str(id)] = true

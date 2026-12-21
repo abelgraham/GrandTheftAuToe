@@ -36,6 +36,7 @@ var _talk_cd := 6.0
 var spawned_total := 0
 var despawned_total := 0
 var enabled := true
+var _pair_at := 0
 
 
 func setup(p_player: Node3D, p_actors: Node, seed_value := 0) -> void:
@@ -46,6 +47,10 @@ func setup(p_player: Node3D, p_actors: Node, seed_value := 0) -> void:
 	else:
 		rng.randomize()
 	_build_graph()
+	if player != null and player.has_signal("shot_result"):
+		player.connect("shot_result", func(_r: Dictionary) -> void:
+			if Weapons.is_gun(player.get("weapon_id")):
+				PedSocial.event(get_tree(), player.global_position, 3))
 
 
 # ------------------------------------------------------------------ geometry
@@ -310,12 +315,45 @@ func tick() -> void:
 			continue
 		live += 1
 		_bark(ped, d)
+	_watch_crashes()
+	_pair_up()
 	var spawns := 0
 	while live < BUDGET and spawns < 3:
 		if spawn_one() == null:
 			break
 		live += 1
 		spawns += 1
+
+
+## Fresh dents on any car near the player draw a crowd.
+func _watch_crashes() -> void:
+	for n in get_tree().get_nodes_in_group("vehicles"):
+		var v := n as Node3D
+		var dmg := float(v.get_meta("crash_damage", 0.0))
+		var seen := float(v.get_meta("crash_seen", 0.0))
+		if dmg == seen:
+			continue
+		v.set_meta("crash_seen", dmg)
+		if dmg - seen > 0.02 and v.global_position.distance_to(player.global_position) < 50.0:
+			PedSocial.event(get_tree(), v.global_position, 2 if dmg - seen > 0.15 else 1)
+
+
+## Now and then two walkers near the player stop for a chat.
+func _pair_up() -> void:
+	var now := Time.get_ticks_msec()
+	if now < _pair_at:
+		return
+	var free: Array = ambient_peds().filter(func(p) -> bool:
+		return p.state == "walk" and p.act == "" and PedSocial.calm(p) and not p.has_node("TalkBox") \
+			and p.global_position.distance_to(player.global_position) < 30.0)
+	for i in free.size():
+		for j in range(i + 1, free.size()):
+			var a: Node3D = free[i]
+			var b: Node3D = free[j]
+			if a.global_position.distance_to(b.global_position) < 6.0 and not on_road(a.global_position.lerp(b.global_position, 0.5)):
+				_pair_at = now + rng.randi_range(20000, 35000)
+				PedSocial.pair(a, b)
+				return
 
 
 ## Passers-by mutter a line when the player walks close; hit ones complain once.
@@ -326,7 +364,7 @@ func _bark(ped: PedNPC, d: float) -> void:
 		return
 	if ped.state == "walk" and ped.has_meta("hit_bark"):
 		ped.remove_meta("hit_bark")
-	if d < 5.0 and _talk_cd <= 0.0 and ped.state == "walk" and rng.randf() < 0.25:
+	if d < 5.0 and _talk_cd <= 0.0 and ped.state == "walk" and ped.act == "" and not ped.has_node("TalkBox") and rng.randf() < 0.25:
 		_talk_cd = rng.randf_range(10.0, 20.0)
 		var group := "ped_m" if (ped.look_seed & 1) == 0 else "ped_f"
 		var topic := ".greet" if rng.randf() < 0.6 else ".weather"

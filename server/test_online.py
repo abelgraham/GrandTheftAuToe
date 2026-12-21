@@ -72,7 +72,7 @@ class TestServer:
         self.url = f"{'wss' if self.tls else 'ws'}://127.0.0.1:{port}/"
         with self.log.open("ab") as log:
             self.process = await asyncio.create_subprocess_exec(
-                sys.executable, HERE / "serve.py", "--bind", "127.0.0.1", "--port", port,
+                sys.executable, HERE / "serve.py", "--bind", "127.0.0.1", "--port", port, "--traffic", "0", "--parked", "0",
                 "--data", self.data, "--limit", str(self.limit), "--tick", "20", *self.tls_args, *self.extra,
                 env=self.env, stdout=log, stderr=log)
         async with asyncio.timeout(8):
@@ -189,12 +189,14 @@ async def drive_route(ws, uid, car_id, route, seen, radius=5.0, limit=45, backup
             continue
         want = math.atan2(-(tx - car["x"]), -(tz - car["z"]))
         diff = wrap(want - car["yaw"])
-        await send(ws, "input", x=max(-1., min(1., -diff * 3)), z=-1 if abs(diff) < .5 else -.45,
-                   run=False, jump=False)
+        throttle = -1 if abs(diff) < .5 else -.45
+        if car["speed"] > 14:     # the gt goes far faster than this bang-bang driver can steer
+            throttle = 0
+        await send(ws, "input", x=max(-1., min(1., -diff * 3)), z=throttle, run=False, jump=False)
     else:
         raise AssertionError(f"car {car_id} stuck at {car['x']:.1f},{car['z']:.1f} heading for {route[index]}")
     for _ in range(100):  # brake to a stop so the driver may leave
-        await send(ws, "input", x=0, z=0, run=False, jump=False)
+        await send(ws, "input", x=0, z=1 if car["speed"] > 4 else 0, run=False, jump=False)   # the gt coasts a long way
         car = next(c for c in (await latest(ws))["cars"] if c["id"] == car_id)
         if os.environ.get("TRACE"):
             print("brake", car["x"], car["speed"], flush=True)

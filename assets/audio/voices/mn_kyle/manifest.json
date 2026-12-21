@@ -1,0 +1,92 @@
+{
+  "character": "mn_kyle",
+  "voice_id": "TX3LPaxmHKxFdv7VOQHJ",
+  "model_id": "eleven_multilingual_v2",
+  "test_id": "npc.ped_hit.0",
+  "lines": [
+    {
+      "id": "npc.ped_hit.0",
+      "text": "Ow! What was that for?",
+      "audio": "res://assets/audio/voices/mn_kyle/npc.ped_hit.0.res",
+      "request_sha256": "b1ed219a4a7478c41aa0c94bdf750bee46fb3beaa41d8444cc3850e11d77dc33",
+      "audio_sha256": "67ffd17d666096527c9223341691fbf4dec660318ee30a995d5c3b22c392600d"
+    },
+    {
+      "id": "npc.ped_hit.1",
+      "text": "I'm calling my sister!",
+      "audio": "res://assets/audio/voices/mn_kyle/npc.ped_hit.1.res",
+      "request_sha256": "423508dbdfc383f6c18a9d2188845c0e2e68290a3d9afdac6c3680309cc2e5f6",
+      "audio_sha256": "af56ace5d2959e8315cb07ab677826bb8b3c7b1d37d05bc46bd184df076d2ab9"
+    },
+    {
+      "id": "npc.ped_hit.2",
+      "text": "This is why I stay home!",
+      "audio": "res://assets/audio/voices/mn_kyle/npc.ped_hit.2.res",
+      "request_sha256": "73d37b279789dd07dd3d6b69791eb1bb5d2cd5fb9550c98dfbd248428d7c9e68",
+      "audio_sha256": "ab6c6a061b4fbeb498dd9a3a7def035a38ef273883a7e1e10512b011b50d091c"
+    },
+    {
+      "id": "npc.ped_hit.3",
+      "text": "Rude! Very rude!",
+      "audio": "res://assets/audio/voices/mn_kyle/npc.ped_hit.3.res",
+      "request_sha256": "93c78adac147361bd00c92b34e965abfc5eb8d12559b275895eb78a9b25db3d0",
+      "audio_sha256": "a566401086023b48d00a96c779b0f730f8b271f28fa5830442994488dfd1bf56"
+    },
+    {
+      "id": "npc.ped_bump.0",
+      "text": "Ope! Sorry, sorry, my fault!",
+      "audio": "res://assets/audio/voices/mn_kyle/npc.ped_bump.0.res",
+      "request_sha256": "e13e6d56435a33d88cc98f926d167bd96ac2e48e118eace578a7f6d6efe33a71",
+      "audio_sha256": "ea5e01d6e26e49baa7668dc5b9ef474b6dbfa1031b780a9cf852e85fc223ea62"
+    },
+    {
+      "id": "npc.ped_bump.1",
+      "text": "Ope, just gonna scoot by ya there.",
+      "audio": "res://assets/audio/voices/mn_kyle/npc.ped_bump.1.res",
+      "request_sha256": "6749f89c75c6167721c490cf8952b910b7fdf3a83c777f11081f2ac3ea8ad686",
+      "audio_sha256": "f875d53a712b34105cd879bbf33ba3de63544f7c21133eb98591fd8942150b6a"
+    },
+    {
+      "id": "npc.ped_bump.2",
+      "text": "Ope! Didn't see ya. Heck.",
+      "audio": "res://assets/audio/voices/mn_kyle/npc.ped_bump.2.res",
+      "request_sha256": "1ef58111dea7b96924ed9972bcac876f2a56e7c823a42eff42bddb4d4a0bd914",
+      "audio_sha256": "c4dab3551066beb8f7ae442c05f60474dca78ef0cf4081ce5f06bc6a62835d67"
+    },
+    {
+      "id": "npc.ped_bump.3",
+      "text": "Whoops! Pardon me, hon!",
+      "audio": "res://assets/audio/voices/mn_kyle/npc.ped_bump.3.res",
+      "request_sha256": "3df00429bb0202e24574d310ac7d471ec48476ca7d4490e1dee9a5f301c492d6",
+      "audio_sha256": "248344e40975d60322c6e557853e352aef6e7a6c9aac101e3a5e8a7b51f0583b"
+    },
+    {
+      "id": "bump_kyle.0",
+      "text": "Ope, my bad, dude.",
+      "audio": "res://assets/audio/voices/mn_kyle/bump_kyle.0.res",
+      "request_sha256": "0cd4095b1772611df0480fb6a3292c83d281083b77955f38ce18316a45cbd612",
+      "audio_sha256": "49ed9995942eccbd3fc0affaa5824d31e0373fbca8da62835eb4874bb02143f0"
+    },
+    {
+      "id": "bump_kyle.1",
+      "text": "Whoa. Okay. That's, uh, that's fine.",
+      "audio": "res://assets/audio/voices/mn_kyle/bump_kyle.1.res",
+      "request_sha256": "71fb5db0efec1312dbbf57f5fe1941fb38db656e64ff99d79bf1d0f483f0aa05",
+      "audio_sha256": "012ad51620e293e792dd752ca1e5ea9a9a3981454b52e90f55bfef020fe0c652"
+    },
+    {
+      "id": "bump_kyle.2",
+      "text": "Sorry, sorry. Wasn't lookin'.",
+      "audio": "res://assets/audio/voices/mn_kyle/bump_kyle.2.res",
+      "request_sha256": "fba2faf0ce2dea9db6d55ad425f420c219208f60c01b52f8bf39a8800e1fafcc",
+      "audio_sha256": "c389254c47496d0254299845fd80c9e0fc4044b547a6d20108322f35cb2050b9"
+    },
+    {
+      "id": "bump_kyle.3",
+      "text": "You good? Yeah. You're good.",
+      "audio": "res://assets/audio/voices/mn_kyle/bump_kyle.3.res",
+      "request_sha256": "bae38068aa32b15a02c1deb36d122572a0f6bc7554bd820e075075de72fe6e72",
+      "audio_sha256": "2364f620d2be4fa9f7c3d9b26da325e80ae66b109ace9512940b841cb66f9d84"
+    }
+  ]
+}

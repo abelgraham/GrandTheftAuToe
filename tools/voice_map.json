@@ -1,0 +1,95 @@
+{
+  "_comment": "Character voices. All are existing account voices (voice design is not permitted for the current key). The cast used by tools/voice_build.py is CAST/ALIAS there; aaron and johnny are never modified.",
+  "price_per_char_usd": 0.0003,
+  "voices": {
+    "oz": {
+      "voice_id": "kCsSdctxeSyWoN8e3Mmw",
+      "authorized": true,
+      "who": "Oz the dog, dry and unbothered"
+    },
+    "mn_dale": {
+      "voice_id": "iP95p4xoKVk53GoZ742B",
+      "authorized": true,
+      "who": "Dale: older man, understated, 'ope' and 'for cripes' sake'"
+    },
+    "mn_judy": {
+      "voice_id": "EXAVITQu4vr4xnSDxMaL",
+      "authorized": true,
+      "who": "Judy: middle-aged woman, passive-polite, steel under the nice"
+    },
+    "mn_kyle": {
+      "voice_id": "TX3LPaxmHKxFdv7VOQHJ",
+      "authorized": true,
+      "who": "Kyle: twenty-something, mumbly, apologetic"
+    },
+    "mn_arlene": {
+      "voice_id": "SAz9YHcvj6GT2YYXdXww",
+      "authorized": true,
+      "who": "Arlene: older woman, church-basement gossip"
+    },
+    "mn_marge": {
+      "voice_id": "hpp4J3VqNfWAUOO0d1Us",
+      "authorized": true,
+      "who": "Marge: bank teller, calm to a fault"
+    },
+    "mn_gary": {
+      "voice_id": "nPczCjzI2devNBz1zQrb",
+      "authorized": true,
+      "who": "Corey: bank guard near retirement"
+    },
+    "mn_lowell": {
+      "voice_id": "pNInz6obpgDQGcFmaJgB",
+      "authorized": true,
+      "who": "Lowell: bank manager, over-calm, fusses over forms"
+    },
+    "mn_nygaard": {
+      "voice_id": "cjVigY5qzO86Huf0OWal",
+      "authorized": true,
+      "who": "Officer Nygaard: patient, tired, polite cop"
+    },
+    "cop": {
+      "who": "cop",
+      "voice_id": "cjVigY5qzO86Huf0OWal",
+      "authorized": true
+    },
+    "bartender": {
+      "who": "bartender",
+      "voice_id": "FGY2WhTYpPnrIDTdsKH5",
+      "authorized": true
+    },
+    "patron": {
+      "who": "patron",
+      "voice_id": "N2lVS1w4EtoT3dr4eOWO",
+      "authorized": true
+    },
+    "vendor": {
+      "who": "vendor",
+      "voice_id": "CwhRBWXzGAHq8TQ4Fs17",
+      "authorized": true
+    },
+    "cheeto": {
+      "who": "cheeto",
+      "voice_id": "pqHfZKP75CvOlQylNhV4",
+      "authorized": true
+    },
+    "doris": {
+      "who": "doris",
+      "voice_id": "XrExE9yKIg1WjnnlVkGX",
+      "authorized": true
+    },
+    "ped_m": {
+      "who": "ped_m",
+      "voice_id": "bIHbv24MWmeRgasZH58o",
+      "authorized": true
+    },
+    "ped_f": {
+      "who": "ped_f",
+      "voice_id": "cgSgspJ2msm6clMCkdW9",
+      "authorized": true
+    }
+  },
+  "never_voice": [
+    "aaron",
+    "johnny"
+  ]
+}

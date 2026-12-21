@@ -38,6 +38,160 @@
       "audio": "res://assets/audio/voices/doris/doris.thanks.1.res",
       "request_sha256": "ab78fa0d0f821078a2c2843fce826c674b24de5630a802b35cff68c1575c1ae2",
       "audio_sha256": "2299d5838697d9c73660a2518890494463153b57d327f1901abdd5bd2181ca5b"
+    },
+    {
+      "id": "npc.ped_hit.0",
+      "text": "Ow! What was that for?",
+      "audio": "res://assets/audio/voices/doris/npc.ped_hit.0.res",
+      "request_sha256": "08834eced0c89e62eaf4e2cd9de600cb36072f6b6940e2aac3dc3ec2c9bfb316",
+      "audio_sha256": "ff49d4b7f6c185ae615ca494bc7aeca17ca7b0cc10869ec006cd87d50c8ec56d"
+    },
+    {
+      "id": "npc.ped_hit.1",
+      "text": "I'm calling my sister!",
+      "audio": "res://assets/audio/voices/doris/npc.ped_hit.1.res",
+      "request_sha256": "55082467f606bec0055c7d784184aa602dae97f628fa5ed21efca88cc04da5ac",
+      "audio_sha256": "73aa2d2437c8df78311ba4a81b64415fcc1d2338ade49991a45f018d711749dc"
+    },
+    {
+      "id": "npc.ped_hit.2",
+      "text": "This is why I stay home!",
+      "audio": "res://assets/audio/voices/doris/npc.ped_hit.2.res",
+      "request_sha256": "57047b992b3436086893fe01aa5709a40ff788ca7d9665824bddc6edfa7d26d2",
+      "audio_sha256": "57f265d9aee644b2e83d031d8f45a0795412b203c577b32d7048d9941caf3577"
+    },
+    {
+      "id": "npc.ped_hit.3",
+      "text": "Rude! Very rude!",
+      "audio": "res://assets/audio/voices/doris/npc.ped_hit.3.res",
+      "request_sha256": "affc3c118cce5d3d0006f4c1fabe38531862cb0c587a65d264b2b4f2c66a4bd0",
+      "audio_sha256": "4989dde9d375d8a6a00dd14f0d1f18a8539fd110b6e806b59403657a49b406f0"
+    },
+    {
+      "id": "npc.ped_bump.0",
+      "text": "Ope! Sorry, sorry, my fault!",
+      "audio": "res://assets/audio/voices/doris/npc.ped_bump.0.res",
+      "request_sha256": "f9b35389da4ec9b25a5ea5f398cd41e299f4a8f3dcb7552ba264fd64c6c53e44",
+      "audio_sha256": "c1ed7030716d8b58d6d8fb3a8f5753f4f1e73ed31922018dfe6b28551615b15e"
+    },
+    {
+      "id": "npc.ped_bump.1",
+      "text": "Ope, just gonna scoot by ya there.",
+      "audio": "res://assets/audio/voices/doris/npc.ped_bump.1.res",
+      "request_sha256": "f8224daa551e59c2926c291934b24369e4d6d88dc7e1ddd64b22280fd46ded14",
+      "audio_sha256": "950defb1bf5f47217c53dceff78f613a7be6ebbe096bf6062c4a47d39f1c2808"
+    },
+    {
+      "id": "npc.ped_bump.2",
+      "text": "Ope! Didn't see ya. Heck.",
+      "audio": "res://assets/audio/voices/doris/npc.ped_bump.2.res",
+      "request_sha256": "3776d83fbe8c652b124a7840c01572928af0c0657839099cfd9a6d7e32d20701",
+      "audio_sha256": "9f93242a1f03a4b9cac6721d0f65075c0e0b64b104386fcd74c6c88f6c1b997c"
+    },
+    {
+      "id": "npc.ped_bump.3",
+      "text": "Whoops! Pardon me, hon!",
+      "audio": "res://assets/audio/voices/doris/npc.ped_bump.3.res",
+      "request_sha256": "031033c13250e9ddcbf6e9d3a499b210693b269854c07f1c730fa99afd59074a",
+      "audio_sha256": "dcb79fa1546f66045f879398b0e258c9ad44b281237c7ec1de1ea3dc52e59f7b"
+    },
+    {
+      "id": "npc.clerk_weight_1.0",
+      "text": "Back for more? Your jacket's getting cozy.",
+      "audio": "res://assets/audio/voices/doris/npc.clerk_weight_1.0.res",
+      "request_sha256": "7e7fdcacf381a16439060cc9ebe0722e0c4a5658bf817b67560dbbb59fc5307f",
+      "audio_sha256": "3e49a711867c5c48847af1cdca9dc47de861dc4294d19f443fe158fa1006d459"
+    },
+    {
+      "id": "npc.clerk_weight_1.1",
+      "text": "Someone's been enjoying the curds.",
+      "audio": "res://assets/audio/voices/doris/npc.clerk_weight_1.1.res",
+      "request_sha256": "12b5089086a746488e2f4fb711b7956b8190b4b42913583c39d6686c34ce4225",
+      "audio_sha256": "2592b3455e0cb799ac22f650d28fee061a78e96d6960c6e9ced74d86b4ce36cc"
+    },
+    {
+      "id": "npc.clerk_weight_2.0",
+      "text": "The booth's gonna need an extra inch for you.",
+      "audio": "res://assets/audio/voices/doris/npc.clerk_weight_2.0.res",
+      "request_sha256": "236ef2c1b7b1907b3bdf56acbff61ebadeda8d1d61aaeb3196ba46c021eca805",
+      "audio_sha256": "875c21f6a47cd546730d3435d96ac17cfe1b2b49b3c1cf669822165f284b4993"
+    },
+    {
+      "id": "npc.clerk_weight_2.1",
+      "text": "You're our best customer. Don't tell the others.",
+      "audio": "res://assets/audio/voices/doris/npc.clerk_weight_2.1.res",
+      "request_sha256": "b231f52ca63cd7d847132e8032786fac145fd02106ead3d7ddc225e051bba415",
+      "audio_sha256": "bc24e0f258a63b0bd87333aa8ee0cae7a477d0fc78c8d5f2f5ecb90a2c32e758"
+    },
+    {
+      "id": "npc.clerk_weight_3.0",
+      "text": "Sir, the doorframe is nervous.",
+      "audio": "res://assets/audio/voices/doris/npc.clerk_weight_3.0.res",
+      "request_sha256": "49643407d98fdcdd6c3e31826abccde6cbb6445a703499f483f5669a2f5716f0",
+      "audio_sha256": "6829b6e6b9b9657b2a7e0e34de527b6322380fec26bee4092eb98d0127d026b0"
+    },
+    {
+      "id": "npc.clerk_weight_3.1",
+      "text": "We might need a bigger tray. And a bigger door.",
+      "audio": "res://assets/audio/voices/doris/npc.clerk_weight_3.1.res",
+      "request_sha256": "386aa8ec5d43358fc2383cc21e544aaccac3b66f871fdfbed5876e50e2668c2f",
+      "audio_sha256": "8825dd9287e41986efdb7e12d800c396b741d72f9d822346ef294a3bffffe8c5"
+    },
+    {
+      "id": "npc.doris_chat.0",
+      "text": "They say it'll snow again by Tuesday. They always say that.",
+      "audio": "res://assets/audio/voices/doris/npc.doris_chat.0.res",
+      "request_sha256": "996a02ae4c29ef72f35653f72abe183dacb4a8b17f34215c4810dce9107b5b6e",
+      "audio_sha256": "d00144fc6f62c0fd4cedc445da40d5ccfdfa5b9d1bfcbbbddeaa665de39d4acd"
+    },
+    {
+      "id": "npc.doris_chat.1",
+      "text": "I knew your mother. She also couldn't park.",
+      "audio": "res://assets/audio/voices/doris/npc.doris_chat.1.res",
+      "request_sha256": "b453b937f52be49e23913d677fbbc709660f46fb89c24123c32588ace4a536cb",
+      "audio_sha256": "1f5396173f86bf6793dd3953394a57e1aa0ccccb4b737a4bcc71756b84442708"
+    },
+    {
+      "id": "npc.doris_chat.2",
+      "text": "That dog of yours has opinions, dear.",
+      "audio": "res://assets/audio/voices/doris/npc.doris_chat.2.res",
+      "request_sha256": "3610924308af7095bdf5bb9e9a8dd8f98e0c901f151a98eaa188631f7fb79065",
+      "audio_sha256": "2ac752ea1279c62b9741cb91960919c09cd8f6c08ca5c53509cfbddf09e32bc8"
+    },
+    {
+      "id": "npc.doris_chat.3",
+      "text": "The pie at the Hut used to have actual raisins.",
+      "audio": "res://assets/audio/voices/doris/npc.doris_chat.3.res",
+      "request_sha256": "afe35c3a4f877c453bd8f98eb5ced5e7d8b80e0fbce09296d08d25b52fbcb578",
+      "audio_sha256": "fbefabdbd8ac2331d286d1b498b904ea7ac123a12da4dbad08678aabda255c36"
+    },
+    {
+      "id": "doris.weight.0",
+      "text": "You've filled out, dear. Good. You were a rail.",
+      "audio": "res://assets/audio/voices/doris/doris.weight.0.res",
+      "request_sha256": "8571c566c5164f0cc07e224544e6763f6d7ea3e445f64dd5ed9d29309febe138",
+      "audio_sha256": "6f4b2fb214399a52db6de6f80bb5b8e885f91115d7d7bea202efe492b8a49b8c"
+    },
+    {
+      "id": "doris.weight.1",
+      "text": "My word, you're wider than my casserole dish.",
+      "audio": "res://assets/audio/voices/doris/doris.weight.1.res",
+      "request_sha256": "08b67f3bcc0091a787b97e57e9164b0a06c809c6f9aa9c0c255cfb5317b78bbf",
+      "audio_sha256": "0e412c11617b38a3cc65cd867a0197163528db7332a3e925a41de0b09e1f37e6"
+    },
+    {
+      "id": "doris.gun.0",
+      "text": "Young man, put that away or I'll tell your mother.",
+      "audio": "res://assets/audio/voices/doris/doris.gun.0.res",
+      "request_sha256": "fdb92efd36e8e411541e06090b79cca1161066594a1d99743946d9cbeb5a1d11",
+      "audio_sha256": "a2a614620b8b8dd78b97bd82b740f96d2d32c99c1cbab3d6c53d5caf827bb8e0"
+    },
+    {
+      "id": "doris.gun.1",
+      "text": "I've seen bigger, dear. Not much bigger.",
+      "audio": "res://assets/audio/voices/doris/doris.gun.1.res",
+      "request_sha256": "2a89b3ff781dcccb4f073ec5b73a47f09132c9b016bbd066c20f9cde53e308f6",
+      "audio_sha256": "d22cfb8e4888154f3a700cba5602e9d4092e89dc30db52a82da31fbb2fe18f74"
     }
   ]
 }

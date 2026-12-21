@@ -46,7 +46,7 @@ func _ready() -> void:
 	model = CharacterBuilder.build_oz()
 	add_child(model)
 	_bark = AudioStreamPlayer3D.new()
-	_bark.stream = AudioGen.bark()
+	_bark.stream = _woofs()
 	_bark.volume_db = -2.0
 	_bark.unit_size = 10.0
 	add_child(_bark)
@@ -132,6 +132,15 @@ func distract_nearest() -> void:
 
 func bark_only() -> void:
 	_do_bark()
+
+
+## Recorded woofs (CC0, see assets/audio/oz), alternating so he never repeats himself exactly.
+static func _woofs() -> AudioStreamRandomizer:
+	var mix := AudioStreamRandomizer.new()
+	mix.playback_mode = AudioStreamRandomizer.PLAYBACK_RANDOM_NO_REPEATS
+	for i in [1, 2]:
+		mix.add_stream(-1, load("res://assets/audio/oz/woof%d.wav" % i))
+	return mix
 
 
 func _do_bark() -> void:

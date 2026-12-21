@@ -94,6 +94,62 @@
       "audio": "res://assets/audio/voices/cop/cop.arrest.3.res",
       "request_sha256": "d1b643e712d745c8237cd19a78e392caa70c8d489162c0e8a523c2fda51adf8a",
       "audio_sha256": "efc777ff2677bb86ae49c205b4b211a2bfb3d7631a4698cfe376eaa2facc49d7"
+    },
+    {
+      "id": "npc.cop_chase.0",
+      "text": "Stop right there!",
+      "audio": "res://assets/audio/voices/cop/npc.cop_chase.0.res",
+      "request_sha256": "174769b6739457add7f47dd09d252e2f66cd39d62d0aa41e30e17e27fd028abf",
+      "audio_sha256": "9fda4585d6adef27598a24ee7dd3eb47f7687b269669af6af88892785259ac4b"
+    },
+    {
+      "id": "npc.cop_chase.1",
+      "text": "You're not getting away in that thing!",
+      "audio": "res://assets/audio/voices/cop/npc.cop_chase.1.res",
+      "request_sha256": "a17c9f6ef17b3da42307e4e0a7f8a39ef26028690fa9fdd4aedee7fd03686d54",
+      "audio_sha256": "1fc94da23bb87a93ea00c656cb704096e9ff2adcccd2a28b85872a9fbdbcebfe"
+    },
+    {
+      "id": "npc.cop_chase.2",
+      "text": "Dispatch, he's heading for the garage!",
+      "audio": "res://assets/audio/voices/cop/npc.cop_chase.2.res",
+      "request_sha256": "96c9b172d3407aa017779bddfc14ad575021474215b57fc551c1b9c870e45e28",
+      "audio_sha256": "d0c8081dbf6d30d9f9d9ff94dac9acc456d7676218dc5fae6e701ae136f5eafd"
+    },
+    {
+      "id": "npc.cop_stolen_car.0",
+      "text": "That's a police cruiser! Hey!",
+      "audio": "res://assets/audio/voices/cop/npc.cop_stolen_car.0.res",
+      "request_sha256": "639d704c11d684f093600d9aaf8c8abe36a1b241d171ec520d16f28e2b0a675a",
+      "audio_sha256": "6cfe9e3ee84e603c017cb5e3851ca1b342928273ba8f1cac81bd8024a3185341"
+    },
+    {
+      "id": "npc.cop_stolen_car.1",
+      "text": "Somebody just took our ride!",
+      "audio": "res://assets/audio/voices/cop/npc.cop_stolen_car.1.res",
+      "request_sha256": "477ab18cdea9dc91b45400a569a913726174c4a6de23c8f2900e46e1027dc366",
+      "audio_sha256": "4ea753b4d5d96b803bb651150cc5602f5ad9d42b97dace178ece03cc55d682bd"
+    },
+    {
+      "id": "cop.lost.0",
+      "text": "Lost him. Dispatch, I lost him.",
+      "audio": "res://assets/audio/voices/cop/cop.lost.0.res",
+      "request_sha256": "4c0896f395b63a40ccd1026cf7bbc6826925c05bae0e1de74c3d58da39c12688",
+      "audio_sha256": "89dd7e0143e016468c5fc21a7601f997f817eeca1d4947e93508ad679f9c2e44"
+    },
+    {
+      "id": "cop.lost.1",
+      "text": "He's gone. Check the alley.",
+      "audio": "res://assets/audio/voices/cop/cop.lost.1.res",
+      "request_sha256": "dd81cfb6260160a2dc1b4111a2848e9465f0115e2a551394fe38292bf00a9c2d",
+      "audio_sha256": "93b47f991a17e7d9ae65ee236fd6274b07d59de654613572a0ad2f9a7987a2ca"
+    },
+    {
+      "id": "cop.lost.2",
+      "text": "Whoever that was, he's good.",
+      "audio": "res://assets/audio/voices/cop/cop.lost.2.res",
+      "request_sha256": "0c6e74ef861ce1f4fde266b12d472442b036c4de35a0dc7af9990b6d9212a111",
+      "audio_sha256": "2ae5cdfeca01650d91ee21c8636a15158a037768be16fb07649490396440f597"
     }
   ]
 }

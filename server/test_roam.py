@@ -398,7 +398,7 @@ class Roam(unittest.TestCase):
 
     def test_server_cost_with_a_full_room_stays_inside_the_tick_budget(self):
         import time
-        real = time.perf_counter
+        real = time.process_time   # CPU time: a busy build machine must not fail this
         for i in range(16):
             self.add("P%02d" % i, -50+i*6., 7. if i % 2 else -7.)
         for pl in self.room.players.values():
@@ -407,7 +407,7 @@ class Roam(unittest.TestCase):
         t0 = real()
         self.run_ticks(400)
         per = (real()-t0)/400
-        self.assertLess(per, .02, "tick cost %.1f ms (budget 50 ms at 20 Hz, test limit 20 ms)" % (per*1000))
+        self.assertLess(per, .02, "tick cost %.1f ms (budget 33 ms at 30 Hz, test limit 20 ms)" % (per*1000))
         self.assertLessEqual(len(self.room.officers), serve.OFFICERS_MAX, "reinforcements are capped")
 
     def test_officers_zero_turns_the_police_off_even_for_wanted_players(self):

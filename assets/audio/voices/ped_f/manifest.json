@@ -59,6 +59,209 @@
       "audio": "res://assets/audio/voices/ped_f/ped_f.weather.3.res",
       "request_sha256": "c19b013d35a811a8ac8c59aa9140db80222bc29b31162474ba099d0eb931eced",
       "audio_sha256": "48a43a684b1d84cb56602b907036aa7d64f8c9f15520f93d0f54b0d3bffbb57c"
+    },
+    {
+      "id": "npc.ped_gun.0",
+      "text": "Don't shoot! I just got this coat!",
+      "audio": "res://assets/audio/voices/ped_f/npc.ped_gun.0.res",
+      "request_sha256": "a5c4eca69779a78383ed3b758b467fe3a977b9f36fc2577595dc978ffa92e033",
+      "audio_sha256": "700352e83df9657295df8de552da9d19f7e187d28848d23acd3d1799eb4173a4"
+    },
+    {
+      "id": "npc.ped_gun.1",
+      "text": "Whoa, easy, friend! It's a free country!",
+      "audio": "res://assets/audio/voices/ped_f/npc.ped_gun.1.res",
+      "request_sha256": "6dcd3ceb2fa891c82c036bea3d6beccf22bb4f0e1d98d6b464e947d45daec515",
+      "audio_sha256": "21ce3a0be9168a5d671efdbafbc69d2b94e63b19ad44cdac25dcda5124119ddf"
+    },
+    {
+      "id": "npc.ped_gun.2",
+      "text": "Oh no, oh no, oh no!",
+      "audio": "res://assets/audio/voices/ped_f/npc.ped_gun.2.res",
+      "request_sha256": "f5291cda1e5ea3cae9f2d70817813c75c066dd62449f2898ae049db4ce7b4545",
+      "audio_sha256": "947e03b231f114e12b8cee56cb6671c5dfaf070b0591d66752667ff83e3dcc62"
+    },
+    {
+      "id": "npc.ped_gun.3",
+      "text": "I only came out for milk!",
+      "audio": "res://assets/audio/voices/ped_f/npc.ped_gun.3.res",
+      "request_sha256": "d64d98c65d83752802bfcb4577b4715b881cc9dc4fb3f9ee2e0660384c8eb254",
+      "audio_sha256": "9d371dc940e336a0f749d920dab783b1970f710d62af2077bba37507b53fbf1c"
+    },
+    {
+      "id": "npc.ped_gun.4",
+      "text": "Take the sidewalk, it's yours!",
+      "audio": "res://assets/audio/voices/ped_f/npc.ped_gun.4.res",
+      "request_sha256": "ecdc698a9b5720a671e37ba8516d668d38e6f21a64cd19ed97ffe69b344e5a80",
+      "audio_sha256": "55876652708be4fd446e1661bfa1a9380c34372840ee017c358fcc98ca24cca9"
+    },
+    {
+      "id": "npc.ped_hit.0",
+      "text": "Ow! What was that for?",
+      "audio": "res://assets/audio/voices/ped_f/npc.ped_hit.0.res",
+      "request_sha256": "83aa015a80576e9335a16e2fc59865f9d382309d10fe8ce6fdc3a2de1e26c09e",
+      "audio_sha256": "15a753b07b3d08005cca74b943d6f99d088628ac7b7d3bf39823db9365e97ff8"
+    },
+    {
+      "id": "npc.ped_hit.1",
+      "text": "I'm calling my sister!",
+      "audio": "res://assets/audio/voices/ped_f/npc.ped_hit.1.res",
+      "request_sha256": "873668237863101531d338365725fc91578a17f191eb02e0747c62229a2e75bb",
+      "audio_sha256": "49e6406b2f34c2557250789601b8727dbb195bd9fa626d818805e24ca6e1acec"
+    },
+    {
+      "id": "npc.ped_hit.2",
+      "text": "This is why I stay home!",
+      "audio": "res://assets/audio/voices/ped_f/npc.ped_hit.2.res",
+      "request_sha256": "d646499c1d5bbfd8be755a7282ee4d158778a7733abc79cb8378876297fe6987",
+      "audio_sha256": "ac12b1081cccb9fac6086905534ebd627946608008d27db6733147758dfd965a"
+    },
+    {
+      "id": "npc.ped_hit.3",
+      "text": "Rude! Very rude!",
+      "audio": "res://assets/audio/voices/ped_f/npc.ped_hit.3.res",
+      "request_sha256": "d99c9c0e42cfcec00fd0c2fa69c234f2f1d03ad82c5d0cff9e011ed08f4d465f",
+      "audio_sha256": "060fbe7b35c71406defcfa90fbdee4460f95153419d5d0e918b9c206ea29c8f3"
+    },
+    {
+      "id": "npc.ped_bump.0",
+      "text": "Ope! Sorry, sorry, my fault!",
+      "audio": "res://assets/audio/voices/ped_f/npc.ped_bump.0.res",
+      "request_sha256": "230a2d880c16380b22312c030109b22a6c8b7fb0c86334967292a07ac5a62cd3",
+      "audio_sha256": "ee4e8bf3eb216d3e80107886333798a7fe10fee57da229370ca300abfe477f75"
+    },
+    {
+      "id": "npc.ped_bump.1",
+      "text": "Ope, just gonna scoot by ya there.",
+      "audio": "res://assets/audio/voices/ped_f/npc.ped_bump.1.res",
+      "request_sha256": "e866940ce181a68e1c20745604721d23b1e76874781383ff541a5746be2e4442",
+      "audio_sha256": "f6dd71153cf5258763d85466573850994188eb8bec217632d8e1de882732e912"
+    },
+    {
+      "id": "npc.ped_bump.2",
+      "text": "Ope! Didn't see ya. Heck.",
+      "audio": "res://assets/audio/voices/ped_f/npc.ped_bump.2.res",
+      "request_sha256": "5b721588eeb38f29ee2f60864a1d8d39c7f6e4929466d17317c28d7af6cbb871",
+      "audio_sha256": "482926fe9ef9fb18e97b9d23c26ad44f73f8573fe2a344644259830f12ac9490"
+    },
+    {
+      "id": "npc.ped_bump.3",
+      "text": "Whoops! Pardon me, hon!",
+      "audio": "res://assets/audio/voices/ped_f/npc.ped_bump.3.res",
+      "request_sha256": "88766193995dd4f3ac254cb61f1341d6ececbeb29b57b29c687669000bc80fd0",
+      "audio_sha256": "f3bec2230d56cc6d7ebfde0d69f19997c253098a7c6eb84ac62c733656fc8b53"
+    },
+    {
+      "id": "ped_f.nice.0",
+      "text": "Oh, you go first. No, you. Really.",
+      "audio": "res://assets/audio/voices/ped_f/ped_f.nice.0.res",
+      "request_sha256": "f39911f4a9e240a7f35af0b83d1bc56644c5ef47a883fc712b2f7a0c63697eb3",
+      "audio_sha256": "b5a5f3574f9fbf82566bc8f15c3a6c61a036fe44fd5075e4f6904cfcb8ff5d11"
+    },
+    {
+      "id": "ped_f.nice.1",
+      "text": "Oh gosh, sorry, I wasn't looking!",
+      "audio": "res://assets/audio/voices/ped_f/ped_f.nice.1.res",
+      "request_sha256": "451805d4a2c5bc68ffa9ec33b5820f2999b4b54e40c824283c2859e28dbda369",
+      "audio_sha256": "3185907ad2b2b5f79c042b53bcee12d2f794dd7e7dbb763f0ae33cb3074cc10b"
+    },
+    {
+      "id": "ped_f.nice.2",
+      "text": "Oh, that's different. Well. Good for you!",
+      "audio": "res://assets/audio/voices/ped_f/ped_f.nice.2.res",
+      "request_sha256": "21b633663f3f33a469207598ac9595edee012e30323381f06e4328a0e0803d4a",
+      "audio_sha256": "1427e0db6718b5e6f20f1830662dbc63d5fe83e54c77250ca2a87756453d9351"
+    },
+    {
+      "id": "ped_f.nice.3",
+      "text": "I'll pray for you. In a nice way.",
+      "audio": "res://assets/audio/voices/ped_f/ped_f.nice.3.res",
+      "request_sha256": "c950fdcc31131ba3bf732e239df0fa64b304b51e71b31fa26d1cdec3e4350716",
+      "audio_sha256": "0670bc50cf605bba88483b2976130fff60a5575c91c55184ccd0d4de142a1b77"
+    },
+    {
+      "id": "ped_f.gun.0",
+      "text": "Oh my goodness, put that away, dear!",
+      "audio": "res://assets/audio/voices/ped_f/ped_f.gun.0.res",
+      "request_sha256": "8f4988acefe6212616336ff930c6c4813e0048920b729f8124cd4f624107f77e",
+      "audio_sha256": "6d05957e2bcf4acb400d771df2189e539f68ae3098b0d397ac7d05cbbdb5c672"
+    },
+    {
+      "id": "ped_f.gun.1",
+      "text": "I'm going to pretend I didn't see that.",
+      "audio": "res://assets/audio/voices/ped_f/ped_f.gun.1.res",
+      "request_sha256": "2d5c39ea51bee0bbdb37233a083b2eacdab66088a6960d4924afc081309c287b",
+      "audio_sha256": "c9652d937596533f9cf6d303481e172881e32b1bee251525c5895c53cc84ac90"
+    },
+    {
+      "id": "ped_f.gun.2",
+      "text": "Is that a real gun? Oh no.",
+      "audio": "res://assets/audio/voices/ped_f/ped_f.gun.2.res",
+      "request_sha256": "e2454caa4fe42d1e30e535ae49c5d7efcc81d00d24048aadfc4b5ae30a795d87",
+      "audio_sha256": "09f50540fe7b888f19c64dc62faabfb991da632f2961d0743ff06ca7c02f1ad8"
+    },
+    {
+      "id": "ped_f.car.0",
+      "text": "Slow down, there's kids around!",
+      "audio": "res://assets/audio/voices/ped_f/ped_f.car.0.res",
+      "request_sha256": "8e3995f471caee193f3647cd0abc025ea6d285e4d3fa868889d92741a5b72615",
+      "audio_sha256": "0cd11b2d2b5fe74fa98ba007584fddf74ff44eed7495248a2e5f5b085d0cd4ba"
+    },
+    {
+      "id": "ped_f.car.1",
+      "text": "Oh, that's a nice car. Is it stolen? Never mind.",
+      "audio": "res://assets/audio/voices/ped_f/ped_f.car.1.res",
+      "request_sha256": "8437760f5c74a0bbb85c9d1fc254b3a0347023aad00d60d2cb7d684cc4ffd4fc",
+      "audio_sha256": "d76250fdd5ecaad3558ef00ffe92ad2b0fdca23c1b8f05c756bb1f59c39a29ec"
+    },
+    {
+      "id": "ped_f.car.2",
+      "text": "I'll wait. I'll wait. Go ahead.",
+      "audio": "res://assets/audio/voices/ped_f/ped_f.car.2.res",
+      "request_sha256": "47bb3b568d47a047b27a19934feb3bcdd2910a409240e73a9e4b1b7a493d348a",
+      "audio_sha256": "22185d94c2029427a91c28485d00ca0437d82f6b8694976061c0db361633f50a"
+    },
+    {
+      "id": "ped_f.weight.0",
+      "text": "You're looking well-fed, hon.",
+      "audio": "res://assets/audio/voices/ped_f/ped_f.weight.0.res",
+      "request_sha256": "ae813e260ff5debf9898da767a0fb8a43285b356ce669b2306ab1605f6a7b81a",
+      "audio_sha256": "99dd86a70add7a607fcb7c63bc2826967ce333efd17adffcc588f66dbda5a1c5"
+    },
+    {
+      "id": "ped_f.weight.1",
+      "text": "The curds are working for you, I see.",
+      "audio": "res://assets/audio/voices/ped_f/ped_f.weight.1.res",
+      "request_sha256": "a059998835ecaf582e9db6a03c1d5128fcb863219b2dcfa1f786653b1190e336",
+      "audio_sha256": "1d44221cba722dfd883e0ed5b3fbc9149963f6c9bad08a256fb5f348207f1418"
+    },
+    {
+      "id": "ped_f.weight.2",
+      "text": "Hotdish weather, isn't it? Looks like you agree.",
+      "audio": "res://assets/audio/voices/ped_f/ped_f.weight.2.res",
+      "request_sha256": "29aa7f8caf82a4a77fea7993dd6139a6902b08a7a346722c2ed5d7848d20f272",
+      "audio_sha256": "5f4dceba3ec7ece202691f3ba318d17f6fc63e0d0bfc33d58203acf74306c867"
+    },
+    {
+      "id": "ped_f.drunk.0",
+      "text": "Aaron, honey, are you all right?",
+      "audio": "res://assets/audio/voices/ped_f/ped_f.drunk.0.res",
+      "request_sha256": "0852c4b2c873a4e8a14323f941f3f8491776aafd7d813f164b31470902e3a2a6",
+      "audio_sha256": "ff10470040d44ba4d1f282619ce06d45b5b412660eb123f700c032997e69500a"
+    },
+    {
+      "id": "ped_f.drunk.1",
+      "text": "Somebody ought to walk you home.",
+      "audio": "res://assets/audio/voices/ped_f/ped_f.drunk.1.res",
+      "request_sha256": "d5900fe94b428eb05f46a37f6e04f196fcfe5a93bc05d758b98fa19875725222",
+      "audio_sha256": "8b3b3a8072f83bb461255236db43965eda0796f3699bbfd194fbd49b0751b23d"
+    },
+    {
+      "id": "ped_f.drunk.2",
+      "text": "Oh dear. Drink some water, now.",
+      "audio": "res://assets/audio/voices/ped_f/ped_f.drunk.2.res",
+      "request_sha256": "78a7f530345ca3c34d45f41413351cc3e6d283a3d4bf0b8778b3ba29c54b1ceb",
+      "audio_sha256": "5c6683db7ffc047bbba37e22281f7166a17cf147cac4ff2a58b6a2f2b7517567"
     }
   ]
 }

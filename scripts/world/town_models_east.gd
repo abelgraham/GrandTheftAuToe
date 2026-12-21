@@ -184,4 +184,4 @@ static func _mast(wb: Node3D) -> void:
 	for by in [16.0, 32.0, h]:
 		var b: MeshInstance3D = wb._deco(Vector3(p.x, by, p.z), Vector3(0.7, 0.7, 0.7), Color(1.0, 0.1, 0.1), wb, 0.3, 3.5)
 		b.name = "MastBeacon"
-	wb._label(wb, "KSRP 99.3", Vector3(p.x, 6.0, p.z + 1.3), 0.6, Color(1.0, 0.9, 0.5), 0.0)
+	SignFit.back(wb._label(wb, "KSRP 99.3", Vector3(p.x, 6.0, p.z + 1.3), 0.6, Color(1.0, 0.9, 0.5), 0.0))

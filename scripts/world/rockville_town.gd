@@ -16,6 +16,8 @@ const CROSS_X := TownLayout.ROCKVILLE_CROSS_X
 const MAIN_Z := TownLayout.ROCKVILLE_Z
 const WALLS := [Color(0.72, 0.66, 0.52), Color(0.55, 0.62, 0.7), Color(0.75, 0.7, 0.68), Color(0.6, 0.38, 0.32), Color(0.82, 0.8, 0.7), Color(0.5, 0.58, 0.48)]
 
+const SceneryCars := preload("res://scripts/world/scenery_cars.gd")
+
 var wb: Node3D
 var _kit: PropKit
 var _occ: Array[Rect2] = []              # footprints trees must avoid
@@ -62,8 +64,8 @@ func _flush() -> void:
 
 
 ## Collision box (axis aligned, centre and size already in world axes).
-func _col(center: Vector3, size: Vector3) -> void:
-	wb._collider(center, size)
+func _col(center: Vector3, size: Vector3) -> StaticBody3D:
+	return wb._collider(center, size)
 
 
 func _occupy(x: float, z: float, w: float, d: float, pad := 1.0) -> void:
@@ -146,7 +148,7 @@ func _public_parking() -> void:
 	var sx := c.x + w * 0.5 + 0.3
 	_kit.sign_post(Vector3(sx, 0, c.z), PI * 0.5, Color(0.1, 0.35, 0.65), 1.6, 0.8)
 	_kit.hydrant(Vector3(c.x + w * 0.5 - 0.5, 0, z0 + d * 0.5))
-	wb._label(wb, "PUBLIC\nPARKING", Vector3(sx + 0.1, 3.0, c.z), 0.3, Color(1, 1, 1), PI / 2.0)
+	SignFit.back(wb._label(wb, "PUBLIC\nPARKING", Vector3(sx + 0.1, 3.0, c.z), 0.3, Color(1, 1, 1), PI / 2.0), Color(0.08, 0.25, 0.6))
 
 
 # ------------------------------------------------------------ town square
@@ -278,6 +280,8 @@ func _church(p: Vector3) -> void:
 	var h := 8.0
 	var body: Node3D = wb._building(p.x, p.z, w, h, d, Color(0.84, 0.8, 0.7), "", "s")
 	body.name = "Church"
+	if wb.interiors:
+		wb.interiors.set_type(p, "church", "PRAIRIE CHURCH")
 	_occupy(p.x, p.z, w, d)
 	# gable roof over the nave (ridge along z), snow on top
 	_b("prism", Color(0.3, 0.26, 0.28), Transform3D(Basis.from_scale(Vector3(w + 1.0, 3.6, d + 1.0)), Vector3(p.x, h + 1.8 + 0.2, p.z)))
@@ -314,7 +318,8 @@ func _fire_hall(p: Vector3) -> void:
 	# snowplow parked in the yard between the hall and the hardware store, a barrel and a hydrant by the doors
 	var plow: Node3D = VehicleBuilder.build("plow", Color(0.9, 0.55, 0.1), false)
 	plow.name = "ParkedPlow"
-	_farm_vehicle(plow, Vector3(p.x + w * 0.5 + 3.0, 0, p.z + 0.5), 0.0, Vector3(2.3, 1.9, 5.2))
+	var plow_body := _farm_vehicle(plow, Vector3(p.x + w * 0.5 + 3.0, 0, p.z + 0.5), 0.0, Vector3(2.3, 1.9, 5.2))
+	SceneryCars.tag(plow, "plow", "plow", Color(0.9, 0.55, 0.1), plow_body)
 	_kit.barrel(Vector3(p.x - w * 0.5 + 0.6, 0, p.z - d * 0.5 - 1.2), PropKit.RED)
 	_kit.hydrant(Vector3(p.x - 1.0, 0, p.z - d * 0.5 - 1.5))
 	# hose tower at the back-east corner
@@ -355,18 +360,36 @@ func _swap_xz(sz: Vector3, yaw: float) -> Vector3:
 ## local side `gs` (+1/-1), driveway of `drive` m to the street. `yaw` must be a multiple of 90 degrees.
 func _house(pos: Vector3, yaw: float, gs: float, wall: Color, drive: float) -> void:
 	_homes += 1
+	wb.env_houses.append([pos, yaw, gs])
 	var rot := Basis(Vector3.UP, yaw)
 	var W := 8.0
 	var D := 7.0
 	var H := 3.2
-	_box_l(pos, rot, yaw, Vector3(0, H * 0.5, 0), Vector3(W, H, D), wall, true)
+	if wb.interiors == null:
+		_box_l(pos, rot, yaw, Vector3(0, H * 0.5, 0), Vector3(W, H, D), wall, true)
+	else:   # story: hollow walls with a doorway
+		var t: float = Interiors.T
+		var side := W * 0.5 - 0.55
+		for p in [[Vector3(0, H * 0.5, -D * 0.5 + t * 0.5), Vector3(W, H, t)],
+				[Vector3(-W * 0.5 + t * 0.5, H * 0.5, 0), Vector3(t, H, D - 2.0 * t)],
+				[Vector3(W * 0.5 - t * 0.5, H * 0.5, 0), Vector3(t, H, D - 2.0 * t)],
+				[Vector3(-W * 0.5 + side * 0.5, H * 0.5, D * 0.5 - t * 0.5), Vector3(side, H, t)],
+				[Vector3(W * 0.5 - side * 0.5, H * 0.5, D * 0.5 - t * 0.5), Vector3(side, H, t)],
+				[Vector3(0, (2.2 + H) * 0.5, D * 0.5 - t * 0.5), Vector3(1.1, H - 2.2, t)]]:
+			_box_l(pos, rot, yaw, p[0], p[1], wall, true)
 	# roof: dark gable prism with a snow prism above (ridge along local x)
 	var rb := rot * Basis(Vector3.UP, PI * 0.5)
 	_b("prism", Color(0.26, 0.28, 0.34), Transform3D(rb * Basis.from_scale(Vector3(D + 1.0, 2.0, W + 0.8)), pos + rot * Vector3(0, H + 1.0, 0)))
 	_b("prism", SNOW, Transform3D(rb * Basis.from_scale(Vector3(D + 0.8, 1.85, W + 0.7)), pos + rot * Vector3(0, H + 1.12, 0)), 1.0)
 	_box_l(pos, rot, yaw, Vector3(-gs * 2.0, H + 1.6, -1.0), Vector3(0.7, 1.6, 0.7), Color(0.5, 0.25, 0.2), false)
 	# door, step and porch light
-	_box_l(pos, rot, yaw, Vector3(0, 1.05, D * 0.5 + 0.04), Vector3(1.0, 2.1, 0.1), Color(0.35, 0.12, 0.1), false)
+	if wb.interiors == null:
+		_box_l(pos, rot, yaw, Vector3(0, 1.05, D * 0.5 + 0.04), Vector3(1.0, 2.1, 0.1), Color(0.35, 0.12, 0.1), false)
+	else:
+		var leaf: MeshInstance3D = wb._deco(pos + rot * Vector3(0, 1.1, D * 0.5 + 0.04), Vector3(1.1, 2.2, 0.1), Color(0.35, 0.12, 0.1), wb)
+		leaf.rotation.y = yaw
+		wb.interiors.add_site({"pos": pos, "out": rot * Vector3(0, 0, 1), "lat": W, "depth": D, "ceil": 2.9, "door_w": 1.1,
+			"door_off": 0.0, "door_h": 2.2, "type": "house", "name": "house", "hide": [leaf], "slabs": []})
 	_box_l(pos, rot, yaw, Vector3(0, 0.08, D * 0.5 + 0.5), Vector3(1.8, 0.16, 0.9), Color(0.7, 0.7, 0.72), false)
 	_box_l(pos, rot, yaw, Vector3(0.9, 2.3, D * 0.5 + 0.08), Vector3(0.15, 0.2, 0.1), Color(1.0, 0.85, 0.5), false, 0.4, 2.0)
 	# garage
@@ -426,8 +449,12 @@ func _rural_west() -> void:
 	_kit.barrel(Vector3(-538.6, 0, 13.0), PropKit.BLUE)
 	_kit.barrel(Vector3(-539.4, 0, 13.4), PropKit.RED)
 	# farm machines: tractor and a grain truck in the yard
-	_farm_vehicle(PropKit.tractor(Color(0.2, 0.45, 0.22)), Vector3(-535.0, 0, 20.0), 0.35, Vector3(2.4, 2.9, 3.8))
-	_farm_vehicle(PropKit.grain_truck(Color(0.62, 0.2, 0.16)), Vector3(-536.5, 0, 33.5), PI * 0.5, Vector3(1.95, 1.9, 4.7))
+	var tractor := PropKit.tractor(Color(0.2, 0.45, 0.22))
+	var tractor_body := _farm_vehicle(tractor, Vector3(-535.0, 0, 20.0), 0.35, Vector3(2.4, 2.9, 3.8))
+	SceneryCars.tag(tractor, "tractor", "sedan", Color(0.2, 0.45, 0.22), tractor_body)
+	var truck := PropKit.grain_truck(Color(0.62, 0.2, 0.16))
+	var truck_body := _farm_vehicle(truck, Vector3(-536.5, 0, 33.5), PI * 0.5, Vector3(1.95, 1.9, 4.7))
+	SceneryCars.tag(truck, "grain", "pickup", Color(0.62, 0.2, 0.16), truck_body)
 	# fence lines: long thin colliders, posts and two rails batched
 	_fence(Vector2(-556.0, -54.0), Vector2(-452.0, -54.0))
 	_fence(Vector2(-529.0, -54.0), Vector2(-529.0, 12.0))
@@ -447,28 +474,46 @@ func _rural_west() -> void:
 
 
 ## Place a built vehicle (faces -Z) with its collider. `size` is its footprint (width, height, length) before yaw.
-func _farm_vehicle(v: Node3D, p: Vector3, yaw: float, size: Vector3) -> void:
+func _farm_vehicle(v: Node3D, p: Vector3, yaw: float, size: Vector3) -> StaticBody3D:
 	v.position = p
 	v.rotation.y = yaw
 	wb.add_child(v)
 	var cy := absf(cos(yaw))
 	var sy := absf(sin(yaw))
 	var half := Vector3(size.x * cy + size.z * sy, 0.0, size.x * sy + size.z * cy)   # axis-aligned bound
-	_col(p + Vector3(0, size.y * 0.5, 0), Vector3(half.x, size.y, half.z))
+	var body := _col(p + Vector3(0, size.y * 0.5, 0), Vector3(half.x, size.y, half.z))
 	_occupy(p.x, p.z, half.x, half.z, 1.5)
+	return body
 
 
 func _barn(p: Vector3, w: float, d: float) -> void:
 	# long axis along z; big door on the east face toward the end of Main Street
 	var red := Color(0.55, 0.16, 0.14)
-	_box(red, p + Vector3(0, 3.0, 0), Vector3(w, 6.0, d))
-	_col(p + Vector3(0, 3.0, 0), Vector3(w, 6.0, d))
+	if wb.interiors == null:
+		_box(red, p + Vector3(0, 3.0, 0), Vector3(w, 6.0, d))
+		_col(p + Vector3(0, 3.0, 0), Vector3(w, 6.0, d))
+	else:   # story: hollow barn, big door on the east face
+		var side := (d - 4.8) * 0.5
+		for q in [[Vector3(-w * 0.5 + 0.125, 3.0, 0), Vector3(0.25, 6.0, d)],
+				[Vector3(0, 3.0, -d * 0.5 + 0.125), Vector3(w - 0.5, 6.0, 0.25)],
+				[Vector3(0, 3.0, d * 0.5 - 0.125), Vector3(w - 0.5, 6.0, 0.25)],
+				[Vector3(w * 0.5 - 0.125, 3.0, -d * 0.5 + side * 0.5), Vector3(0.25, 6.0, side)],
+				[Vector3(w * 0.5 - 0.125, 3.0, d * 0.5 - side * 0.5), Vector3(0.25, 6.0, side)],
+				[Vector3(w * 0.5 - 0.125, 5.1, 0), Vector3(0.25, 1.8, 4.8)]]:
+			_box(red, p + q[0], q[1])
+			_col(p + q[0], q[1])
 	_b("prism", Color(0.28, 0.26, 0.28), Transform3D(Basis.from_scale(Vector3(w + 1.2, 3.8, d + 1.2)), p + Vector3(0, 7.9, 0)))
 	_b("prism", SNOW, Transform3D(Basis.from_scale(Vector3(w + 1.0, 3.6, d + 1.0)), p + Vector3(0, 8.05, 0)), 1.0)
 	var fx := p.x + w * 0.5 + 0.06
-	_box(Color(0.9, 0.88, 0.8), Vector3(fx, 2.1, p.z), Vector3(0.1, 4.2, 5.2))
-	_box(red.darkened(0.3), Vector3(fx + 0.03, 2.1, p.z), Vector3(0.1, 3.8, 4.8))
-	_box(Color(0.9, 0.88, 0.8), Vector3(fx + 0.06, 2.1, p.z), Vector3(0.1, 0.18, 5.0))
+	if wb.interiors == null:
+		_box(Color(0.9, 0.88, 0.8), Vector3(fx, 2.1, p.z), Vector3(0.1, 4.2, 5.2))
+		_box(red.darkened(0.3), Vector3(fx + 0.03, 2.1, p.z), Vector3(0.1, 3.8, 4.8))
+		_box(Color(0.9, 0.88, 0.8), Vector3(fx + 0.06, 2.1, p.z), Vector3(0.1, 0.18, 5.0))
+	else:
+		var leaves := [wb._deco(Vector3(fx, 2.1, p.z), Vector3(0.1, 4.2, 4.8), red.darkened(0.3), wb),
+			wb._deco(Vector3(fx + 0.06, 2.1, p.z), Vector3(0.04, 0.18, 4.8), Color(0.9, 0.88, 0.8), wb)]
+		wb.interiors.add_site({"pos": Vector3(p.x, 0, p.z), "out": Vector3(1, 0, 0), "lat": d, "depth": w, "ceil": 4.2, "door_w": 4.8,
+			"door_off": 0.0, "door_h": 4.2, "type": "garage", "name": "barn", "hide": leaves, "slabs": []})
 	_occupy(p.x, p.z, w, d, 2.0)
 
 

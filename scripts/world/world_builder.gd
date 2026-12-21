@@ -19,8 +19,14 @@ var _mats := {}
 var _lit: Array[Transform3D] = []
 var _unlit: Array[Transform3D] = []
 var _sills: Array[Transform3D] = []
+var _wframe := {"head": [], "mull_v": [], "mull_h": [], "jamb": []}   # window frame parts, one MultiMesh each
 var _rng := RandomNumberGenerator.new()
+static var story_bank := false   # story game only: the credit union is a hollow walk-in (online/server keep the solid box)
 var _extra_nodes := {}  # named nodes game code wants (envelope crate etc.)
+static var story_interiors := false   # story game only: every building is walk-in (see Interiors)
+var interiors: Interiors
+var env_buildings := []   # [ground centre, size, front normal, sign] for Dressing
+var env_houses := []      # [pos, yaw, garage side] for Dressing
 
 
 func build(with_navigation := true) -> void:
@@ -28,10 +34,17 @@ func build(with_navigation := true) -> void:
 	statics = NavigationRegion3D.new()
 	statics.name = "Statics"
 	add_child(statics)
+	if story_interiors:
+		interiors = Interiors.new()
+		interiors.name = "Interiors"
+		interiors.statics = statics
+		add_child(interiors)
 	_environment()
 	_ground_and_roads()
 	_blocks()
 	_buildings()
+	if story_interiors:   # before Dressing and the nav bake, so both see Aaron's walls
+		_extra_nodes["aaron_home"] = preload("res://scripts/world/aaron_home.gd").build_shell(self)
 	_props()
 	MapDetail.build(self)
 	_river()
@@ -41,12 +54,19 @@ func build(with_navigation := true) -> void:
 	RockvilleTown.build(self)
 	_boundaries()
 	_flush_windows()
+	StreetDecals.build(self)
 	_flush_sills()
+	_flush_frames()
+	ZFix.apply(self)
+	Dressing.build(self)
 	graph.build(X_LINES, Z_LINES, -X_EDGE + 5.0, X_EDGE - 5.0, Z_NORTH + 5.0, Z_SOUTH)
 	TownRoads.extend_graph(graph)
 	RockvilleRoads.extend_graph(graph)
 	if with_navigation:
 		_bake_nav()
+	Destructibles.build(self)   # breakable roadside props (no colliders); before StaticMerge so it sees meshes
+	SignFit.apply(self)   # sign text fits its board; before StaticMerge (needs the BoxMesh boards)
+	StaticMerge.apply(self)   # draw-call batching; remove this line to disable
 
 
 func get_extra(key: String) -> Node:
@@ -54,10 +74,28 @@ func get_extra(key: String) -> Node:
 
 
 # ------------------------------------------------------------------ helpers
+## Ground colours the town code already uses get a baked, world-tiled texture (shared material, no extra draws).
+func _textured_for(c: Color, rough: float) -> StandardMaterial3D:
+	var h := c.to_html(false)
+	match h:
+		"2b303b":   # road asphalt
+			return TextureKit.world("asphalt", Color(0.5, 0.54, 0.66), 5.0, 0.95)
+		"9ea8b8", "99a3b3":   # kerb / sidewalk slabs (0.62,0.66,0.72) and (0.6,0.64,0.7)
+			return TextureKit.world("sidewalk", Color(0.9, 0.95, 1.0), 4.0, 0.95)
+		"e6edfa", "e0e8f5", "edf5ff", "ebf2ff":
+			return TextureKit.world("snow", Color(1.0, 1.0, 1.0), 6.0, 0.95)
+	return null
+
+
 func _mat(c: Color, rough := 0.9, emissive := 0.0) -> StandardMaterial3D:
 	var key := "%s_%s_%s" % [c.to_html(true), rough, emissive]
 	if _mats.has(key):
 		return _mats[key]
+	if emissive <= 0.0:
+		var tm := _textured_for(c, rough)
+		if tm != null:
+			_mats[key] = tm
+			return tm
 	var m := StandardMaterial3D.new()
 	m.albedo_color = c
 	m.roughness = rough
@@ -119,7 +157,8 @@ func _environment() -> void:
 	sm.ground_horizon_color = Color(0.72, 0.78, 0.86)
 	sm.ground_bottom_color = Color(0.6, 0.66, 0.74)
 	sky.sky_material = sm
-	env.sky = sky
+	env.sky = SkyDome.make_sky()   # graded winter sky shader (see sky_dome.gd)
+	add_child(SkyDome.new())       # tree-line silhouette ring
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
 	env.ambient_light_energy = 0.9
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
@@ -129,12 +168,15 @@ func _environment() -> void:
 	var we := WorldEnvironment.new()
 	we.environment = env
 	add_child(we)
+	RetroLook.apply(we, get_viewport())
 	sun = DirectionalLight3D.new()
 	sun.light_color = Color(0.82, 0.88, 1.0)
 	sun.light_energy = 0.95
 	sun.rotation_degrees = Vector3(-52, 35, 0)
 	sun.shadow_enabled = true
 	sun.directional_shadow_max_distance = 70.0
+	sun.shadow_blur = 1.6
+	sun.shadow_opacity = 0.75
 	add_child(sun)
 
 
@@ -203,7 +245,10 @@ func _buildings() -> void:
 	var mast := CharacterBuilder.cyl(0.12, 0.2, 24.0, 6)
 	CharacterBuilder.mesh(station, mast, Vector3(-9, 18, 0), _mat(Color(0.6, 0.6, 0.65), 0.4))
 	CharacterBuilder.mesh(station, CharacterBuilder.sphere(0.3), Vector3(-9, 30.2, 0), _mat(Color(1, 0.1, 0.1), 0.3, 3.0))
-	_building(-45, -41, 20, 9, 22, Color(0.55, 0.45, 0.35), "GRANITE CITY BANK", "s")
+	if story_bank:
+		_story_bank()
+	else:
+		_building(-45, -41, 20, 9, 22, Color(0.55, 0.45, 0.35), "GRANITE CITY BANK", "s")
 	_building(-14, -38, 16, 8, 20, Color(0.35, 0.38, 0.45), "HOTDISH HUT", "s")
 	# Block B: safehouse garage, bait shop, bingo hall
 	var garage := _building(30, -14, 22, 8, 9, Color(0.42, 0.45, 0.5), "BIG ED'S AUTO\n(CLOSED)", "s", true, false)
@@ -220,6 +265,8 @@ func _buildings() -> void:
 	_solid(Vector3(27, 0.225, 6.3), Vector3(2.2, 0.15, 2.5), Color(0.55, 0.55, 0.58), statics).rotation.x = -0.128
 	_solid(Vector3(27, 0.225, 8.25), Vector3(6, 0.45, 1.5), Color(0.55, 0.55, 0.58))
 	_label(home, "JOHNNY'S", Vector3(-3, 2.2, -5.05), 0.5, Color(0.2, 0.2, 0.25), PI)
+	if interiors:
+		interiors.set_type(Vector3(30, 0, 14), "house", "JOHNNY'S")
 	_building(45, 38, 18, 11, 22, Color(0.5, 0.5, 0.55), "HOTEL GRANITE", "n")
 	_building(16, 40, 14, 8, 18, Color(0.55, 0.4, 0.4), "LAUNDRO-MAT", "n")
 	# Outer scenery blocks hint at a bigger city
@@ -249,11 +296,42 @@ func _buildings() -> void:
 			_unlit.resize(n_unlit)
 
 
+## The original bank box is built and discarded so the seeded random sequence of every later building
+## is unchanged, then the walk-in credit union takes its place (see BankInterior).
+func _story_bank() -> void:
+	var kids := get_children()
+	var n_static := statics.get_child_count()
+	var n_lit := _lit.size()
+	var n_unlit := _unlit.size()
+	var n_sill := _sills.size()
+	var n_sites := interiors.sites.size() if interiors else 0
+	var n_env := env_buildings.size()
+	var n_fr := {}
+	for k in _wframe:
+		n_fr[k] = (_wframe[k] as Array).size()
+	_building(-45, -41, 20, 9, 22, Color(0.55, 0.45, 0.35), "GRANITE CITY BANK", "s")
+	for c in get_children():
+		if not kids.has(c):
+			c.free()
+	while statics.get_child_count() > n_static:
+		statics.get_child(statics.get_child_count() - 1).free()
+	_lit.resize(n_lit)
+	_unlit.resize(n_unlit)
+	_sills.resize(n_sill)
+	if interiors:
+		interiors.sites.resize(n_sites)
+	env_buildings.resize(n_env)
+	for k in _wframe:
+		(_wframe[k] as Array).resize(n_fr[k])
+	BankInterior.build(self)
+
+
 func _building(cx: float, cz: float, w: float, h: float, d: float, color: Color, sign_text := "", face := "s", collide := true, storefront_ok := true) -> Node3D:
 	var root := Node3D.new()
 	root.position = Vector3(cx, h * 0.5, cz)
 	add_child(root)
-	if collide:
+	var walk_in := collide and interiors != null and not sign_text.contains("ROCKIN")   # the studio door stays locked
+	if collide and not walk_in:
 		var body := StaticBody3D.new()
 		body.collision_layer = 1
 		body.collision_mask = 0
@@ -266,8 +344,8 @@ func _building(cx: float, cz: float, w: float, h: float, d: float, color: Color,
 		root.remove_child(body)
 		body.position = root.position
 		statics.add_child(body)
-	CharacterBuilder.mesh(root, CharacterBuilder.box(Vector3(w, h, d)), Vector3.ZERO, _mat(color, 0.95))
-	CharacterBuilder.mesh(root, CharacterBuilder.box(Vector3(w + 0.4, 0.4, d + 0.4)), Vector3(0, h * 0.5 + 0.2, 0), _mat(Color(0.95, 0.97, 1.0), 1.0))
+	CharacterBuilder.mesh(root, CharacterBuilder.box(Vector3(w, h, d)), Vector3.ZERO, BuildingSkins.body(color, cx, cz, sign_text != "") if collide else _mat(color, 0.95))
+	CharacterBuilder.mesh(root, CharacterBuilder.box(Vector3(w + 0.4, 0.4, d + 0.4)), Vector3(0, h * 0.5 + 0.2, 0), _mat(Color(0.95, 0.97, 1.0), 1.0))  # snow cap
 	CharacterBuilder.mesh(root, CharacterBuilder.box(Vector3(w + 0.5, 0.25, d + 0.5)), Vector3(0, h * 0.5 - 0.05, 0), _mat(color.darkened(0.3), 0.95))
 	# per-building variation: window size, spacing, floor height, trim style
 	var win_sx := _rng.randf_range(0.85, 1.3)
@@ -303,6 +381,11 @@ func _building(cx: float, cz: float, w: float, h: float, d: float, color: Color,
 						_unlit.append(Transform3D(basis, pos))
 					if collide:
 						_sills.append(Transform3D(basis, pos + n * 0.09 - Vector3(0, 0.9 * win_sy, 0)))
+						(_wframe["head"] as Array).append(Transform3D(basis, pos + n * 0.05 + Vector3(0, 0.9 * win_sy, 0)))
+						(_wframe["mull_v"] as Array).append(Transform3D(basis, pos + n * 0.04))
+						(_wframe["mull_h"] as Array).append(Transform3D(basis, pos + n * 0.04 + Vector3(0, 0.15 * win_sy, 0)))
+						(_wframe["jamb"] as Array).append(Transform3D(basis, pos + n * 0.04 + t * 0.68 * win_sx))
+						(_wframe["jamb"] as Array).append(Transform3D(basis, pos + n * 0.04 - t * 0.68 * win_sx))
 				y += floor_h
 			x += step_x
 	var half := (d if nrm.z != 0.0 else w) * 0.5
@@ -313,6 +396,10 @@ func _building(cx: float, cz: float, w: float, h: float, d: float, color: Color,
 		_roof_detail(root, w, h, d)
 	if collide:
 		_entrance(root, nrm, half, span_front, h, color, sign_text != "", storefront)
+	if collide:
+		env_buildings.append([Vector3(cx, 0, cz), Vector3(w, h, d), nrm, sign_text, root])
+	if walk_in:
+		_register_interior(root, cx, cz, w, h, d, nrm, sign_text)
 	if sign_text != "":
 		# Keep the bottom edge clear of the canopy even on multi-line signs.
 		var sign_height := 1.5 + sign_text.count("\n") * 0.9
@@ -320,10 +407,57 @@ func _building(cx: float, cz: float, w: float, h: float, d: float, color: Color,
 		var panel := CharacterBuilder.box(Vector3(minf(span_front * 0.85, 14.0), sign_height, 0.2))
 		var board := CharacterBuilder.mesh(root, panel, center + nrm * (half + 0.24), _mat(Color(0.1, 0.11, 0.14), 0.6))
 		board.rotation.y = yaw
+		var rim := CharacterBuilder.mesh(root, CharacterBuilder.box(Vector3(minf(span_front * 0.85, 14.0) + 0.3, sign_height + 0.3, 0.12)), center + nrm * (half + 0.2), _mat(Color(0.8, 0.8, 0.82), 0.5))
+		rim.rotation.y = yaw
+		for lx in [-1.0, 1.0]:   # bulb strip ends
+			var bulb := CharacterBuilder.mesh(root, CharacterBuilder.box(Vector3(0.14, sign_height + 0.3, 0.1)), center + nrm * (half + 0.35) + Vector3(nrm.z, 0, -nrm.x) * lx * (minf(span_front * 0.85, 14.0) * 0.5 + 0.1), _mat(Color(1.0, 0.85, 0.4), 0.4, 1.5))
+			bulb.rotation.y = yaw
 		var lab := CharacterBuilder.label(root, sign_text, center + nrm * (half + 0.37), 0.9, Color(1.0, 0.86, 0.45))
 		lab.rotation.y = yaw
 		lab.outline_size = 10
 	return root
+
+
+## Story mode: walls with a doorway instead of the solid box; Interiors swaps the far model for a hollow room.
+func _register_interior(root: Node3D, cx: float, cz: float, w: float, h: float, d: float, nrm: Vector3, sign_text: String) -> void:
+	var dw := 2.0 if sign_text != "" else 1.6
+	var lat := w if nrm.z != 0.0 else d
+	var depth := d if nrm.z != 0.0 else w
+	var xf := Transform3D(Basis(Vector3.UP, atan2(nrm.x, nrm.z)), Vector3(cx, 0, cz))
+	# Johnny's porch deck covers part of the middle of that wall: the door sits beside it
+	var off := -1.1 if Vector2(cx - 30.0, cz - 14.0).length() < 0.1 else 0.0
+	var ceil_h := clampf(h - 0.25, 2.8, 3.4)
+	var hide: Array = []
+	var slabs: Array = []
+	for c in root.get_children():
+		var mi := c as MeshInstance3D
+		if mi and mi.mesh is BoxMesh:
+			var sz := (mi.mesh as BoxMesh).size
+			if sz.x >= w - 0.01 and sz.z >= d - 0.01 and mi.position.y - sz.y * 0.5 + h * 0.5 < ceil_h:
+				slabs.append(mi)
+				hide.append(mi)
+		elif not mi and c is Node3D and c.get_child_count() > 3:   # the entrance: open the door leaves
+			(c as Node3D).position += xf.basis.x * off
+			for leaf in c.get_children():
+				var lm := leaf as MeshInstance3D
+				if lm and absf(lm.position.x) < dw * 0.5 and lm.position.y > 0.2 and lm.position.y < 2.45:
+					hide.append(lm)
+	var t := Interiors.T
+	var side_a := lat * 0.5 + off - dw * 0.5
+	var side_b := lat * 0.5 - off - dw * 0.5
+	for wall in [[Vector3(0, 0, -depth * 0.5 + t * 0.5), Vector2(lat, t)],
+			[Vector3(-lat * 0.5 + t * 0.5, 0, 0), Vector2(t, depth - 2.0 * t)],
+			[Vector3(lat * 0.5 - t * 0.5, 0, 0), Vector2(t, depth - 2.0 * t)],
+			[Vector3(-lat * 0.5 + side_a * 0.5, 0, depth * 0.5 - t * 0.5), Vector2(side_a, t)],
+			[Vector3(lat * 0.5 - side_b * 0.5, 0, depth * 0.5 - t * 0.5), Vector2(side_b, t)]]:
+		var c3: Vector3 = xf * (wall[0] as Vector3)
+		var s2: Vector2 = wall[1]
+		var turned := absf(nrm.x) > 0.5
+		_collider(c3 + Vector3(0, h * 0.5, 0), Vector3(s2.y if turned else s2.x, h, s2.x if turned else s2.y))
+	_collider(xf * Vector3(off, (Interiors.LINTEL + h) * 0.5, depth * 0.5 - t * 0.5), Vector3(t if absf(nrm.x) > 0.5 else dw, maxf(h - Interiors.LINTEL, 0.05), dw if absf(nrm.x) > 0.5 else t))
+	interiors.add_site({"pos": Vector3(cx, 0, cz), "out": nrm, "lat": lat, "depth": depth, "ceil": ceil_h, "door_w": dw,
+		"door_off": off, "door_h": Interiors.LINTEL, "type": Interiors.type_for(sign_text), "name": sign_text.replace("\n", " "),
+		"hide": hide, "slabs": slabs})
 
 
 ## Plinth, corner pilasters and optional belt courses so walls are not flat boxes.
@@ -333,12 +467,19 @@ func _facade_detail(root: Node3D, w: float, h: float, d: float, color: Color, fl
 	CharacterBuilder.mesh(root, CharacterBuilder.box(Vector3(w + 0.25, 0.9, d + 0.25)), Vector3(0, base_y + 0.45, 0), _mat(color.darkened(0.45), 0.95))
 	for sx in [-1, 1]:
 		for sz in [-1, 1]:
-			CharacterBuilder.mesh(root, CharacterBuilder.box(Vector3(0.55, h, 0.55)), Vector3(sx * (w * 0.5), 0, sz * (d * 0.5)), _mat(trim, 0.95))
+			CharacterBuilder.mesh(root, CharacterBuilder.box(Vector3(0.55, h - 0.06, 0.55)), Vector3(sx * (w * 0.5), -0.03, sz * (d * 0.5)), _mat(trim, 0.95))
 	if _rng.randf() < 0.6:
 		var yy := base_y + floor_h + 1.0
 		while yy < h * 0.5 - 1.0:
 			CharacterBuilder.mesh(root, CharacterBuilder.box(Vector3(w + 0.2, 0.22, d + 0.2)), Vector3(0, yy, 0), _mat(trim.darkened(0.1), 0.95))
 			yy += floor_h
+	# cornice: projecting dark band + dentil blocks under the roof edge, parapet rail above it
+	var cor := _mat(trim.darkened(0.25), 0.9)
+	CharacterBuilder.mesh(root, CharacterBuilder.box(Vector3(w + 0.7, 0.35, d + 0.7)), Vector3(0, h * 0.5 - 0.35, 0), cor)
+	CharacterBuilder.mesh(root, CharacterBuilder.box(Vector3(w + 0.5, 0.12, d + 0.5)), Vector3(0, h * 0.5 - 0.62, 0), _mat(color.darkened(0.2), 0.95))
+	# brick banding: a darker course near the ground and a lighter stringcourse above the shopfront
+	CharacterBuilder.mesh(root, CharacterBuilder.box(Vector3(w + 0.12, 0.3, d + 0.12)), Vector3(0, base_y + 1.15, 0), _mat(trim.darkened(0.3), 0.95))
+	CharacterBuilder.mesh(root, CharacterBuilder.box(Vector3(w + 0.14, 0.14, d + 0.14)), Vector3(0, base_y + 4.7, 0), _mat(trim, 0.95))
 	# a few downspouts break up long walls
 	var dsp := _mat(Color(0.25, 0.26, 0.3), 0.5)
 	for sx in [-1, 1]:
@@ -357,6 +498,15 @@ func _roof_detail(root: Node3D, w: float, h: float, d: float) -> void:
 		var cp := Vector3(_rng.randf_range(-w * 0.4, w * 0.4), top + 1.2, _rng.randf_range(-d * 0.35, d * 0.35))
 		CharacterBuilder.mesh(root, CharacterBuilder.box(Vector3(0.9, 2.4, 0.9)), cp, brick)  # chimney
 		CharacterBuilder.mesh(root, CharacterBuilder.box(Vector3(1.1, 0.2, 1.1)), cp + Vector3(0, 1.3, 0), _mat(Color(0.3, 0.3, 0.32)))
+	# vent stacks, a skylight hatch and a parapet rail
+	var vm := _mat(Color(0.3, 0.31, 0.34), 0.6)
+	for i in 2:
+		var vp := Vector3(_rng.randf_range(-w * 0.4, w * 0.4), top, _rng.randf_range(-d * 0.35, d * 0.35))
+		CharacterBuilder.mesh(root, CharacterBuilder.cyl(0.1, 0.1, 0.9, 6), vp + Vector3(0, 0.45, 0), vm)
+		CharacterBuilder.mesh(root, CharacterBuilder.cyl(0.0, 0.25, 0.2, 6), vp + Vector3(0, 1.0, 0), vm)
+	var hp := Vector3(_rng.randf_range(-w * 0.3, w * 0.3), top + 0.2, _rng.randf_range(-d * 0.3, d * 0.3))
+	CharacterBuilder.mesh(root, CharacterBuilder.box(Vector3(1.0, 0.4, 1.0)), hp, _mat(Color(0.36, 0.38, 0.42), 0.7))
+	CharacterBuilder.mesh(root, CharacterBuilder.box(Vector3(1.1, 0.06, 1.1)), hp + Vector3(0, 0.22, 0), _mat(Color(0.7, 0.85, 0.9), 0.3))
 	if h > 9.5 and _rng.randf() < 0.5:
 		var tp := Vector3(_rng.randf_range(-w * 0.3, w * 0.3), top, _rng.randf_range(-d * 0.25, d * 0.25))
 		CharacterBuilder.mesh(root, CharacterBuilder.cyl(1.1, 1.1, 2.0, 10), tp + Vector3(0, 2.4, 0), _mat(Color(0.5, 0.36, 0.25), 0.9))  # water tank
@@ -374,8 +524,8 @@ func _entrance(root: Node3D, nrm: Vector3, half: float, span: float, h: float, c
 	root.add_child(e)
 	var frame := _mat(color.darkened(0.55), 0.7)
 	var wood := _mat(Color(0.25, 0.14, 0.1), 0.7)
-	var glass_lit := _mat(Color(1.0, 0.82, 0.5), 0.3, 1.2)
-	var glass_dark := _mat(Color(0.14, 0.18, 0.25), 0.2)
+	var glass_lit := _mat(Color(0.5, 0.36, 0.22), 0.3, 0.45)
+	var glass_dark := _mat(Color(0.07, 0.1, 0.17), 0.2)
 	var glass := glass_lit if _rng.randf() < 0.6 else glass_dark
 	var dw := 2.0 if is_shop else 1.6
 	# frame + lintel + transom
@@ -395,6 +545,12 @@ func _entrance(root: Node3D, nrm: Vector3, half: float, span: float, h: float, c
 		# small porch roof
 		CharacterBuilder.mesh(e, CharacterBuilder.box(Vector3(dw + 1.4, 0.12, 1.3)), Vector3(0, 3.0, 0.65), _mat(Color(0.3, 0.2, 0.18), 0.9), Vector3(0.12, 0, 0))
 	CharacterBuilder.mesh(e, CharacterBuilder.box(Vector3(dw + 0.3, 0.45, 0.04)), Vector3(0, 2.55, 0.1), glass)  # transom
+	CharacterBuilder.mesh(e, CharacterBuilder.box(Vector3(0.04, 0.45, 0.06)), Vector3(0, 2.55, 0.13), frame)    # transom bar
+	CharacterBuilder.mesh(e, CharacterBuilder.box(Vector3(dw + 0.9, 0.1, 0.5)), Vector3(0, 0.16, 0.28), _mat(Color(0.5, 0.5, 0.53), 1.0))   # second step
+	CharacterBuilder.mesh(e, CharacterBuilder.box(Vector3(dw + 0.5, 0.08, 0.2)), Vector3(0, 2.92, 0.12), _mat(Color(0.85, 0.85, 0.88), 0.9))  # lintel cap
+	if is_shop:
+		CharacterBuilder.mesh(e, CharacterBuilder.cyl(0.03, 0.03, 0.4, 6), Vector3(-0.16, 1.1, 0.16), _mat(Color(0.85, 0.85, 0.9), 0.3))   # pull handles
+		CharacterBuilder.mesh(e, CharacterBuilder.cyl(0.03, 0.03, 0.4, 6), Vector3(0.16, 1.1, 0.16), _mat(Color(0.85, 0.85, 0.9), 0.3))
 	# step / stoop
 	if is_shop:
 		CharacterBuilder.mesh(e, CharacterBuilder.box(Vector3(dw + 1.2, 0.14, 0.9)), Vector3(0, 0.07, 0.45), _mat(Color(0.55, 0.55, 0.58), 1.0))
@@ -411,7 +567,17 @@ func _entrance(root: Node3D, nrm: Vector3, half: float, span: float, h: float, c
 	var stripes := int(aw / 0.6)
 	for i in stripes:
 		var sc := ac if i % 2 == 0 else Color(0.93, 0.92, 0.88)
-		CharacterBuilder.mesh(e, CharacterBuilder.box(Vector3(aw / stripes, 0.06, 1.5)), Vector3(-aw * 0.5 + (i + 0.5) * aw / stripes, 3.02, 0.8), _mat(sc, 0.95), Vector3(0.28, 0, 0))
+		var sx_i := -aw * 0.5 + (i + 0.5) * aw / stripes
+		CharacterBuilder.mesh(e, CharacterBuilder.box(Vector3(aw / stripes, 0.06, 1.5)), Vector3(sx_i, 3.02, 0.8), _mat(sc, 0.95), Vector3(0.28, 0, 0))
+		# scalloped valance: a downward-pointing tooth on every stripe
+		var tooth := PrismMesh.new()
+		tooth.size = Vector3(aw / stripes, 0.3, 0.05)
+		CharacterBuilder.mesh(e, tooth, Vector3(sx_i, 2.74, 1.5), _mat(sc, 0.95), Vector3(PI, 0, 0))
+	# hanging blade sign on a wall bracket
+	var bx := -aw * 0.5 - 0.4
+	CharacterBuilder.mesh(e, CharacterBuilder.box(Vector3(0.9, 0.05, 0.05)), Vector3(bx, 3.5, 0.5), frame)
+	CharacterBuilder.mesh(e, CharacterBuilder.box(Vector3(0.05, 0.6, 0.05)), Vector3(bx + 0.35, 3.2, 0.9), frame)
+	CharacterBuilder.mesh(e, CharacterBuilder.box(Vector3(0.7, 0.5, 0.05)), Vector3(bx, 3.2, 0.9), _mat(ac.darkened(0.1), 0.6, 0.4))
 	# display windows either side of the door
 	if storefront and span > 11.0:
 		var gw := minf((span - dw) * 0.5 - 2.4, 4.2)
@@ -426,6 +592,9 @@ func _entrance(root: Node3D, nrm: Vector3, half: float, span: float, h: float, c
 
 
 func _flush_windows() -> void:
+	BuildingSkins.flush_windows(self, _lit, _unlit)
+	if true:
+		return
 	for pair in [[_lit, Color(1.0, 0.78, 0.4), 1.6], [_unlit, Color(0.12, 0.15, 0.22), 0.0]]:
 		var arr: Array = pair[0]
 		if arr.is_empty():
@@ -462,6 +631,30 @@ func _flush_sills() -> void:
 	mmi.multimesh = mm
 	mmi.material_override = _mat(Color(0.85, 0.86, 0.88), 0.95)
 	add_child(mmi)
+
+
+func _flush_frames() -> void:
+	var specs := {
+		"head": [Vector3(1.6, 0.16, 0.1), Color(0.86, 0.86, 0.88)],
+		"mull_v": [Vector3(0.07, 1.7, 0.06), Color(0.9, 0.9, 0.92)],
+		"mull_h": [Vector3(1.3, 0.07, 0.06), Color(0.9, 0.9, 0.92)],
+		"jamb": [Vector3(0.09, 1.8, 0.07), Color(0.82, 0.83, 0.86)],
+	}
+	for k: String in specs:
+		var arr: Array = _wframe[k]
+		if arr.is_empty():
+			continue
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.mesh = CharacterBuilder.box(specs[k][0])
+		mm.instance_count = arr.size()
+		for i in arr.size():
+			mm.set_instance_transform(i, arr[i])
+		var mmi := MultiMeshInstance3D.new()
+		mmi.multimesh = mm
+		mmi.material_override = _mat(specs[k][1], 0.95)
+		mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(mmi)
 
 
 # -------------------------------------------------------------------- props
@@ -515,16 +708,42 @@ func _props() -> void:
 func _tree(x: float, z: float) -> void:
 	var h := _rng.randf_range(4.5, 6.5)
 	var body := _collider(Vector3(x, 1.0, z), Vector3(0.5, 2.0, 0.5))
-	CharacterBuilder.mesh(body, CharacterBuilder.cyl(0.18, 0.25, 2.0, 6), Vector3.ZERO, _mat(Color(0.3, 0.2, 0.12)))
-	for i in 3:
-		var cone := CharacterBuilder.cyl(0.0, 2.0 - i * 0.45, h * 0.4, 8)
-		CharacterBuilder.mesh(body, cone, Vector3(0, 1.4 + i * 1.3, 0), _mat(Color(0.13, 0.3, 0.2).lerp(Color(0.85, 0.9, 0.95), 0.25 + i * 0.1)))
+	var bark := _mat(Color(0.3, 0.2, 0.12))
+	if _rng.randf() < 0.3:
+		# bare deciduous tree: forked trunk, branches, snow on the forks
+		CharacterBuilder.mesh(body, CharacterBuilder.cyl(0.14, 0.24, 3.4, 7), Vector3(0, 0.7, 0), bark)
+		for i in 5:
+			var a := i * TAU / 5.0 + _rng.randf() * 0.5
+			CharacterBuilder.mesh(body, CharacterBuilder.cyl(0.03, 0.09, 2.4, 5), Vector3(cos(a) * 0.7, 2.9 + (i % 2) * 0.5, sin(a) * 0.7), bark, Vector3(sin(a) * 0.9, 0, -cos(a) * 0.9))
+			CharacterBuilder.mesh(body, CharacterBuilder.sphere(0.2), Vector3(cos(a) * 1.3, 3.8 + (i % 2) * 0.5, sin(a) * 1.3), _mat(SNOW_C, 1.0)).scale = Vector3(1, 0.3, 1)
+		return
+	CharacterBuilder.mesh(body, CharacterBuilder.cyl(0.14, 0.25, 2.0, 7), Vector3.ZERO, bark)
+	var needle := Color(0.1, 0.27, 0.18)
+	for i in 5:
+		var r := 2.0 - i * 0.38
+		var yy := 0.9 + i * 0.95
+		CharacterBuilder.mesh(body, CharacterBuilder.cyl(0.05, r, 1.5, 9), Vector3(0, yy, 0), _mat(needle.lerp(Color(0.2, 0.35, 0.25), i * 0.1)))
+		var sn := CharacterBuilder.cyl(0.02, r * 0.78, 0.55, 9)
+		CharacterBuilder.mesh(body, sn, Vector3(0, yy + 0.55, 0), _mat(SNOW_C, 1.0))
+		# snow clump on the tier's lower lip
+		if i < 3:
+			CharacterBuilder.mesh(body, CharacterBuilder.sphere(0.28), Vector3(r * 0.55, yy - 0.5, r * 0.3), _mat(SNOW_C, 1.0)).scale = Vector3(1.2, 0.6, 1)
+
+
+const SNOW_C := Color(0.93, 0.96, 1.0)
 
 
 func _lamp(x: float, z: float, lit: bool) -> void:
 	var body := _collider(Vector3(x, 3.0, z), Vector3(0.25, 6.0, 0.25))
-	CharacterBuilder.mesh(body, CharacterBuilder.cyl(0.07, 0.1, 6.0, 6), Vector3.ZERO, _mat(Color(0.2, 0.2, 0.24)))
-	CharacterBuilder.mesh(body, CharacterBuilder.sphere(0.28), Vector3(0, 3.1, 0), _mat(Color(1.0, 0.85, 0.55), 0.3, 2.5))
+	var pole := _mat(Color(0.2, 0.2, 0.24))
+	CharacterBuilder.mesh(body, CharacterBuilder.cyl(0.07, 0.1, 6.0, 8), Vector3.ZERO, pole)
+	CharacterBuilder.mesh(body, CharacterBuilder.cyl(0.16, 0.2, 0.7, 8), Vector3(0, -2.65, 0), pole)   # base
+	CharacterBuilder.mesh(body, CharacterBuilder.cyl(0.14, 0.14, 0.12, 8), Vector3(0, -2.3, 0), pole)
+	# arm toward the road with a cobra-head housing
+	CharacterBuilder.mesh(body, CharacterBuilder.box(Vector3(1.0, 0.09, 0.09)), Vector3(0.45, 3.0, 0), pole)
+	CharacterBuilder.mesh(body, CharacterBuilder.box(Vector3(0.7, 0.14, 0.3)), Vector3(0.95, 2.95, 0), _mat(Color(0.28, 0.29, 0.33), 0.5))
+	CharacterBuilder.mesh(body, CharacterBuilder.box(Vector3(0.55, 0.05, 0.22)), Vector3(0.95, 2.86, 0), _mat(Color(1.0, 0.88, 0.58), 0.3, 2.5))
+	CharacterBuilder.mesh(body, CharacterBuilder.box(Vector3(0.74, 0.05, 0.34)), Vector3(0.95, 3.06, 0), _mat(SNOW_C, 1.0))
 	if lit:
 		var o := OmniLight3D.new()
 		o.light_color = Color(1.0, 0.82, 0.55)
@@ -539,9 +758,11 @@ func _barrier(x: float, z: float, yaw: float) -> void:
 	body.rotation.y = yaw
 	CharacterBuilder.mesh(body, CharacterBuilder.box(Vector3(ROAD_W, 0.5, 0.3)), Vector3(0, 0.45, 0), _mat(Color(0.95, 0.4, 0.1)))
 	CharacterBuilder.mesh(body, CharacterBuilder.box(Vector3(ROAD_W, 0.5, 0.3)), Vector3(0, -0.2, 0), _mat(Color(0.95, 0.95, 0.95)))
+	CharacterBuilder.mesh(body, CharacterBuilder.box(Vector3(5.0, 1.1, 0.34)), Vector3(0, 0.15, 0), _mat(Color(0.75, 0.25, 0.05)))   # sign panel
 	var l := CharacterBuilder.label(body, "ROAD CLOSED\nSNOW EMERGENCY", Vector3(0, 0.15, -0.2), 0.45, Color(1, 1, 1))
 	l.rotation.y = PI
-	CharacterBuilder.label(body, "ROAD CLOSED\nSNOW EMERGENCY", Vector3(0, 0.15, 0.2), 0.45, Color(1, 1, 1))
+	l.set_meta("sign_max", Vector2(5.0, 1.1))
+	CharacterBuilder.label(body, "ROAD CLOSED\nSNOW EMERGENCY", Vector3(0, 0.15, 0.2), 0.45, Color(1, 1, 1)).set_meta("sign_max", Vector2(5.0, 1.1))
 
 
 func _river() -> void:
@@ -553,7 +774,7 @@ func _river() -> void:
 	for x in range(-92, 93, 4):
 		_deco(Vector3(x, 0.6, 68.6), Vector3(0.12, 1.2, 0.12), Color(0.3, 0.3, 0.34))
 	_deco(Vector3(0, 1.15, 68.6), Vector3(190, 0.1, 0.12), Color(0.3, 0.3, 0.34))
-	_label(self, "MISSISSIPPI RIVER\n(FROZEN. PROBABLY.)", Vector3(34, 2.0, 67.9), 0.8, Color(0.95, 0.95, 0.7), PI)
+	SignFit.back(_label(self, "MISSISSIPPI RIVER\n(FROZEN. PROBABLY.)", Vector3(34, 2.0, 67.9), 0.8, Color(0.95, 0.95, 0.7), PI), Color(0.05, 0.3, 0.18), true)
 	_river_west()
 
 

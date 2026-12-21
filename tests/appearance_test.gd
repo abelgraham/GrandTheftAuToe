@@ -58,6 +58,10 @@ func _structure() -> void:
 	var jl: Dictionary = jn.get_meta("look")
 	_check(jl["outfit"] == "vneck" and jl["hat_style"] == "jcap" and jl["facial"] == "trim", "johnny reference look")
 	_check((jl["iris"] as Color).b > 0.8, "johnny blue eyes")
+	# Aaron is clean-shaven: no beard contour mesh on his head
+	var beard_mesh = CharacterBuilder.Contours.shape("beard")
+	for c in (models[0].get_meta("parts")["head"] as Node3D).get_children():
+		_check(not (c is MeshInstance3D and c.mesh == beard_mesh), "aaron has no beard")
 	# weight gag survives every outfit and hat
 	for i in 60:
 		var wm := CharacterBuilder.build_person(Color.from_hsv(i / 60.0, 0.5, 0.7), Color(0.2, 0.2, 0.3), Color.from_hsv(i / 17.0, 0.5, 0.5) if i % 2 == 0 else Color(0, 0, 0, 0), Color(0.9, 0.72, 0.6), i)
@@ -167,6 +171,12 @@ func _run() -> void:
 			for i in 3:
 				await RenderingServer.frame_post_draw
 			root.get_texture().get_image().save_png("%s/%s_head.png" % [out, name])
+			if name == "aaron":
+				cam.position = Vector3(3.0, 1.55, 5.2)
+				cam.look_at(Vector3(0, 1.35, 0))
+				for i in 3:
+					await RenderingServer.frame_post_draw
+				root.get_texture().get_image().save_png("%s/aaron_head_34.png" % out)
 			cam.fov = 35
 	print("appearance_test: ", "OK" if fails == 0 else "FAILED")
 	quit(1 if fails > 0 else 0)

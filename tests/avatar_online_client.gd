@@ -41,7 +41,7 @@ func run() -> void:
 			elif key == AvatarLook.key(theirs):
 				other_ok = true
 		if other_ok and own_ok and seen["acked"]:
-			await create_timer(1.0).timeout
+			await create_timer(5.0).timeout  # linger: the other client may still be building its world and bodies
 			break
 	var same_server: bool = lobby.session.server_look == mine
 	var acked: bool = seen["acked"]

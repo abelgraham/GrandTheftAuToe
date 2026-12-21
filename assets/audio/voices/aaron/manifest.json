@@ -62,7 +62,7 @@
     },
     {
       "id": "interaction.car",
-      "text": "And now, a word from our sponsor. Gary's spare key.",
+      "text": "And now, a word from our sponsor. Corey's spare key.",
       "audio": "res://assets/audio/voices/aaron/interaction.car.res",
       "request_sha256": "b8d52a4558845fed6dce03d853001feeed59c8216b17a023037c33247bc73ab7",
       "audio_sha256": "816083c0b4f603af10ed50e8ba3447bcf41202cfb89d8f0aae494d9f07efdc63"
@@ -129,6 +129,20 @@
       "audio": "res://assets/audio/voices/aaron/job.get_drive.res",
       "request_sha256": "bd81bcbf2eaf000b94af2467f29b8636b24f8b000dc2b66c0e12487c644a7ac3",
       "audio_sha256": "62915ac51e5c0f4d1826e74ee019f31ab7dcb7f34657cd907cbb5a1053677025"
+    },
+    {
+      "id": "aaron.bank.0",
+      "text": "Everybody stay calm. This is a robbery.",
+      "audio": "res://assets/audio/voices/aaron/aaron.bank.0.res",
+      "request_sha256": "bc7e3122d80a537dfb683218e27383506a3d36334162391fed43fc6e05740f1d",
+      "audio_sha256": "c213eb3c5bdfa6c22934b626aaba2e972bc35d766ff94e68f5126d4c89de1bab"
+    },
+    {
+      "id": "aaron.bank.1",
+      "text": "Nobody move. Nobody uff-da.",
+      "audio": "res://assets/audio/voices/aaron/aaron.bank.1.res",
+      "request_sha256": "34250b712bd23e64a86a0f469515e514a97f80154b85a6e2816d79980524316e",
+      "audio_sha256": "3e97162b19c8c6c1bb23006d683cdf805ba245094864caf323a56407cdf50d70"
     }
   ]
 }

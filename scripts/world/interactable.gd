@@ -44,4 +44,6 @@ func current_prompt() -> String:
 
 func trigger() -> void:
 	triggered.emit(self)
-	Missions.notify("interact:" + id)
+	var missions := get_node_or_null("/root/Missions")   # looked up at runtime so -s test scripts compile
+	if missions:
+		missions.notify("interact:" + id)

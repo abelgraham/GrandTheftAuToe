@@ -40,6 +40,84 @@ var _hit_recovery := 0.0
 var _shot_grace := 0.0
 var _arrest_hold := 0.0  ## after `busted`, no second arrest or hit lands while the respawn sequence runs
 
+var _points := 0.0
+var _peak_cap := 0                ## highest level the crimes so far can justify
+var _violent: Array[float] = []   ## times (s) of violent reports, for the rampage rule
+var _block_t := 8.0
+var _air_t := 4.0
+var _radio_msec := -100000
+var _seen_vehicle: Object = null
+var _swapped := false
+var _interiors: Node = null
+
+## Police radio is subtitle-only (existing subtitle queue, never TTS).
+const RADIO := {
+	1: ["Unit two, got a complaint. Go have a friendly word."],
+	2: ["Suspect not stopping. Second unit, move in."],
+	3: ["All units, step on it. You are cleared to nudge."],
+	4: ["Set up roadblocks. Officers, corks loaded."],
+	5: ["Tactical vans rolling. Get the helicopter up."],
+	6: ["State Patrol has it now. Everybody in. Nobody blinks."],
+	"block": ["Roadblock is up ahead of him. Hold that line."],
+	"air": ["Air unit on station. Searchlight's on."],
+	"lost": ["Lost the visual. Sweep the block."],
+	"car": ["He may have switched rides. Check every plate."],
+	"clear": ["No sign of him. All units, back to coffee."],
+}
+
+
+func radio(key: Variant, force := false) -> void:
+	var now := Time.get_ticks_msec()
+	if not RADIO.has(key) or (not force and now - _radio_msec < 6000):
+		return
+	if Missions.say_if_quiet("Police radio", (RADIO[key] as Array).pick_random()):
+		_radio_msec = now
+
+
+func armed() -> bool:
+	return return_fire or heat >= GameConfig.ARMED_HEAT
+
+
+func search_radius() -> float:
+	return float(GameConfig.SEARCH_RADIUS[heat])
+
+
+func level_for(points: float) -> int:
+	var level := 0
+	for i in range(1, GameConfig.LEVEL_POINTS.size()):
+		if points >= float(GameConfig.LEVEL_POINTS[i]):
+			level = i
+	return level
+
+
+## Inside a shop or walk-in room: police on the street cannot follow the trail.
+func player_indoors() -> bool:
+	if player == null or not is_inside_tree():
+		return false
+	var scene := player.get_parent()
+	while scene != null and scene.get("interior_id") == null:
+		scene = scene.get_parent()
+	if scene != null and str(scene.get("interior_id")) != "":
+		return true
+	if not is_instance_valid(_interiors):
+		_interiors = _find_interiors(get_tree().root)
+	if _interiors == null:
+		return false
+	for s: Dictionary in _interiors.sites:
+		if s["node"] != null and _interiors.inside(s, player.global_position):
+			return true
+	return false
+
+
+func _find_interiors(n: Node) -> Node:
+	if n is Interiors:
+		return n
+	for c in n.get_children():
+		var f := _find_interiors(c)
+		if f != null:
+			return f
+	return null
+
 
 func _cease_fire() -> void:
 	return_fire = false
@@ -73,7 +151,7 @@ func police_targeted(origin: Vector3, end: Vector3, struck: Object) -> void:
 
 
 func police_hit() -> void:
-	if not return_fire or _shot_grace > 0 or _arrest_hold > 0 or not player.input_enabled or player.combat_locked or player.in_vehicle:
+	if not armed() or _shot_grace > 0 or _arrest_hold > 0 or not player.input_enabled or player.combat_locked or player.in_vehicle:
 		return
 	_shot_grace = 1.1
 	_hit_recovery = 8.0
@@ -99,6 +177,8 @@ func reset() -> void:
 	_pursuit_visible_time = 0.0
 	if is_inside_tree():
 		for u in get_tree().get_nodes_in_group("police_units"):
+			u.queue_free()
+		for u in get_tree().get_nodes_in_group("police_air"):
 			u.queue_free()
 
 
@@ -177,10 +257,27 @@ func has_los(from: Vector3, to: Vector3) -> bool:
 func _apply_report(r: Dictionary) -> void:
 	last_known_pos = r["pos"]
 	hidden_timer = 0.0
-	if heat == 0:
-		_set_heat(int(r["heat"]))
+	var def: Dictionary = GameConfig.CRIMES.get(r.get("kind", ""), {})
+	var cap := int(def.get("cap", 2))
+	var points := float(def.get("points", 1.0))
+	if def.get("violent", false):  # a spree escalates further than any single offence
+		var now := Time.get_ticks_msec() / 1000.0
+		_violent = _violent.filter(func(t: float) -> bool: return now - t < GameConfig.RAMPAGE_WINDOW)
+		_violent.append(now)
+		if _violent.size() >= 7:
+			cap = GameConfig.MAX_HEAT
+			points *= 2.0
+		elif _violent.size() >= 4:
+			cap = maxi(cap, 5)
+			points *= 1.5
+	_points += points
+	_peak_cap = maxi(_peak_cap, cap)
+	var floor_heat := int(r["heat"])
+	if heat == 0 or floor_heat > heat:
+		_set_heat(maxi(floor_heat, 1))
+		_points = maxf(_points, float(GameConfig.LEVEL_POINTS[heat]))
 		_heat_cooldown = GameConfig.HEAT_COOLDOWN
-	elif _heat_cooldown <= 0.0:
+	elif _heat_cooldown <= 0.0 and mini(level_for(_points), cap) > heat:
 		_set_heat(heat + 1)
 		_heat_cooldown = GameConfig.HEAT_COOLDOWN
 	if state == State.IDLE:
@@ -193,6 +290,8 @@ func report_sighting(pos: Vector3) -> void:
 		return
 	last_known_pos = pos
 	hidden_timer = 0.0
+	_swapped = false
+	_seen_vehicle = player.in_vehicle if is_instance_valid(player) else null
 	_last_seen_msec = Time.get_ticks_msec()
 	_set_state(State.PURSUIT)
 
@@ -221,6 +320,9 @@ func _physics_process(delta: float) -> void:
 		arrest_progress = 0.0
 		return
 	_update_state(delta)
+	if heat == 0:
+		return
+	_maintain_specials(delta)
 	_maintain_units(delta)
 	_check_arrest(delta)
 
@@ -232,13 +334,50 @@ func _update_state(delta: float) -> void:
 			_pursuit_visible_time = 0.0
 		else:
 			_pursuit_visible_time += delta
-			if _pursuit_visible_time > GameConfig.PURSUIT_ESCALATION_TIME and heat < GameConfig.MAX_HEAT:
+			if _pursuit_visible_time > GameConfig.PURSUIT_ESCALATION_TIME and heat < clampi(_peak_cap, 3, GameConfig.MAX_HEAT):
 				_pursuit_visible_time = 0.0
 				_set_heat(heat + 1)
 	else:
-		hidden_timer += delta
+		var rate := 1.0
+		if seconds_since_seen() > 2.0:
+			if player_indoors():
+				rate = 2.0
+			elif player.global_position.distance_to(last_known_pos) > search_radius():
+				rate = 1.35
+			_check_car_swap()
+		hidden_timer += delta * rate
 		if hidden_timer >= float(GameConfig.HIDE_TIME_TO_CLEAR[heat]):
+			radio("clear", true)
 			_clear()
+
+
+func _check_car_swap() -> void:
+	var v: Object = player.in_vehicle
+	if _swapped or v == null or v == _seen_vehicle or v is PoliceCar:
+		return
+	_swapped = true
+	hidden_timer += float(GameConfig.HIDE_TIME_TO_CLEAR[heat]) * 0.5
+	player.hint.emit("New ride. They lost your description.")
+	radio("car")
+
+
+func _maintain_specials(delta: float) -> void:
+	if spawner == null:
+		return
+	_block_t -= delta
+	if heat >= GameConfig.ROADBLOCK_HEAT and _block_t <= 0.0 and player.in_vehicle != null \
+			and get_tree().get_nodes_in_group("police_roadblock").is_empty() and spawner.has_method("spawn_roadblock"):
+		_block_t = 3.0  # no suitable road ahead: try again shortly
+		if spawner.call("spawn_roadblock"):
+			_block_t = GameConfig.ROADBLOCK_INTERVAL
+			radio("block")
+	if heat >= GameConfig.AIR_HEAT and spawner.has_method("spawn_helicopter") \
+			and get_tree().get_nodes_in_group("police_air").is_empty():
+		_air_t -= delta
+		if _air_t <= 0.0:
+			_air_t = 6.0
+			spawner.call("spawn_helicopter")
+			radio("air")
 
 
 func _clear() -> void:
@@ -250,6 +389,8 @@ func _clear() -> void:
 	for u in get_tree().get_nodes_in_group("police_units"):
 		if u.has_method("stand_down"):
 			u.call("stand_down")
+	for u in get_tree().get_nodes_in_group("police_air"):
+		u.call("stand_down")
 
 
 func _maintain_units(delta: float) -> void:
@@ -259,20 +400,24 @@ func _maintain_units(delta: float) -> void:
 		if c.get("has_driver") != false:  # parked, emptied cars do not pursue or call in officers
 			cars.append(c)
 	var officers := get_tree().get_nodes_in_group("officers")
+	var parked: Array = get_tree().get_nodes_in_group("police_cars").filter(func(c: Node) -> bool: return c.get("has_driver") == false and not c.is_in_group("police_roadblock"))
+	if parked.size() > GameConfig.MAX_PARKED_CRUISERS:  # abandoned cruisers must not pile up (web)
+		parked.sort_custom(func(a: Node3D, b: Node3D) -> bool: return a.global_position.distance_squared_to(player.global_position) > b.global_position.distance_squared_to(player.global_position))
+		parked[0].queue_free()
 	for u in get_tree().get_nodes_in_group("police_units"):
 		if u.global_position.distance_to(player.global_position) > GameConfig.UNIT_DESPAWN_DISTANCE:
 			u.queue_free()  # pursuit limit: runaway units are replaced closer in
 	if _spawn_timer > 0.0 or spawner == null:
 		return
 	if cars.size() < int(GameConfig.MAX_CARS[heat]):
-		_spawn_timer = GameConfig.UNIT_SPAWN_INTERVAL
+		_spawn_timer = float(GameConfig.SPAWN_INTERVALS[heat])
 		spawner.call("spawn_police_car")
 		return
 	# On-foot pursuit: cars that reach Aaron drop officers.
 	if player.in_vehicle == null and officers.size() < int(GameConfig.MAX_OFFICERS[heat]):
 		for c in cars:
 			if c.global_position.distance_to(player.global_position) < 22.0:
-				_spawn_timer = GameConfig.UNIT_SPAWN_INTERVAL
+				_spawn_timer = float(GameConfig.SPAWN_INTERVALS[heat])
 				spawner.call("spawn_officer", c.global_position + c.global_transform.basis.x * 2.4)
 				if c.has_method("dismount"):
 					c.call("dismount")
@@ -316,13 +461,25 @@ func _check_arrest(delta: float) -> void:
 
 func _set_heat(h: int) -> void:
 	h = clampi(h, 0, GameConfig.MAX_HEAT)
+	if h == 0:
+		_points = 0.0
+		_peak_cap = 0
+		_violent.clear()
+		_swapped = false
+		_block_t = 8.0
+		_air_t = 4.0
 	if h != heat:
+		var rose := h > heat
 		heat = h
 		heat_changed.emit(heat)
+		if rose and enabled and is_instance_valid(player):
+			radio(heat, true)
 
 
 func _set_state(s: State) -> void:
 	if s != state:
+		if s == State.SEARCH and state == State.PURSUIT:
+			radio("lost")
 		state = s
 		state_changed.emit(s)
 

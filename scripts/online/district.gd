@@ -71,6 +71,8 @@ func accept(view: Node, state: Dictionary, time: float) -> void:
 		var ammo := int(p.get("ammo", 0))
 		if ammo <= 0 and _prev_ammo != 0:
 			reload_at = _clock
+			if p.get("armed", false) == true:
+				_emote(pid, "Pistol_Reload")
 		_prev_ammo = ammo
 		var pos := Vector3(float(p.x), 0, float(p.z))
 		if not p.get("delivery", false):
@@ -93,6 +95,9 @@ func render(view: Node, time: float, delta: float) -> void:
 		var model: Node3D = view.avatars[pid].get_node_or_null("Model")
 		if not model:
 			continue
+		if view.get("fx") and view.fx.ragdolled(pid):
+			continue
+		var skinned := model.has_meta("skinned")   # clips do the arms; the pivots only pick the aim pose
 		var parts: Dictionary = model.get_meta("parts")
 		var elbow: Node3D = parts.elbowR
 		var weapon := elbow.get_node_or_null("OnlineCork") as Node3D
@@ -111,9 +116,9 @@ func render(view: Node, time: float, delta: float) -> void:
 			parts.armR.rotation.x = 1.5
 			parts.armR.rotation.z = 0
 			elbow.rotation.x = .05
-			parts.armL.rotation = Vector3(1.35, 0, .28)
+			parts.armL.rotation = Vector3(.3, 0, .28) if skinned else Vector3(1.35, 0, .28)
 			parts.elbowL.rotation.x = .5
-		elif _swing.has(pid):
+		elif _swing.has(pid) and not skinned:
 			var weight := sin(clampf((_swing[pid] - _clock) / .31, 0, 1) * PI)
 			parts.armR.rotation.x = 1.58 * weight
 			elbow.rotation.x = .35 * (1.0 - weight)
@@ -128,6 +133,12 @@ func render(view: Node, time: float, delta: float) -> void:
 
 func punch(pid: int) -> void:
 	_swing[pid] = _clock + .31
+	_emote(pid, "Punch_Cross" if randi() % 2 == 0 else "Punch_Jab")
+
+
+func _emote(pid: int, clip: String) -> void:
+	if _view and _view.get("fx"):
+		_view.fx.emote(pid, clip)
 
 
 ## Hit marker state for the HUD: hit_kind is "" / "hit" / "down"; it fades over HIT_SHOW seconds.
@@ -169,6 +180,9 @@ func shot(msg: Dictionary) -> void:
 	var sid := int(msg.get("id", 0))
 	var mine: bool = _view != null and sid == _view.my_id
 	var kind := str(msg.get("hit", "none"))
+	_emote(sid, "Pistol_Shoot")
+	if kind == "player":
+		_emote(int(msg.get("vid", 0)), "Hit_Chest")
 	var dir := (b - a).normalized() if a.distance_to(b) > .05 else Vector3.FORWARD
 	if not mine:   # my own flash was predicted on click
 		GunFx.muzzle_flash(self, a, dir)
@@ -180,5 +194,11 @@ func shot(msg: Dictionary) -> void:
 	if mine and (kind == "player" or kind == "officer"):
 		hit_kind = "hit"
 		hit_at = _clock
+		var tick := AudioStreamPlayer.new()
+		tick.stream = AudioGen.hit_tick()
+		tick.volume_db = -10.0
+		tick.autoplay = true
+		add_child(tick)
+		tick.finished.connect(tick.queue_free)
 		_last_hit_vid = int(msg.get("vid", 0))
 		_last_hit_time = _clock

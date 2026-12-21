@@ -36,6 +36,9 @@ func _run() -> void:
 	root.add_child(game)
 	await frames(30)
 	check(is_instance_valid(game.player) and is_instance_valid(game.dog), "player and Oz spawned")
+	check(not Missions.is_active(), "a new game starts free; Johnny's errand is optional")
+	game.start_job()
+	await frames(5)
 	check(Missions.current_step_id() == "call", "story mission starts at first step: " + Missions.current_step_id())
 	check(Economy.cash == GameConfig.START_CASH, "starting cash")
 

@@ -401,7 +401,7 @@ const PARKED_STYLES := ["buick", "pickup", "sedan", "wagon", "cutlass", "sedan"]
 ## A real (non-driving) VehicleBuilder car with a car-sized collider. yaw 0 parks it along x; PI/2 along z.
 ## Roof snow, plates and wheels come from VehicleBuilder. Returns the car node.
 static func parked_car(wb_: Node3D, p: Vector3, yaw: float, color: Color, style: String, jitter := 0.0, nm := "ParkedCar") -> Node3D:
-	var car: Node3D = VehicleBuilder.build(style, color, false)
+	var car: Node3D = VehicleBuilder.build(style, color, false, false)
 	car.name = nm
 	wb_.add_child(car)
 	car.position = p
@@ -409,7 +409,8 @@ static func parked_car(wb_: Node3D, p: Vector3, yaw: float, color: Color, style:
 	var sz := Vector3(4.7, 1.5, 1.95)
 	if absf(sin(yaw)) > 0.5:
 		sz = Vector3(sz.z, sz.y, sz.x)
-	wb_._collider(p + Vector3(0, 0.75, 0), sz)
+	var body: StaticBody3D = wb_._collider(p + Vector3(0, 0.75, 0), sz)
+	preload("res://scripts/world/scenery_cars.gd").tag(car, "car", style, color, body)
 	return car
 
 

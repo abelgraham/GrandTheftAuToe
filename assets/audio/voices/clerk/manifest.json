@@ -1,0 +1,134 @@
+{
+  "character": "clerk",
+  "voice_id": "EXAVITQu4vr4xnSDxMaL",
+  "model_id": "eleven_multilingual_v2",
+  "test_id": "npc.clerk_greet_food.0",
+  "lines": [
+    {
+      "id": "npc.clerk_greet_food.0",
+      "text": "Hi hon. What can I get you?",
+      "audio": "res://assets/audio/voices/clerk/npc.clerk_greet_food.0.res",
+      "request_sha256": "04951ebfd156fc89667ca3249a3eae61166fcc281d64b55266b3ef00201b35ec",
+      "audio_sha256": "a8adbd62c189628dc13285c1bfad79bf98b1ed17b6823aa057f700c3082d0ec8"
+    },
+    {
+      "id": "npc.clerk_greet_food.1",
+      "text": "Welcome in! Hot and squeaky today.",
+      "audio": "res://assets/audio/voices/clerk/npc.clerk_greet_food.1.res",
+      "request_sha256": "267ce54d6ff1afbf90340e5d18a84f6027735d4c1c684e76a0d87cf11a33f911",
+      "audio_sha256": "8a571feca41cfa4ed995eb4859f09ad4d49231c77e969c8830d29687a7498b97"
+    },
+    {
+      "id": "npc.clerk_greet_food.2",
+      "text": "Order up when you're ready, sweetheart.",
+      "audio": "res://assets/audio/voices/clerk/npc.clerk_greet_food.2.res",
+      "request_sha256": "bc86b3af078871d2046d51bc22b2a04b18d9669209444aae5e5f3e8155bdd22d",
+      "audio_sha256": "ca58fa7b3cbe5f4b412a37a1019d01ec18edf6407508bdd7a1b7951ac96e4757"
+    },
+    {
+      "id": "npc.clerk_greet_food.3",
+      "text": "Cold out there. Something fried?",
+      "audio": "res://assets/audio/voices/clerk/npc.clerk_greet_food.3.res",
+      "request_sha256": "f4dbc292cc246df1ec78ee60b944fe51d5ba45f27d19a1d52c53e62b2e5a868c",
+      "audio_sha256": "87d18fd50f4e793aebfc8dadb8ac77df665533c79c4d86dabfee12a32ee63c42"
+    },
+    {
+      "id": "npc.clerk_weight_1.0",
+      "text": "Back for more? Your jacket's getting cozy.",
+      "audio": "res://assets/audio/voices/clerk/npc.clerk_weight_1.0.res",
+      "request_sha256": "076dfe004eeb0613548077b07046d77f689695ce2a73be3544882e1f95bf2d20",
+      "audio_sha256": "698e88b95e87ddf027197c8a7180b758629cce498e33ca2717937abcfb1faf50"
+    },
+    {
+      "id": "npc.clerk_weight_1.1",
+      "text": "Someone's been enjoying the curds.",
+      "audio": "res://assets/audio/voices/clerk/npc.clerk_weight_1.1.res",
+      "request_sha256": "43cc54cdb3f6f55db9eb686cc0d1994fa9cebea774efa6e21472060903bf90e4",
+      "audio_sha256": "9ae65ebb7b56a646c24e028a229e752a167d8d36e345d1072e74ea44de6fb536"
+    },
+    {
+      "id": "npc.clerk_weight_2.0",
+      "text": "The booth's gonna need an extra inch for you.",
+      "audio": "res://assets/audio/voices/clerk/npc.clerk_weight_2.0.res",
+      "request_sha256": "6c67b02c7582372900770689de62504626611f7a5ef6bf16a6fa4fd8c98f24d9",
+      "audio_sha256": "e792d0d559ba24d4ccd53d850a2c42adceca27afa02b6cd155309a330d21a879"
+    },
+    {
+      "id": "npc.clerk_weight_2.1",
+      "text": "You're our best customer. Don't tell the others.",
+      "audio": "res://assets/audio/voices/clerk/npc.clerk_weight_2.1.res",
+      "request_sha256": "d4ccc0881841ccf223bb791a5cbe66cd29f65ec9f9452dc499846a15d26b6507",
+      "audio_sha256": "1ed7a8d4dc6733be2d3b5f3206bd0068ca68a07b321984a1b36b52e7ca43dc6e"
+    },
+    {
+      "id": "npc.clerk_weight_3.0",
+      "text": "Sir, the doorframe is nervous.",
+      "audio": "res://assets/audio/voices/clerk/npc.clerk_weight_3.0.res",
+      "request_sha256": "c397aa81164c3536aa8055adcbf2d8dd77dc9cb5df96d7e408559337709add13",
+      "audio_sha256": "325300e486a593bc04aa59fa524f417b2b8453b95351a2545a10eeac4f1cfc0b"
+    },
+    {
+      "id": "npc.clerk_weight_3.1",
+      "text": "We might need a bigger tray. And a bigger door.",
+      "audio": "res://assets/audio/voices/clerk/npc.clerk_weight_3.1.res",
+      "request_sha256": "3c5f7572c0e5eb664103fe85477973b3c3a884a7bbe98d6a94d5acbbd41f19a5",
+      "audio_sha256": "f0d38306a432a74a05bca1c52477ff3b2d81d73acd86f7236ef0943485942233"
+    },
+    {
+      "id": "npc.clerk_thanks.0",
+      "text": "Enjoy! Don't spill on the plaid.",
+      "audio": "res://assets/audio/voices/clerk/npc.clerk_thanks.0.res",
+      "request_sha256": "7b4228add9c7cb4a8f11ea06e3f62ad34522019dfa1b3cfcf6927b4ac325c100",
+      "audio_sha256": "a9b55191161110647bbcc3fcb2ff62a46916db02732d8ab7cccfaf8f488939d0"
+    },
+    {
+      "id": "npc.clerk_thanks.1",
+      "text": "There you go. Mind the squeak.",
+      "audio": "res://assets/audio/voices/clerk/npc.clerk_thanks.1.res",
+      "request_sha256": "28070b6a5998ae290c331c73fdfb25331821dbd4eb227f7f28afa566397ef9eb",
+      "audio_sha256": "8f060294b66fe6cdb0d14878854533d0ce2b01a7a56d2c48033c64f59562bfba"
+    },
+    {
+      "id": "npc.clerk_thanks.2",
+      "text": "Eat up. I'll call it a workout.",
+      "audio": "res://assets/audio/voices/clerk/npc.clerk_thanks.2.res",
+      "request_sha256": "fdfbdddc4c24c446fe118ec65b988eb9a68060947e5b0ab208c4208b2df1d9a7",
+      "audio_sha256": "2370821156ca01ce0f978f3e334ded69be16afae3ce21bb47fda979a214f8a9b"
+    },
+    {
+      "id": "npc.clerk_poor.0",
+      "text": "Hon, that's not enough. Even for a small basket.",
+      "audio": "res://assets/audio/voices/clerk/npc.clerk_poor.0.res",
+      "request_sha256": "1deb5c328270cb40e2739ee4427ced8095fc07887c3627703a687ff52b056c9d",
+      "audio_sha256": "18928729fc579c383f9e6fde7521e62abfb925e3a07b063453caf966848c1578"
+    },
+    {
+      "id": "npc.clerk_poor.1",
+      "text": "Come back when your wallet's happier.",
+      "audio": "res://assets/audio/voices/clerk/npc.clerk_poor.1.res",
+      "request_sha256": "8d99e228d6449fb2e0d44e47f4cf9bf16f79b1c6cc1e822e3ae8323404d65de2",
+      "audio_sha256": "29d4c5951c3d3eb28846fefa0efd17369ee3bde73989e2599c9e37e1053ba6cd"
+    },
+    {
+      "id": "npc.clerk_robbed.0",
+      "text": "Take it! It's mostly quarters!",
+      "audio": "res://assets/audio/voices/clerk/npc.clerk_robbed.0.res",
+      "request_sha256": "f2b54648a06368db1277ea627ab868c412d518c4c87090ebd96bbec71dd20f1e",
+      "audio_sha256": "e32ef1289114e659e611b838b133491f2174b6ee3c5984883309303574d8a06d"
+    },
+    {
+      "id": "npc.clerk_robbed.1",
+      "text": "I have a family and a cat!",
+      "audio": "res://assets/audio/voices/clerk/npc.clerk_robbed.1.res",
+      "request_sha256": "9c12b8e85ec57a5a6f103d37cfc29982aca1a2728b87d1e8a79cddcb9238e92f",
+      "audio_sha256": "99446135a1ea01d8518ea24344a73c399675016f43670278dce713f2351a1e80"
+    },
+    {
+      "id": "npc.clerk_robbed.2",
+      "text": "The alarm's already going, genius.",
+      "audio": "res://assets/audio/voices/clerk/npc.clerk_robbed.2.res",
+      "request_sha256": "244e38f849e77c6c9ec9f4a197eb77ae2fbb95ab2f65508608f2b155a7fbc23b",
+      "audio_sha256": "124bf64bbf4742d8ec6bfcdd8ebc5ca672076d0031aa22158a4a791582fdc7e6"
+    }
+  ]
+}

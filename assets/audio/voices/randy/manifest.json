@@ -1,0 +1,92 @@
+{
+  "character": "randy",
+  "voice_id": "nPczCjzI2devNBz1zQrb",
+  "model_id": "eleven_multilingual_v2",
+  "test_id": "randy.watch.0",
+  "lines": [
+    {
+      "id": "randy.watch.0",
+      "text": "Afternoon.",
+      "audio": "res://assets/audio/voices/randy/randy.watch.0.res",
+      "request_sha256": "176f1c35aef2369f901800d6f143da87834d0693fd58887e56e6f9fbfc850176",
+      "audio_sha256": "8bd6002ce9f9b3964292ed2fae838d411bd8b0c973174d6d310ee7d382518149"
+    },
+    {
+      "id": "randy.watch.1",
+      "text": "Sir, house rules. Weapons stay in the coat.",
+      "audio": "res://assets/audio/voices/randy/randy.watch.1.res",
+      "request_sha256": "1037f0937ae877fa666a2a85f0c1c618d719e1d5109cbb1724d959edba0cf677",
+      "audio_sha256": "f195465800f22983eedfa99f12012a10f905140a6b3b1eea89f7f47497dce1fa"
+    },
+    {
+      "id": "randy.warn.0",
+      "text": "Sir. Sir. Put that away, please.",
+      "audio": "res://assets/audio/voices/randy/randy.warn.0.res",
+      "request_sha256": "c08f4478420b4097db2738f544be075f2f757e12ba2d03e93506abd92b617328",
+      "audio_sha256": "5a8dd7447d3c9a3d817093f24782016a1234d1afd40fa8e88bc92acfa435fa6b"
+    },
+    {
+      "id": "randy.warn.1",
+      "text": "Easy now. Let's not do anything un-Minnesotan.",
+      "audio": "res://assets/audio/voices/randy/randy.warn.1.res",
+      "request_sha256": "014f1e2318bc313e8634d95d44586a1081ce0663b09ebf0682f38b392b9cb875",
+      "audio_sha256": "c179ad4d9e08f4bcd679915d6d878d3332e3045d4ab25e718308e6eca6512863"
+    },
+    {
+      "id": "randy.draw.0",
+      "text": "Drop it. I mean it. Ope, drop it!",
+      "audio": "res://assets/audio/voices/randy/randy.draw.0.res",
+      "request_sha256": "d42c5bcece4e8615a5909c5090550adf1fd284d63493248e7afe9e984d190f47",
+      "audio_sha256": "52db9859fcec0df6b37f1109794eb977cd111956c5a7fd4040edd20ba85374f9"
+    },
+    {
+      "id": "randy.draw.1",
+      "text": "That's far enough, buddy!",
+      "audio": "res://assets/audio/voices/randy/randy.draw.1.res",
+      "request_sha256": "3a1dd3c353b8261b55e81fc37be6ff8d905d8de67ec11029bd44050cce05f18f",
+      "audio_sha256": "e1ccaea3fe63b3fa3d16ed4958c9cfb7e6ed90fa8a8ead6a61f9bfff61c21d0a"
+    },
+    {
+      "id": "randy.surrender.0",
+      "text": "Okay, okay, hands are up. Nobody's getting a medal today.",
+      "audio": "res://assets/audio/voices/randy/randy.surrender.0.res",
+      "request_sha256": "e42a3d7107c8162e3cefcabf616efa6f6bc682d8f07bfdd80ca584361f472c89",
+      "audio_sha256": "7291f18175b46ffc3c2016a01c6df5e47b85790717496ada537f6b9c778dce3c"
+    },
+    {
+      "id": "randy.surrender.1",
+      "text": "I make eleven dollars an hour. You can have the bank.",
+      "audio": "res://assets/audio/voices/randy/randy.surrender.1.res",
+      "request_sha256": "b2c40522f1e331129e676aa2433f4544f7ae8a2187fd4d715e72455f81e5d42a",
+      "audio_sha256": "7301c4998464ad4b20a1726fd211205343eace07f72c25853a7d841ee682c480"
+    },
+    {
+      "id": "randy.hit.0",
+      "text": "Ow. Uff da.",
+      "audio": "res://assets/audio/voices/randy/randy.hit.0.res",
+      "request_sha256": "e3e05be3531646fd94716838af8e9656b4a466b17d215e80bd8dab01b016aec6",
+      "audio_sha256": "1eb894c574080fd021fcea045ba3a8dd9484e52ff1866b49242db0f4cbc7d132"
+    },
+    {
+      "id": "randy.cooldown.0",
+      "text": "You again. I've got my eye on you. Both of them.",
+      "audio": "res://assets/audio/voices/randy/randy.cooldown.0.res",
+      "request_sha256": "dd5d0c426f89ffe79c615161b501018c1c7216406461a4fdfd07ec8263bec037",
+      "audio_sha256": "0dea894691eab210d3ac04083b17fe632b10c7252c27faea7ae253d787a17727"
+    },
+    {
+      "id": "randy.repeat.0",
+      "text": "Not twice, buddy. I've been waiting for you.",
+      "audio": "res://assets/audio/voices/randy/randy.repeat.0.res",
+      "request_sha256": "7b115bfb26564590c79b670cd8d521004b5aefe88e24a2e6f5bd160f3a321293",
+      "audio_sha256": "74ce7af0e7ea9dad607a02d2ea9eea06fcbb7ca2ff92d4f1863315e2dc5d09d1"
+    },
+    {
+      "id": "randy.repeat.1",
+      "text": "Oh, I remember you. Hands where I can see them.",
+      "audio": "res://assets/audio/voices/randy/randy.repeat.1.res",
+      "request_sha256": "1566e30010de81a4e8638814f044a0ff2830fcb95411b0c28c29781a054d4441",
+      "audio_sha256": "8d81b136a46557b4afe76d058ef14c3d2885651c4eff387d5159012878fc7c5a"
+    }
+  ]
+}

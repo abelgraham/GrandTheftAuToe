@@ -169,11 +169,14 @@ static func build(look: Dictionary) -> Node3D:
 	var root: Node3D = h["root"]
 	var head: Node3D = h["head"]
 	var torso: Node3D = h["torso"]
+	CharacterBuilder._kill_since(root, [])  # rigid body parts: replaced by the skinned body when there is one
 	CharacterBuilder._face_person(head, t)
 	CharacterBuilder._hair(head, t, hat)
 	if hat.a > 0.0:
 		CharacterBuilder._hat(head, t, hat)
+	var before := CharacterBuilder._meshes_of(root)
 	CharacterBuilder._outfit(torso, t, shirt, pants, hat)
+	CharacterBuilder._kill_since(root, before)
 	CharacterBuilder._accessories(torso, head, t)
 	var base := Vector3(float(t["width"]) * float(t["height"]), float(t["height"]), float(t["width"]))
 	root.scale = base
@@ -182,6 +185,12 @@ static func build(look: Dictionary) -> Node3D:
 	root.set_meta("look", t)
 	root.set_meta("base_scale", base)
 	root.set_meta("avatar_key", key(l))
+	# Same skinned, clothed body the townsfolk use. The choices map onto it: build -> body mesh and width,
+	# skin/hair/hair colour/shirt/trousers -> materials, hats/glasses/beards ride on the head bone.
+	var female: bool = l["beard"] == 0 and String(t["hair"]) in ["long", "bun", "ponytail"]
+	var spec := CharacterBuilder._ped_spec(t, shirt, pants, hat, t["shoe"], "sweater", "ped", FACE_SEED)
+	CharacterBuilder._finish_skin(root, h["parts"], {"build": ["thin", "average", "heavy"][l["build"]],
+		"female": female, "seed": FACE_SEED, "role": "ped"}, spec)
 	return root
 
 

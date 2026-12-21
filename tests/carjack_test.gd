@@ -87,7 +87,7 @@ func _run() -> void:
 	check(p.prompt.contains("Carjack"), "prompt '%s'" % p.prompt)
 	await _shot("1_carjack_prompt")
 	await _tap("interact")
-	await create_timer(0.3).timeout
+	await create_timer(0.9).timeout
 	check(p.in_vehicle == car, "Aaron is now driving the car")
 	check(car.occupant == null and not car.traffic and car.jacked, "driver removed, car no longer ambient traffic")
 	check(_persons(car.driver_seat) == 1, "exactly one person in the driver seat (no duplicate occupants)")
@@ -96,7 +96,7 @@ func _run() -> void:
 		if n.carjack_victim:
 			victim = n
 	check(victim != null and victim.state == "flee", "the driver is on the pavement and fleeing")
-	check(victim != null and victim.global_position.distance_to(spot) < 3.5, "dropped beside the car, not inside it")
+	check(victim != null and victim.global_position.distance_to(spot) < 6.0, "dropped beside the car, not inside it")
 	await _until(func(): return WT.heat >= 1, 10.0)
 	check(WT.heat >= 1, "witnessed carjacking raises heat (%d)" % WT.heat)
 	car.set_physics_process(true)

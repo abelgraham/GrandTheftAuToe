@@ -10,6 +10,7 @@ var dog: DogCompanion
 var cam_rig: CameraRig
 var hud: Hud
 var pause_menu: PauseMenu
+var results: ResultScreen
 var actors: Node3D
 var mission_car: Vehicle
 var lookout: PedNPC
@@ -39,12 +40,19 @@ func _ready() -> void:
 	actors = Node3D.new()
 	actors.name = "Actors"
 	add_child(actors)
+	WorldBuilder.story_bank = true
+	WorldBuilder.story_interiors = true
 	world = WorldBuilder.new()
 	world.name = "World"
 	add_child(world)
 	world.build()
 	_spawn_player_and_dog()
 	_spawn_vehicles()
+	# every parked car in the world becomes drivable as the player comes up to it (story only)
+	var scenery := preload("res://scripts/world/scenery_cars.gd").new()
+	scenery.name = "SceneryCars"
+	add_child(scenery)
+	scenery.setup(world, player, actors)
 	_spawn_npcs()
 	# Ambient named pedestrians (story world only; never touches the story peds above).
 	var crowd := AmbientCrowd.new()
@@ -57,6 +65,10 @@ func _ready() -> void:
 	_setup_buildings()
 	_setup_markers()
 	_start_game()
+	aaron_home = preload("res://scripts/world/aaron_home.gd").new()
+	aaron_home.name = "AaronHome"
+	add_child(aaron_home)
+	aaron_home.setup(self)
 	var ambient := Timer.new()
 	ambient.wait_time = 100.0
 	ambient.timeout.connect(_ambient_comment)
@@ -125,8 +137,20 @@ func _make_car(pos: Vector3, yaw: float, color: Color, car_name: String, owned :
 	return v
 
 
+## Ambient traffic very rarely turns out to be a supercar (about 1 in 14 cars) or a muscle car (1 in 9).
+func _rare_super(style: String) -> String:
+	var rng := RandomNumberGenerator.new()
+	rng.randomize()
+	var r := rng.randf()
+	if r < 0.07:
+		return "gt"
+	if r < 0.07 + 0.11:
+		return "muscle"
+	return style
+
+
 func _spawn_vehicles() -> void:
-	mission_car = _make_car(GameConfig.loc("sedan_home"), PI / 2.0, Color(0.1, 0.22, 0.5), "Gary's Buick", true, false, "buick")
+	mission_car = _make_car(GameConfig.loc("sedan_home"), PI / 2.0, Color(0.1, 0.22, 0.5), "Corey's Buick", true, false, "buick")
 	_make_car(Vector3(18, 0.05, 3.0), -PI / 2.0, Color(0.55, 0.25, 0.15), "Rusty Cutlass", false, false, "cutlass")
 	_make_car(Vector3(-8, 0.05, 3.0), -PI / 2.0, Color(0.2, 0.4, 0.3), "Green Sedan")
 	_make_car(Vector3(-3.0, 0.05, -30), PI, Color(0.5, 0.12, 0.15), "Maroon Sedan")
@@ -139,7 +163,12 @@ func _spawn_vehicles() -> void:
 		[Vector3(40, 0.05, -57.5), -PI / 2.0, Color(0.4, 0.2, 0.45), "cutlass"],    # eastbound
 		[Vector3(-40, 0.05, 57.5), PI / 2.0, Color(0.25, 0.45, 0.5), "sedan"],      # westbound
 	]:
-		_make_car(spec[0], spec[1], spec[2], "Traffic", true, true, spec[3])
+		var st := _rare_super(spec[3])
+		_make_car(spec[0], spec[1], SupercarKit.paint_for(st, randi()) if SupercarKit.is_super(st) else spec[2], "Traffic", true, true, st)
+	# showroom spot on the street south of the pawn shop, a short walk from the start: a STRATA
+	# Corsa supercar to try. Free to take (it is the dealer's demo car, not a crime).
+	var demo := _make_car(Vector3(-44, 0.05, 3.0), -PI / 2.0, SupercarKit.paint_for("gt", 0), "STRATA Corsa", true, false, "gt")
+	demo.name = "ShowroomGT"
 
 
 func _make_ped(id: String, pname: String, role: String, pos: Vector3, shirt: Color, hat := Color(0, 0, 0, 0), patrol := PackedVector3Array()) -> PedNPC:
@@ -257,7 +286,7 @@ func _johnny_available() -> bool:
 	if Missions.is_active():
 		return false
 	johnny_it.prompt = "Chip in $%d for Johnny's chair" % GameConfig.QUICK_CONTRIBUTION
-	return Economy.cash >= GameConfig.QUICK_CONTRIBUTION and Economy.fund < GameConfig.FUND_GOAL
+	return Economy.chair_quest and Economy.cash >= GameConfig.QUICK_CONTRIBUTION and Economy.fund < GameConfig.FUND_GOAL
 
 
 func _on_johnny_door(_i: Interactable) -> void:
@@ -352,6 +381,14 @@ func _clear_job_props() -> void:
 	fence_it.active = false
 
 
+func _on_result_banner(title: String, sub: String) -> void:
+	# Results card for finished missions/jobs ("Title  +$N" is the banner's own format).
+	if title != "MISSION COMPLETE" and title != "JOB DONE":
+		return
+	var parts := sub.rsplit("  +$", true, 1)
+	results.show_mission(title, parts[0], int(parts[1]) if parts.size() > 1 else 0, Economy.cash, Economy.show_ratio())
+
+
 func _on_mission_completed(id: String) -> void:
 	_clear_job_props()
 	if id.begins_with("job_"):
@@ -369,6 +406,11 @@ func _rooster_available() -> bool:
 	return Missions.current_step_id() == "deliver" and not _rooster_busy and not _rooster_kept \
 		and player.in_vehicle == null and player.input_enabled and interior_id == "" \
 		and player.global_position.distance_to(johnny.global_position) < 9.0
+
+
+func _exit_tree() -> void:
+	WorldBuilder.story_bank = false   # online worlds built later keep the solid bank (server footprints)
+	WorldBuilder.story_interiors = false
 
 
 func _process(_delta: float) -> void:
@@ -468,7 +510,10 @@ func _rooster_lands(rooster: Node3D) -> void:
 
 func start_job() -> void:
 	if not Missions.completed.has("past_due"):
-		hud.show_hint("Johnny's busy. Finish the first job.")
+		if Missions.is_active():
+			hud.show_hint("Finish what you're doing first.")
+		else:
+			Missions.start(MissionData.PAST_DUE)
 		return
 	if Missions.is_active():
 		hud.show_hint("Finish what you're doing first.")
@@ -502,8 +547,10 @@ func start_job() -> void:
 const FoodInterior := preload("res://scripts/world/food_interior.gd")
 const Robbery := preload("res://scripts/world/robbery.gd")
 const Favors := preload("res://scripts/world/favors.gd")
+var aaron_home: Node3D
 var _interiors := {}   # building id -> interior root node
 var robbery: Node
+var bank_job: BankRobbery
 var favors: Node
 var _rooster_kept := false     # the slapstick alternate Past Due ending was chosen
 var _rooster_busy := false
@@ -536,6 +583,10 @@ func _setup_buildings() -> void:
 	robbery.name = "Robbery"
 	add_child(robbery)
 	robbery.setup(self)
+	bank_job = BankRobbery.new()
+	bank_job.name = "BankRobbery"
+	add_child(bank_job)
+	bank_job.setup(self)
 	Wanted.heat_changed.connect(func(level: int) -> void:
 		if level > 0 and interior_id != "":
 			hud.show_hint("Cops outside! The clerk shoves you out the door.")
@@ -552,9 +603,10 @@ func _setup_building(id: String) -> void:
 	_interiors[id] = interior
 	var exit_local: Vector3 = GunStoreInterior.EXIT_LOCAL if guns else FoodInterior.EXIT_LOCAL
 	var counter_local: Vector3 = GunStoreInterior.COUNTER_LOCAL if guns else FoodInterior.COUNTER_LOCAL
-	var door := _make_interactable(id + "_door", "Enter %s" % b["name"], b["door"], 2.6)
-	door.availability_check = func() -> bool: return interior_id == "" and Wanted.heat == 0
-	door.blocked_prompt = "Locked up: cops outside"
+	_setup_walk_in_counter(id, guns)
+	# you just walk in and order; the old back room opens only while Johnny's hold-up job needs it
+	var door := _make_interactable(id + "_door", "Slip into %s's back room" % b["name"], b["door"], 2.6)
+	door.availability_check = func() -> bool: return interior_id == "" and Wanted.heat == 0 and Missions.current_step_id() == "hold_rob"
 	door.triggered.connect(func(_i: Interactable) -> void: _enter_building(id))
 	var leave := _make_interactable(id + "_exit", "Leave %s" % b["name"], origin + exit_local, 1.7)
 	leave.triggered.connect(func(_i: Interactable) -> void: _leave_building())
@@ -567,6 +619,25 @@ func _setup_building(id: String) -> void:
 	var counter := _make_interactable(id + "_counter", "Browse the guns" if guns else "Order at the counter", origin + counter_local, 2.6)
 	counter.availability_check = func() -> bool: return interior_id == id and not shop_menu.visible and not _robbery_active(id)
 	counter.triggered.connect(func(_i: Interactable) -> void: open_shop(id))
+
+
+## The counter inside the building that already stands in the open world: order without any door prompt or fade.
+func _setup_walk_in_counter(id: String, guns: bool) -> void:
+	var rooms: Interiors = world.interiors
+	if rooms == null:
+		return
+	var door: Vector3 = GameConfig.BUILDINGS[id]["door"]
+	for site: Dictionary in rooms.sites:
+		if rooms.distance_to_site(site, door) > 3.0:
+			continue
+		var centre: Vector3 = (site["xf"] as Transform3D) * Vector3(0, 0, 0)
+		var reach := minf(float(site["lat"]), float(site["depth"])) * 0.5
+		var counter := _make_interactable(id + "_walkin_counter", "Browse the guns" if guns else "Order food", centre, maxf(reach, 3.5))
+		var room := site
+		counter.availability_check = func() -> bool: return rooms.inside(room, player.global_position) and not shop_menu.visible
+		counter.triggered.connect(func(_i: Interactable) -> void: open_shop(id, true))
+		return
+	push_warning("No walk-in room found for " + id)
 
 
 # --------------------------------------------------- Stoney's Bar and Grill (seamless building)
@@ -784,8 +855,8 @@ func _stand_up() -> void:
 	player.input_enabled = not shop_menu.visible
 
 
-func open_shop(id: String) -> void:
-	if interior_id != id or shop_menu.visible or _transition:
+func open_shop(id: String, walk_in := false) -> void:
+	if (interior_id != id and not walk_in) or shop_menu.visible or _transition:
 		return
 	var b: Dictionary = GameConfig.BUILDINGS[id]
 	if b["kind"] == "guns":
@@ -867,6 +938,9 @@ func _build_ui() -> void:
 	hud = Hud.new()
 	add_child(hud)
 	hud.bind(player, cam_rig, dog)
+	results = ResultScreen.new()
+	add_child(results)
+	Missions.banner.connect(_on_result_banner)
 	pause_menu = PauseMenu.new()
 	add_child(pause_menu)
 	pause_menu.resume_requested.connect(_toggle_pause)
@@ -881,6 +955,7 @@ func _build_ui() -> void:
 	music.stream = AudioGen.music()
 	music.volume_db = MUSIC_DB
 	music.autoplay = true
+	music.bus = &"Music"
 	add_child(music)
 	player.vehicle_changed.connect(_on_vehicle_changed)
 
@@ -931,7 +1006,8 @@ func _start_game() -> void:
 	if Missions.completed.has("past_due"):
 		hud.show_hint("Free roam. Press J to ask Johnny for work.")
 	else:
-		Missions.start(MissionData.PAST_DUE)
+		# the show is the main goal; Johnny's collection errand is there when you ask for it (J)
+		hud.show_hint("Go on air at your desk (E). Press J when you want Johnny's side work.")
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -989,7 +1065,7 @@ func _toggle_pause() -> void:
 func _unstick() -> void:
 	_reset_mission_car_forced()
 	_toggle_pause()
-	hud.show_hint("Gary's Buick is back on its street")
+	hud.show_hint("Corey's Buick is back on its street")
 
 
 func _reset_mission_car_forced() -> void:
@@ -1038,16 +1114,17 @@ func _on_busted() -> void:
 	if _busted_lock:
 		return
 	_busted_lock = true
+	var stars := maxi(Wanted.heat, 1)
 	player.input_enabled = false
 	hud.fade_to(1.0, 0.6)
-	hud.show_banner("BUSTED", "")
+	results.show_busted("Hands where we can see them.  Wanted level %d of %d." % [stars, GameConfig.MAX_HEAT])
 	Missions.say_if_quiet("Cop", NpcLines.pick("cop.arrest")["text"])
 	await get_tree().create_timer(1.4).timeout
 	var spawn: Variant = Missions.on_arrest()
-	var loss := Economy.apply_arrest_penalty()
+	var loss := Economy.apply_arrest_penalty(stars)
 	var back: Vector3 = spawn if spawn != null else GameConfig.loc("safehouse")
 	_respawn(back)
-	hud.show_banner("BUSTED", "Fined $%d. %s" % [loss, "Back to the last checkpoint." if spawn != null else "Released near the garage."])
+	results.show_busted("Fined $%d. %s" % [loss, "Back to the last checkpoint." if spawn != null else "Released near the garage."])
 	SaveManager.save_game()
 	hud.fade_to(0.0, 0.8)
 	player.input_enabled = true
@@ -1091,10 +1168,80 @@ func spawn_police_car() -> void:
 	var dir := g.neighbor_toward_center(id) - pos
 	dir.y = 0
 	var car := PoliceCar.new()
+	car.variant = _police_variant()
 	car.graph = g
 	car.position = pos + Vector3(0, 0.1, 0)
 	car.rotation.y = atan2(-dir.x, -dir.z)
 	actors.add_child(car)
+
+
+func _police_variant() -> String:
+	var vans := 0
+	var state_cars := 0
+	for c in get_tree().get_nodes_in_group("police_cars"):
+		if c.get("has_driver") != false:
+			vans += int(c.variant == "van")
+			state_cars += int(c.variant == "state")
+	if Wanted.heat >= 6:
+		return "van" if vans < 2 else ("state" if state_cars < 2 else "cruiser")
+	return "van" if Wanted.heat == 5 and vans < 2 else "cruiser"
+
+
+## Two parked cruisers across the road 55-130 m ahead of the player, with an officer or two.
+func spawn_roadblock() -> bool:
+	var g := world.graph
+	var car := player.in_vehicle
+	var here := player.global_position
+	var fwd := car.velocity if car != null else -player.model.global_transform.basis.z
+	fwd.y = 0.0
+	if fwd.length() < 2.0:
+		fwd = -(car if car != null else player).global_transform.basis.z
+	fwd = fwd.normalized()
+	var best := Vector3.ZERO
+	var best_dir := Vector3.ZERO
+	var best_score := 0.0
+	for id in g.astar.get_point_ids():
+		var a := g.node_pos(id)
+		for other in g.astar.get_point_connections(id):
+			var seg := g.node_pos(other) - a
+			if seg.length() < 14.0:
+				continue
+			var dir := seg.normalized()
+			var mid := a + seg * 0.5
+			var to := mid - here
+			to.y = 0.0
+			var d := to.length()
+			if d < 55.0 or d > 130.0 or absf(dir.dot(fwd)) < 0.8:
+				continue
+			var score := fwd.dot(to / d) - absf(d - 75.0) * 0.002
+			if score > maxf(best_score, 0.85):
+				best_score = score
+				best = mid
+				best_dir = dir
+	if best_score <= 0.0:
+		return false
+	var side := Vector3(-best_dir.z, 0, best_dir.x)
+	for s: float in [-1.0, 1.0]:
+		var cop := PoliceCar.new()
+		cop.graph = g
+		cop.variant = "state" if Wanted.heat >= 6 else "cruiser"
+		cop.position = best + side * s * 2.7 + best_dir * s * 0.4 + Vector3(0, 0.1, 0)
+		cop.rotation.y = atan2(-side.x, -side.z) + s * 0.12
+		actors.add_child(cop)
+		cop.dismount()
+		cop.add_to_group("police_roadblock")
+	var room := int(GameConfig.MAX_OFFICERS[Wanted.heat]) - get_tree().get_nodes_in_group("officers").size()
+	for i in mini(room, 2):
+		spawn_officer(best + side * (2.0 if i == 0 else -2.0) + best_dir * signf(best_dir.dot(fwd)) * 2.6)
+	return true
+
+
+func spawn_helicopter() -> void:
+	var heli := PoliceHelicopter.new()
+	actors.add_child(heli)
+	var a := randf() * TAU
+	heli.global_position = player.global_position + Vector3(cos(a) * 90.0, PoliceHelicopter.ALTITUDE + 10.0, sin(a) * 90.0)
+	heli.reset_physics_interpolation()
 
 
 func spawn_officer(pos: Vector3) -> void:

@@ -6,7 +6,9 @@ func _initialize() -> void:
 
 
 func _run() -> void:
-	var world = load("res://scripts/world/world_builder.gd").new()
+	var builder = load("res://scripts/world/world_builder.gd")
+	builder.story_interiors = true   # online is walk-in too: welcome.interiors tells the client to build the same walls
+	var world = builder.new()
 	root.add_child(world)
 	world.build()
 	var boxes := []

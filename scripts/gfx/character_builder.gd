@@ -18,6 +18,7 @@ static func mat(c: Color, rough := 0.85, emissive := false) -> StandardMaterial3
 	var m := StandardMaterial3D.new()
 	m.albedo_color = c
 	m.roughness = rough
+	m.vertex_color_use_as_albedo = true  # contour lofts carry baked shading in COLOR
 	if emissive:
 		m.emission_enabled = true
 		m.emission = c
@@ -196,6 +197,255 @@ static func _pivot(parent: Node3D, pos: Vector3, pname := "") -> Node3D:
 	return p
 
 
+# ------------------------------------------------------------- skinned body (PedMesh / PedPaint)
+## Master switch: false keeps the old rigid-part dolls (also the automatic fallback if PedMesh/PedPaint fail).
+static var use_skinned := true  # skinned PS2 peds (PedMesh/PedPaint/SkeletonDriver)
+const HEAD_FIT := 0.56
+static var _skin_mats := {}
+
+
+static func _meshes_of(n: Node, out: Array = []) -> Array:
+	if n is MeshInstance3D:
+		out.append(n)
+	for c in n.get_children():
+		_meshes_of(c, out)
+	return out
+
+
+## Marks every mesh under `root` that is not in `before` as old rigid body (hidden; freed once the skinned body is in).
+static func _kill_since(root: Node3D, before: Array) -> void:
+	for m in _meshes_of(root):
+		if not before.has(m):
+			(m as Node3D).visible = false
+			(m as Node).set_meta("old_body", true)
+
+
+## Skins the model; on success frees the marked old body meshes, on failure shows them again (old rigid doll).
+static func _finish_skin(root: Node3D, parts: Dictionary, traits: Dictionary, spec: Dictionary, preset := "") -> bool:
+	var ok := _skin_model(root, parts, traits, spec, preset)
+	for m in _meshes_of(root):
+		if (m as Node).has_meta("old_body"):
+			if ok:
+				(m as Node).get_parent().remove_child(m)
+				(m as Node).free()
+			else:
+				(m as Node3D).visible = true
+	return ok
+
+
+static func _script(path: String) -> Variant:
+	if not ResourceLoader.exists(path):
+		return null
+	return load(path)
+
+
+## Pivot transform in model space (rest pose; the model root itself excluded).
+static func _rest_xf(n: Node3D, root: Node3D) -> Transform3D:
+	var xf := Transform3D.IDENTITY
+	var cur := n
+	while cur != null and cur != root:
+		xf = cur.transform * xf
+		cur = cur.get_parent() as Node3D
+	return xf
+
+
+## Replaces the rigid body with a skinned one. `traits` for PedMesh, `spec` for PedPaint, `preset` for heroes.
+## Returns true on success. The pivot tree stays (invisible, mesh-less) as the animation source; remaining
+## visible meshes (hair, hats, glasses, pendant, backpack...) move to BoneAttachment3D nodes.
+## On any failure returns false and the caller keeps the old rigid model (nothing was freed in that case).
+static func _skin_model(root: Node3D, parts: Dictionary, traits: Dictionary, spec: Dictionary, preset := "") -> bool:
+	if not use_skinned:
+		return false
+	if _skin_ubc(root, parts, traits, spec, preset):
+		return true
+	var pm: Variant = _script("res://scripts/gfx/ped_mesh.gd")
+	var pp: Variant = _script("res://scripts/gfx/ped_paint.gd")
+	var drv: Variant = _script("res://scripts/gfx/skeleton_driver.gd")
+	if pm == null or pp == null or drv == null:
+		return false
+	var built: Variant = pm.build(traits)
+	if not (built is Dictionary) or not built.has("skeleton") or not built.has("instance"):
+		return false
+	var skel: Skeleton3D = built["skeleton"]
+	var inst: MeshInstance3D = built["instance"]
+	var key := ("preset:" + preset) if preset != "" else ("spec:" + var_to_str(spec))
+	if not _skin_mats.has(key):
+		var atlas: Variant = pp.atlas(pp.preset(preset) if preset != "" else spec)
+		if atlas == null:
+			return false
+		var m := StandardMaterial3D.new()
+		m.albedo_texture = atlas
+		m.vertex_color_use_as_albedo = true
+		m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		m.roughness = 0.9
+		_skin_mats[key] = m
+	inst.material_override = _skin_mats[key]
+	if skel.get_parent() == null:
+		root.add_child(skel)
+	if inst.get_parent() == null:
+		skel.add_child(inst)
+	skel.name = "Skeleton"
+	# part -> [bone, anchor in model space, scale]: the old dolls are ~15% taller with a cartoon head (0.41 m vs 0.23 m),
+	# so hair/hats/glasses are fitted onto the realistic head by this transform (tune here after looking at shots).
+	var hk := float(root.get_meta("head_scale", HEAD_SIZE)) / HEAD_SIZE
+	var attach := {"head": ["Head", Vector3(0, 1.652, 0.0), Vector3(0.44, 0.52, 0.5) * hk],
+		"torso": ["Chest", Vector3(0, 0.95, 0), Vector3(0.7, 0.95, 0.78)],
+		"elbowR": ["LowerArm_R", Vector3.ZERO, Vector3.ONE], "elbowL": ["LowerArm_L", Vector3.ZERO, Vector3.ONE]}
+	for k in attach:
+		if not parts.has(k):
+			continue
+		var piv: Node3D = parts[k]
+		var bi := skel.find_bone(attach[k][0])
+		if bi < 0:
+			continue
+		var movers: Array = []
+		for c in piv.get_children():
+			if c is MeshInstance3D or c.name in ["bandTail", "pendant"]:
+				movers.append(c)
+		if movers.is_empty():
+			continue
+		var ba := BoneAttachment3D.new()
+		ba.name = "Att_" + k
+		ba.bone_name = attach[k][0]
+		skel.add_child(ba)
+		var holder := Node3D.new()
+		holder.name = "Holder"
+		var anchor: Vector3 = attach[k][1]
+		if k.begins_with("elbow"):
+			anchor = skel.get_bone_global_rest(bi).origin
+		holder.transform = skel.get_bone_global_rest(bi).affine_inverse() * Transform3D(Basis.from_scale(attach[k][2]), anchor)
+		ba.add_child(holder)
+		for c in movers:
+			piv.remove_child(c)
+			holder.add_child(c)
+	var d: Node = drv.new()
+	d.name = "SkeletonDriver"
+	root.add_child(d)
+	d.setup(root, skel, parts)
+	root.set_meta("skeleton", skel)
+	root.set_meta("skinned", true)
+	root.set_meta("tris", int(built.get("tris", 0)))
+	return true
+
+
+## Preferred body: CC0 Quaternius universal characters, dressed by shader. Hats, hair, glasses and jewellery built by
+## the old builder ride on bone attachments.
+static func _skin_ubc(root: Node3D, parts: Dictionary, traits: Dictionary, spec: Dictionary, preset: String) -> bool:
+	var look := spec
+	if preset != "":
+		var pp: Variant = _script("res://scripts/gfx/ped_paint.gd")
+		if pp != null:
+			look = pp.preset(preset)
+	if preset == "aaron":
+		look = look.duplicate(true)
+		look["top"]["color"] = Color(0.05, 0.05, 0.055)
+		look["top"]["color2"] = Color(0.42, 0.42, 0.43)
+		look["skin"] = Color(0.86, 0.64, 0.54)
+		look["bottom"]["color"] = Color(0.085, 0.11, 0.17)   # dark jeans, black boots
+		look["shoes"]["color"] = Color(0.045, 0.04, 0.042)
+		look["shoes"]["sole"] = Color(0.02, 0.018, 0.018)
+		look["stubble"] = 0.55
+		look["hair"] = {"color": Color(0.085, 0.055, 0.04), "style": "buzz"}
+		look["top"]["pattern"] = "plaid"
+	var skel := UbcBody.apply(root, parts, bool(traits.get("female", false)), look, String(traits.get("build", "average")), preset == "aaron")
+	if skel == null:
+		return false
+	if traits.get("rotund", false):
+		var body_root: Node3D = skel
+		while body_root.get_parent() != root:
+			body_root = body_root.get_parent()
+		(body_root as Node3D).scale *= Vector3(1.22, 0.97, 1.3)
+	var hair: Dictionary = look.get("hair", {})
+	var hair_col: Color = hair.get("color", Color(0.3, 0.19, 0.1))
+	var hatted := false
+	var clothed := skel.has_meta("clothed")
+	if clothed and preset == "aaron":
+		# modelled short hair, bandana, glasses and chain replace the blocky ones (hidden, not freed: parts refer to them)
+		for piv in ["head", "torso"]:
+			for c in (parts[piv] as Node3D).get_children():
+				if c is MeshInstance3D or c.name in ["bandTail", "pendant"]:
+					(c as Node3D).visible = false
+		for piece in ["hair_short", "bandana", "bandana_trim", "glasses", "chain"]:
+			UbcBody.wear_piece(skel, piece, look)
+		hatted = true
+	elif clothed and (root.get_meta("look", {}) as Dictionary).get("hat_style", "") in ["beanie", "toque"]:
+		var knit := {}
+		for c in (parts["head"] as Node3D).get_children():
+			if c is MeshInstance3D and (c as MeshInstance3D).position.y >= 0.095:   # the old ball-shaped hat
+				if knit.is_empty() and c.material_override is StandardMaterial3D:
+					knit = {"hat_color": (c.material_override as StandardMaterial3D).albedo_color, "hair": hair}
+				c.visible = false
+		if not knit.is_empty():
+			for piece in ["hair_short", "beanie", "beanie_trim"]:
+				UbcBody.wear_piece(skel, piece, knit)
+			hatted = true
+	if preset == "johnny":
+		# keep his cap; swap the blocky ball of hair under it for short modelled hair so nothing doubles up
+		for c in (parts["head"] as Node3D).get_children():
+			if c is MeshInstance3D and c.mesh is SphereMesh and absf((c.mesh as SphereMesh).radius - 0.187) < 0.002:
+				c.visible = false
+		UbcBody.add_hair(skel, false, Color(0.22, 0.13, 0.07), "buzz", 1)
+		hatted = true
+	for c in (parts["head"] as Node3D).get_children():
+		if preset == "johnny":
+			break
+		if c is MeshInstance3D and c.material_override is StandardMaterial3D:
+			var hc: Color = (c.material_override as StandardMaterial3D).albedo_color
+			if absf(hc.r - hair_col.r) + absf(hc.g - hair_col.g) + absf(hc.b - hair_col.b) < 0.12:
+				c.visible = false  # the old blocky hair would share space with the new hair
+		if c.name.to_lower().contains("hat") or c.name.to_lower().contains("beanie"):
+			hatted = true
+	if not hatted:
+		var style := String(hair.get("style", "short"))
+		var worn := String((root.get_meta("look", {}) as Dictionary).get("hat_style", ""))
+		if worn not in ["", "none"] and not traits.get("female", false):
+			style = "buzz"   # anything tall would poke through the hat
+		UbcBody.add_hair(skel, bool(traits.get("female", false)), hair_col, style, 0 if worn not in ["", "none"] else int(traits.get("seed", 1)))
+	var to_model := Transform3D(Basis(Vector3.UP, PI), Vector3.ZERO)
+	var hk := float(root.get_meta("head_scale", HEAD_SIZE)) / HEAD_SIZE
+	var head_at := to_model * skel.get_bone_global_rest(skel.find_bone("Head")).origin
+	var attach := {"head": ["Head", head_at + Vector3(0, 0.075, -0.01), Vector3(0.45, 0.5, 0.52) * hk],
+		"torso": ["spine_03", Vector3(0, 0.95, -0.01), Vector3(0.7, 0.95, 0.85)]}
+	for k in attach:
+		var piv: Node3D = parts.get(k)
+		var bi := skel.find_bone(attach[k][0])
+		if piv == null or bi < 0:
+			continue
+		var movers: Array = []
+		for c in piv.get_children():
+			if c.name == "pendant" and preset == "aaron":
+				(c as Node3D).scale *= 0.72
+			if not (c as Node3D).visible:
+				continue
+			if c.name == "pendant" or (k == "head" and (c is MeshInstance3D or c.name == "bandTail")):
+				movers.append(c)
+			elif k == "torso" and c is MeshInstance3D:
+				c.visible = false  # old scarf / tie / strap blocks were sized for the doll torso
+		var ba := BoneAttachment3D.new()
+		ba.name = "Att_" + k
+		ba.bone_name = attach[k][0]
+		skel.add_child(ba)
+		var holder := Node3D.new()
+		holder.name = "Holder"
+		holder.transform = skel.get_bone_global_rest(bi).affine_inverse() * to_model.affine_inverse() \
+			* Transform3D(Basis.from_scale(attach[k][2]), attach[k][1])
+		ba.add_child(holder)
+		for c in movers:
+			piv.remove_child(c)
+			holder.add_child(c)
+	var prints := Footprints.new()
+	prints.name = "Footprints"
+	prints.model = root
+	root.add_child(prints)
+	var d := UbcDriver.new()
+	d.name = "SkeletonDriver"
+	root.add_child(d)
+	d.setup(root, skel, parts)
+	root.set_meta("skeleton", skel)
+	root.set_meta("skinned", true)
+	return true
+
+
 # ------------------------------------------------------------- humanoid rig
 ## Shared jointed body. Returns {root, parts, head, torso}. Caller adds a face/hair/outfit.
 static func _humanoid(shirt: Material, pants: Material, shoes: Material, skin: Material, sleeve_len := 1.0, opt := {}) -> Dictionary:
@@ -233,6 +483,7 @@ static func _humanoid(shirt: Material, pants: Material, shoes: Material, skin: M
 			mesh(elbow, sphere(0.04), Vector3(s * -0.07, -0.33, -0.035), hand_mat, Vector3.ZERO, Vector3(0.8, 1.2, 0.9))  # thumb pocket
 		else:
 			mesh(elbow, _sp(.028), Vector3(s * -.036, -.351, -.044), hand_mat, Vector3(.4, 0, 0), Vector3(.75, 1.5, .88))
+			mesh(elbow, _sp(.03), Vector3(s * .004, -.4, -.004), hand_mat, Vector3(.08, 0, 0), Vector3(.82, 1.42, .66))  # finger block
 		parts["arm" + tag] = arm
 		parts["elbow" + tag] = elbow
 		var leg := _pivot(root, Vector3(s * 0.115, 0.94, 0), "leg" + tag)
@@ -242,6 +493,7 @@ static func _humanoid(shirt: Material, pants: Material, shoes: Material, skin: M
 		var toe_out := Vector3(0, -.08 * s, 0)
 		mesh(knee, Contours.shape("shoe"), Vector3.ZERO, shoes, toe_out)
 		mesh(knee, Contours.shape("sole"), Vector3.ZERO, sole_mat, toe_out)
+		mesh(knee, _sp(.05), Vector3(s * .0, -.44, -.165), shoes, Vector3(0, -.08 * s, 0), Vector3(1.4, .62, 1.0))  # toe cap
 		if opt.get("boots", false):
 			mesh(knee, _cy(0.092, 0.1, 0.2, 8), Vector3(0, -0.36, 0.0), shoes)  # boot shaft
 		parts["leg" + tag] = leg
@@ -252,8 +504,133 @@ static func _humanoid(shirt: Material, pants: Material, shoes: Material, skin: M
 	return {"root": root, "parts": parts, "head": head, "torso": torso}
 
 
+static var _paint_cache := {}
+
+
+## Painted face decal (brows/eye sockets/nasolabial lines/lips/cheeks/stubble) on a thin curved quad.
+static func _paint_tex(skin: Color, lip: Color, stubble: float, age: float, rosy: float) -> ImageTexture:
+	var key := "%s|%s|%s|%s|%s" % [skin.to_html(), lip.to_html(), stubble, age, rosy]
+	if _paint_cache.has(key):
+		return _paint_cache[key]
+	var W := 128
+	var H := 128
+	var img := Image.create(W, H, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0, 0, 0, 0))
+	var dark := skin.darkened(.45)
+	var blush := skin.lerp(Color(.85, .3, .3), .5)
+	for y in H:
+		for x in W:
+			var u := (x + .5) / W * 2.0 - 1.0  # -1..1 across
+			var v := (y + .5) / H * 2.0 - 1.0  # -1..1 down
+			var c := Color(0, 0, 0, 0)
+			var au := absf(u)
+			# eye sockets / upper-lid shadow
+			var e := Vector2(au - .38, v + .12)
+			var sock := clampf(1.0 - (e.x * e.x / .06 + e.y * e.y / .018), 0, 1)
+			c = _over(c, Color(dark.r, dark.g, dark.b, sock * .55))
+			# nose-side shadow and nostril area
+			var ns := clampf(1.0 - (pow(au - .17, 2) / .008 + pow(v - .18, 2) / .03), 0, 1)
+			c = _over(c, Color(dark.r, dark.g, dark.b, ns * .35))
+			# nasolabial lines
+			var line_x := .22 + (v - .15) * .55
+			var nl := clampf(1.0 - absf(au - line_x) / .035, 0, 1) * clampf(1.0 - absf(v - .3) / .22, 0, 1)
+			c = _over(c, Color(dark.r, dark.g, dark.b, nl * (.3 + age * .4)))
+			# cheeks
+			var ch := clampf(1.0 - (pow(au - .52, 2) / .04 + pow(v - .22, 2) / .035), 0, 1)
+			c = _over(c, Color(blush.r, blush.g, blush.b, ch * (.18 + rosy * .35)))
+			# lips
+			var lp := clampf(1.0 - (u * u / .045 + pow(v - .52, 2) / .0035), 0, 1)
+			c = _over(c, Color(lip.r, lip.g, lip.b, lp * .85))
+			var lu := clampf(1.0 - (u * u / .03 + pow(v - .6, 2) / .003), 0, 1)
+			c = _over(c, Color(lip.r, lip.g, lip.b, lu * .6))
+			# lip crease + chin shadow
+			c = _over(c, Color(dark.r, dark.g, dark.b, clampf(1.0 - absf(v - .555) / .02, 0, 1) * clampf(1.0 - au / .3, 0, 1) * .7))
+			c = _over(c, Color(dark.r, dark.g, dark.b, clampf(1.0 - pow(v - .98, 2) / .02, 0, 1) * .35))
+			# brow-furrow / forehead age lines
+			if age > 0.0 and v < -.55 and v > -.85 and int((v + 1) * 40) % 3 == 0:
+				c = _over(c, Color(dark.r, dark.g, dark.b, age * .22 * clampf(1.0 - au, 0, 1)))
+			# stubble / shadow around mouth and jaw
+			if stubble > 0.0:
+				var reg := clampf((v - .25) / .2, 0, 1) * clampf(1.0 - maxf(v - .95, 0.0) / .1, 0, 1) * clampf(1.4 - au * .9, 0, 1)
+				var nz := fposmod(sin(x * 12.9898 + y * 78.233) * 43758.5453, 1.0)
+				if nz < .55:
+					c = _over(c, Color(.12, .1, .1, reg * stubble * .35))
+			img.set_pixel(x, y, c)
+	var tex := ImageTexture.create_from_image(img)
+	_paint_cache[key] = tex
+	return tex
+
+
+static func _over(a: Color, b: Color) -> Color:
+	var ao := b.a + a.a * (1.0 - b.a)
+	if ao <= 0.0:
+		return Color(0, 0, 0, 0)
+	var ca := Vector3(a.r, a.g, a.b) * a.a * (1.0 - b.a) + Vector3(b.r, b.g, b.b) * b.a
+	ca /= ao
+	return Color(ca.x, ca.y, ca.z, ao)
+
+
+static var _paint_mats := {}
+
+
+static func _face_paint(head: Node3D, skin: Color, lip: Color, stubble := 0.0, age := 0.0, rosy := 0.4) -> void:
+	var tex := _paint_tex(skin, lip, stubble, age, rosy)
+	if not _paint_mats.has(tex):
+		var m := StandardMaterial3D.new()
+		m.albedo_texture = tex
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		m.roughness = .9
+		m.vertex_color_use_as_albedo = false
+		_paint_mats[tex] = m
+	# a face-wrapping shell: reuse the face loft scaled out a hair, UV-mapped from front
+	var mi := mesh(head, _face_shell(), Vector3(0, 0, 0), _paint_mats[tex], Vector3.ZERO, Vector3(1.012, 1.0, 1.02))
+	mi.name = "FacePaint"
+
+
+static func _face_shell() -> ArrayMesh:
+	if _mesh_cache.has("faceshell"):
+		return _mesh_cache["faceshell"]
+	# front-projected patch on the face loft: x in [-.17,.17], y in [-.2,.17]
+	var rows := Contours.SHAPES["face"] as Array
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var nx := 20
+	var ny := 24
+	for j in ny + 1:
+		var v := float(j) / ny
+		var y := lerpf(.04, -.2, v)  # up to down
+		var row := _face_row(rows, y)
+		for i in nx + 1:
+			var u := float(i) / nx
+			var x := lerpf(-1.0, 1.0, u) * row.y * .86
+			var k := clampf(absf(x) / row.y, 0, .999)
+			var z := row.w - row.z * pow(1.0 - pow(k, 2.0 / .84), .84 / 2.0) - .0015
+			# uv: v 0 at brow row (-.12 -> eyes at v=.38) ; map y .06..-.2 to -1..1
+			st.set_uv(Vector2(u, inverse_lerp(.06, -.2, y)))
+			st.add_vertex(Vector3(x, y, z))
+			if j > 0 and i > 0:
+				var q := j * (nx + 1) + i
+				for idx in [q - nx - 2, q - nx - 1, q, q, q - 1, q - nx - 2]:
+					st.add_index(idx)
+	st.generate_normals()
+	var m := st.commit()
+	_mesh_cache["faceshell"] = m
+	return m
+
+
+static func _face_row(rows: Array, y: float) -> Vector4:
+	var best: Vector4 = rows[0]
+	for r in range(rows.size() - 1):
+		var a: Vector4 = rows[r]
+		var b: Vector4 = rows[r + 1]
+		if y >= a.x and y <= b.x:
+			return a.lerp(b, inverse_lerp(a.x, b.x, y))
+	return best
+
+
 static func _face(head: Node3D, skin: StandardMaterial3D, eye_y := 0.02) -> void:
 	mesh(head, Contours.shape("face"), Vector3.ZERO, _fabric("face", skin.albedo_color))
+	_face_paint(head, skin.albedo_color, skin.albedo_color.darkened(.3).lerp(Color(.65, .25, .25), .45), 0.0, .15, .5)
 	mesh(head, Contours.shape("nose"), Vector3.ZERO, skin)
 	for s in [-1.0, 1.0]:
 		mesh(head, _sp(.04), Vector3(s * .177, -.018, 0), skin, Vector3.ZERO, Vector3(.55, 1.16, .75))
@@ -281,7 +658,9 @@ static func build_aaron() -> Node3D:
 	var parts: Dictionary = h["parts"]
 	var head: Node3D = h["head"]
 	var torso: Node3D = h["torso"]
+	_kill_since(root, [])
 	_face(head, skin, 0.02)
+	_kill_since(root, [])
 	var hair_mat := _fabric("hair", Color(.35, .219, .131), 2)
 	var hair := mesh(head, sphere(0.19), Vector3(0, 0.065, 0.02), hair_mat)
 	hair.scale = Vector3(1.0, 0.9, 1.0)  # covers the crown and the back of the head down to the nape
@@ -311,11 +690,12 @@ static func build_aaron() -> Node3D:
 		mesh(head, box(Vector3(0.012, 0.09, 0.016)), Vector3(s * 0.017, 0.02, -0.203), frame)
 		mesh(head, box(Vector3(0.012, 0.012, 0.3)), Vector3(s * .167, .04, -.054), frame, Vector3(0, s * .067, 0))  # temple arm
 	mesh(head, box(Vector3(0.04, 0.01, 0.012)), Vector3(0, 0.04, -0.205), frame)  # bridge
+	var b_sm := _meshes_of(root)
 	mesh(head, _sp(.05), Vector3(.009, -.104, -.176), mat(Color(.51, .247, .212)), Vector3(0, 0, .082), Vector3(1, .115, .14))  # smirk
-	# short brown beard, moustache and a day of stubble
-	mesh(head, Contours.shape("beard"), Vector3.ZERO, hair_mat)
-	mesh(head, _sp(.072), Vector3(0, -.075, -.174), hair_mat, Vector3.ZERO, Vector3(1, .24, .24))
+	_kill_since(root, b_sm)
+	# clean-shaven (no beard, moustache or stubble)
 	# black tee under the flannel, chest pocket, rolled cuffs, wrist band
+	var b_cl := _meshes_of(root)
 	var black := mat(Color(0.05, 0.05, 0.06))
 	mesh(torso, _cy(.105, .134, .064, 16), Vector3(0, .634, .006), plaid)
 	mesh(torso, Contours.panel("tee"), Vector3.ZERO, black)
@@ -330,22 +710,63 @@ static func build_aaron() -> Node3D:
 		mesh(torso, box(Vector3(0.14, 0.09, 0.03)), Vector3(s * 0.08, 0.62, -0.13), plaid, Vector3(0.3, 0, s * -0.5))
 	for i in 3:
 		mesh(torso, sphere(0.012), Vector3(0, 0.52 - i * 0.17, -0.148), silver)
+	_kill_since(root, b_cl)  # tee, pocket, cuffs, collar, buttons: painted on the skinned body
 	# chain + MN pendant on the chest
 	var chain := mesh(torso, torus(.165, .18), Vector3(0, .591, -.043), silver, Vector3(-.57, 0, 0))
 	chain.scale = Vector3(1.0, 1.0, 0.8)
+	chain.visible = false  # skinned: halo ring floated around the neck; the pendant cord is enough
 	var pend := _pivot(torso, Vector3(0, .412, -.161), "pendant")
 	mesh(pend, box(Vector3(.023, .13, .015)), Vector3(0, .135, 0), silver)
 	mesh(pend, box(Vector3(0.26, 0.22, 0.03)), Vector3(0, 0, 0.0), silver)
 	mesh(pend, box(Vector3(0.28, 0.03, 0.035)), Vector3(0, 0.11, 0.0), mat(Color(0.95, 0.97, 1.0), 0.15))
 	label(pend, "MN", Vector3(0, 0, -0.02), 0.2, Color(0.1, 0.1, 0.18), true)
-	pend.scale = Vector3(.64, .64, .85)
+	pend.scale = Vector3(.5, .5, .7) if use_skinned else Vector3(.64, .64, .85)
 	parts["pendant"] = pend
 	# MN ring on the right hand
 	var elbow_r: Node3D = parts["elbowR"]
-	mesh(elbow_r, torus(0.02, 0.036), Vector3(0.0, -0.33, -0.02), silver, Vector3(PI / 2.0, 0, 0))
+	var ring_m := mesh(elbow_r, torus(0.02, 0.036), Vector3(0.0, -0.33, -0.02), silver, Vector3(PI / 2.0, 0, 0))
+	if use_skinned:
+		ring_m.visible = false  # floated off the hand on the skinned rig
 	root.set_meta("parts", parts)
 	root.set_meta("rig", "human")
+	_finish_skin(root, parts, {"build": "heavy", "shoulder": 0.75, "height": 1.0, "female": false, "age": 0.3, "role": "aaron"}, {}, "aaron")
 	return root
+
+
+## Traits for PedMesh derived from the Appearance roll. Body height/width scaling stays on the model root
+## (see build_person), so PedMesh gets height 1.0 and only the build name and the gender/age hints.
+static func _ped_traits(t: Dictionary, seed_value: int) -> Dictionary:
+	var hs: String = t["hair"]
+	var female: bool = t["facial"] == "none" and ((hash(seed_value) % 2 == 0 and t["role"] in ["ped", "patron", "clerk"]) or hs in ["bun", "ponytail"])
+	return {"build": {"slim": "thin", "avg": "average", "stocky": "heavy", "big": "heavy", "tall": "athletic", "short": "average"}.get(t["build"], "average"), "height": 1.0, "female": female, "age": 0.7 if t["hair_col"].s < 0.2 else 0.3, "role": t["role"], "seed": seed_value}
+
+
+static func _ped_spec(t: Dictionary, shirt: Color, pants: Color, hat: Color, shoe: Color, outfit: String, role: String, seed_value: int) -> Dictionary:
+	var kind: String = {"shirt": "tee", "tee": "tee", "polo": "tee", "cheeto": "hoodie", "bartender": "tee", "vneck": "tee", "jacket": "coat",
+		"vest": "puffer", "parka": "parka", "hoodie": "hoodie", "flannel": "flannel", "sweater": "sweater", "police": "coat"}.get(outfit, "tee")
+	var pattern := "plaid" if kind == "flannel" else "plain"
+	var logo := ""
+	var c2 := shirt.lightened(0.5)
+	if role == "police":
+		pattern = "logo"
+		logo = "POLICE"
+		c2 = Color(0.85, 0.75, 0.3)
+	var skin: Color = t["skin"]
+	var mouth_i: float = {"flat": 0.5, "smile": 0.8, "frown": 0.2, "open": 0.5}.get(t["mouth"], 0.5)
+	var gl: String = {"none": "", "round": "round", "square": "square", "shades": "sun"}.get(t["glasses"], "")
+	var stub := 0.7 if t["facial"] in ["moustache", "beard", "trim", "goatee"] else 0.0
+	var boots: bool = t["boots"] or role == "police"
+	return {"skin": skin,
+		"face": {"eye_color": t["iris"], "brow": (t["hair_col"] as Color).darkened(0.2), "brow_thick": clampf((float(t["brow"]) - 0.7) / 0.8, 0.0, 1.0),
+			"nose": clampf((float(t["nose"]) - 0.8) / 0.5, 0.0, 1.0), "mouth": mouth_i,
+			"lip": skin.darkened(0.3).lerp(Color(0.65, 0.25, 0.25), 0.45), "age": 0.8 if (t["hair_col"] as Color).s < 0.2 else 0.3,
+			"stubble": stub, "freckles": 0.0, "blush": 0.3, "glasses": gl},
+		"hair": {"color": t["hair_col"], "style": t["hair"]},
+		"top": {"kind": kind, "color": shirt, "color2": c2, "pattern": pattern, "logo_text": logo},
+		"bottom": {"kind": "slacks" if role == "police" else "jeans", "color": pants},
+		"shoes": {"kind": "boots" if boots else "sneakers", "color": shoe, "sole": Color(0.1, 0.09, 0.08)},
+		"gloves": (t["mitten_col"] if t["mitten"] else Color(0.08, 0.08, 0.09)) if t["gloves"] else false,
+		"scarf": t["scarf_col"] if t["scarf"] else null}
 
 
 const TAG_NAMES := ["ANNA", "BOB", "CARL", "DEE", "ED", "FAYE", "GUS", "HAL", "IVY", "JO", "KIM", "LEO"]
@@ -414,24 +835,39 @@ static func build_person(shirt: Color, pants: Color, hat: Color = Color(0, 0, 0,
 	var head: Node3D = h["head"]
 	var torso: Node3D = h["torso"]
 	var parts: Dictionary = h["parts"]
+	_kill_since(root, [])
 	_face_person(head, t)
 	_hair(head, t, hat)
 	if hat.a > 0.0:
 		_hat(head, t, hat)
+	var b_out := _meshes_of(root)
 	_outfit(torso, t, shirt, pants, hat)
+	_kill_since(root, b_out)
 	_accessories(torso, head, t)
 	root.scale = Vector3(float(t["width"]) * float(t["height"]), float(t["height"]), float(t["width"]))
 	root.set_meta("parts", parts)
 	root.set_meta("rig", "human")
 	root.set_meta("look", t)
 	root.set_meta("head_scale", HEAD_SIZE * float(t["head"]))
+	var ped_traits := _ped_traits(t, seed_value)
+	var ped_spec := _ped_spec(t, shirt, pants, hat, shoe_col, outfit, role, seed_value)
+	if role == "digger":   # a rotund woman in a red hoodie
+		ped_traits["female"] = true
+		ped_traits["build"] = "heavy"
+		ped_spec["hair"] = {"color": Color(1.0, 0.46, 0.08), "style": "long"}   # ginger (the hair texture darkens it)
+		ped_traits["rotund"] = true
+		ped_spec["top"] = {"kind": "hoodie", "color": shirt, "color2": Color(0.95, 0.95, 0.95), "pattern": "plain"}
+	_finish_skin(root, parts, ped_traits, ped_spec, "johnny" if role == "johnny" else "")
 	return root
 
 
 static func _face_person(head: Node3D, t: Dictionary) -> void:
+	var b0 := _meshes_of(head)
 	var skin := _cm(t["skin"], 0.85)
 	var eye_y := 0.02
 	mesh(head, Contours.shape("face"), Vector3.ZERO, _fabric("face", skin.albedo_color))
+	var plip := (t["skin"] as Color).darkened(0.3).lerp(Color(.65, .25, .25), .45)
+	_face_paint(head, t["skin"], plip, 0.8 if t["facial"] in ["moustache", "beard", "trim", "goatee"] else 0.0, 0.7 if t["hair_col"].s < .2 else float(t["nose"]) - .8, .3 + float(t["brow"]) * .2)
 	var nz: float = t["nose"]
 	mesh(head, Contours.shape("nose"), Vector3(0, 0, .18 * (nz - 1)), skin, Vector3.ZERO, Vector3(nz, nz, nz))
 	var iris := _cm(t["iris"], 0.2)
@@ -468,6 +904,7 @@ static func _face_person(head: Node3D, t: Dictionary) -> void:
 		"goatee":
 			mesh(head, _sp(0.04), Vector3(0, -0.155, -0.14), hair_m, Vector3.ZERO, Vector3(1.0, 1.0, 0.7))
 			mesh(head, _sp(.072), Vector3(0, -.075, -.174), hair_m, Vector3.ZERO, Vector3(1, .24, .24))
+	_kill_since(head, b0)  # painted face / beard replace these on the skinned body
 	# glasses: see-through lenses so the eyes stay visible; shades are opaque
 	var g: String = t["glasses"]
 	if g != "none":
@@ -736,7 +1173,8 @@ static func seat_pose(model: Node3D) -> void:
 static func build_oz() -> Node3D:
 	var root := Node3D.new()
 	root.name = "OzModel"
-	var fur := _fabric("fur", Color(.85, .68, .476), 3, 2, .95)
+	# Smooth lofted fur (PugMesh) carries its colour gradient in vertex colours.
+	var fur := _fabric("fur", Color.WHITE, 2, 2, .95)
 	var fur_dark := _fabric("fur", Color(.64, .49, .32), 2, 2, .95)
 	var mask := mat(Color(0.09, 0.08, 0.08), 0.9)
 	var silver := mat(SILVER, 0.25)
@@ -744,40 +1182,39 @@ static func build_oz() -> Node3D:
 	var parts := {}
 	var body := _pivot(root, Vector3(0, 0.34, 0), "body")
 	parts["body"] = body
-	mesh(body, sphere(0.28), Vector3(0, 0, 0.05), fur, Vector3.ZERO, Vector3(1.0, 0.92, 1.3))
-	mesh(body, sphere(0.2), Vector3(0, -0.02, -0.26), fur, Vector3.ZERO, Vector3(1.05, 1.05, 0.95))  # chest
+	mesh(body, PugMesh.body(), Vector3.ZERO, fur)  # barrel chest, slung belly, tapered rump
 	# flannel vest around the barrel
 	mesh(body, Contours.shape("vest"), Vector3.ZERO, _fabric("tartan", Color.WHITE, 7, 2), Vector3(PI / 2.0, 0, 0))
 	mesh(body, box(Vector3(0.1, 0.02, 0.12)), Vector3(0, 0.249, -0.18), plaid_mat(), Vector3(0.0, 0, 0))  # collar
+	# red leather dog collar at the neck
+	var collar := mesh(body, torus(0.155, 0.19), Vector3(0, -0.03, -0.36), mat(Color(.5, .08, .08), .5), Vector3(PI / 2.0, 0, 0), Vector3(.97, 1, 1.07))
+	collar.name = "dogCollar"
 	# head
 	var head := _pivot(body, Vector3(0, 0.2, -0.36), "head")
 	parts["head"] = head
-	mesh(head, sphere(0.23), Vector3.ZERO, fur, Vector3.ZERO, Vector3(1.1, 0.97, 1.0))
-	mesh(head, sphere(0.14), Vector3(0, -0.06, -0.17), mask, Vector3.ZERO, Vector3(1.15, 0.8, 0.85))  # flat muzzle
-	mesh(head, sphere(0.045), Vector3(0, 0.0, -0.28), mat(Color(0.02, 0.02, 0.02), 0.25), Vector3.ZERO, Vector3(1.4, 0.9, 0.9))  # nose
-	mesh(head, box(Vector3(0.012, 0.05, 0.012)), Vector3(0, -0.06, -0.285), mask)  # philtrum
+	mesh(head, PugMesh.head(), Vector3.ZERO, fur)
+	mesh(head, PugMesh.muzzle(), Vector3.ZERO, fur)  # squashed wrinkled snout, black mask
+	mesh(head, sphere(0.045), Vector3(0, 0.0, -0.29), mat(Color(0.02, 0.02, 0.02), 0.25), Vector3.ZERO, Vector3(1.4, 0.9, 0.9))  # nose
+	mesh(head, box(Vector3(0.012, 0.05, 0.012)), Vector3(0, -0.06, -0.295), mask)  # philtrum
 	mesh(head, _sp(.067), Vector3(-.084, -.091, -.22), mask, Vector3.ZERO, Vector3(1, .91, .86))
 	mesh(head, _sp(.067), Vector3(.084, -.091, -.22), mask, Vector3.ZERO, Vector3(1, .91, .86))
 	# HUD speech drives a unit-scale pivot, independent of the lip profile.
 	var mouth := _pivot(head, Vector3(0, -.125, -.27), "mouth")
 	mesh(mouth, _sp(.074), Vector3.ZERO, mat(Color(.22, .12, .12)), Vector3.ZERO, Vector3(1, .095, .16))
 	parts["mouth"] = mouth
-	var red := mat(Color(.48, .25, .22), .6)
-	var white := mat(Color(0.86, 0.8, 0.7), 0.4)
+	mesh(head, _sp(.03), Vector3(0, -.135, -.285), mat(Color(.85, .38, .45), .5), Vector3.ZERO, Vector3(1.0, .3, 1.5))  # tongue
+	var eye_dark := mat(Color(.025, .02, .02), .08)
+	var shine := mat(Color(1, 1, 1), .1, true)
 	for side in [-1, 1]:
 		var s := float(side)
 		var tag := "L" if side < 0 else "R"
-		mesh(head, sphere(0.062), Vector3(s * 0.105, 0.045, -0.18), red)  # red-rimmed eye
-		mesh(head, sphere(0.05), Vector3(s * 0.105, 0.045, -0.2), white)
-		mesh(head, sphere(0.024), Vector3(s * 0.1, 0.04, -0.245), mat(Color(0.14, 0.09, 0.05), 0.15))
-		var lid := mesh(head, sphere(0.062), Vector3(s * 0.105, 0.065, -0.195), fur, Vector3(0, 0, s * -0.2), Vector3(1.0, 0.55, 0.9))  # heavy droopy lid
+		mesh(head, sphere(0.052), Vector3(s * 0.105, 0.045, -0.185), eye_dark, Vector3.ZERO, Vector3(1.0, 1.05, 1.0))  # big glossy eye
+		mesh(head, sphere(0.008), Vector3(s * 0.09, 0.066, -0.232), shine)  # catch-light
+		var lid := mesh(head, sphere(0.062), Vector3(s * 0.105, 0.088, -0.19), fur_dark, Vector3(0, 0, s * -0.2), Vector3(1.0, 0.5, 0.9))  # heavy droopy lid
 		lid.name = "lid" + tag
 		var ear := _pivot(head, Vector3(s * 0.17, 0.12, 0.0), "ear" + tag)
-		mesh(ear, sphere(0.09), Vector3(s * 0.04, -0.03, 0.0), mask, Vector3(0, 0, s * 0.5), Vector3(0.35, 1.0, 0.9))
+		mesh(ear, PugMesh.ear(), Vector3(s * 0.04, -0.01, 0.0), fur, Vector3(0, 0, s * 0.45), Vector3(1, 1, 1))  # folded rose ear
 		parts["ear" + tag] = ear
-	for i in 3:  # forehead wrinkles
-		mesh(head, _sp(.09), Vector3(0, .145 - i * .025, -.17 - i * .018), fur_dark, Vector3.ZERO, Vector3(1 - .12 * i, .098, .14))
-	mesh(head, _sp(.041), Vector3(0, .04, -.226), fur_dark, Vector3.ZERO, Vector3(.13, 1, .19))  # brow furrow
 	# bandana on the head with a knot and flapping tails at the back
 	mesh(head, cyl(0.2, 0.23, 0.08, 14, false), Vector3(0, .138, .034), bmat, Vector3(-.21, 0, 0), Vector3(1.05, 1, .95))
 	mesh(head, sphere(0.2), Vector3(0, .149, .036), _fabric("bandana", Color.WHITE, 4, 3), Vector3(-.21, 0, 0), Vector3(1.068, .53, .995))  # cloth over the crown
@@ -802,18 +1239,38 @@ static func build_oz() -> Node3D:
 		for side in [-1, 1]:
 			var s := float(side)
 			var leg := _pivot(body, Vector3(s * 0.15, -0.1, z), "leg%d" % idx)
-			mesh(leg, capsule(0.075, 0.2), Vector3(0, -0.06, 0), fur)
+			mesh(leg, PugMesh.leg_upper(z > 0.0), Vector3(0, -0.03, 0), fur)
 			var knee := _pivot(leg, Vector3(0, -0.13, 0), "knee%d" % idx)
-			mesh(knee, capsule(0.058, 0.17), Vector3(0, -0.04, 0), fur)
-			mesh(knee, sphere(0.07), Vector3(0, -0.12, -0.03), fur_dark, Vector3.ZERO, Vector3(1.0, 0.6, 1.2))
+			mesh(knee, PugMesh.leg_lower(), Vector3(0, -0.04, 0), fur)
+			mesh(knee, PugMesh.paw(), Vector3(0, -0.125, -0.02), fur)
 			parts["leg%d" % idx] = leg
 			parts["knee%d" % idx] = knee
 			idx += 1
 	# tightly curled tail
 	var tail := _pivot(body, Vector3(0, 0.17, 0.4), "tail")
-	mesh(tail, torus(0.025, 0.075), Vector3(0, 0.06, 0.0), fur, Vector3(0, 0, PI / 2.0))
-	mesh(tail, sphere(0.04), Vector3(0, 0.05, 0.0), fur_dark)
+	mesh(tail, PugMesh.tail(), Vector3.ZERO, fur)
 	parts["tail"] = tail
+	# Blender-sculpted meshes (tools/blender/build_oz.py) replace the lofted ones above on the same pivots.
+	if ResourceLoader.exists("res://assets/characters/oz/oz.glb"):
+		var scene := load("res://assets/characters/oz/oz.glb") as PackedScene
+		if scene:
+			var src := scene.instantiate()
+			var found := _meshes_of(src)
+			if not found.is_empty():
+				for old in _meshes_of(root):
+					(old as Node).get_parent().remove_child(old)
+					(old as Node).free()
+				var gloss := _cm(Color.WHITE, .3)
+				var mats := {"": _fabric("fur", Color(1.08, 1.08, 1.08), 2, 2, .95), "gloss": gloss, "eye": _cm(Color.WHITE, .12),
+					"shine": mat(Color.WHITE, .1, true), "lid": _cm(Color.WHITE, .9), "vest": _fabric("tartan", Color.WHITE, 6, 3),
+					"vest2": _fabric("tartan", Color(.8, .8, .85), 6, 3), "bandana": _fabric("bandana", Color.WHITE, 3, 2),
+					"bandana2": _fabric("bandana", Color.WHITE, 3, 2), "silver": _cm(Color.WHITE, .25)}
+				for m in found:
+					var bits := String((m as Node).name).split("__")
+					var at: Node3D = parts.get(bits[0])
+					if at:
+						mesh(at, (m as MeshInstance3D).mesh, Vector3.ZERO, mats[bits[1] if bits.size() > 1 else ""])
+			src.free()
 	root.set_meta("parts", parts)
 	root.set_meta("rig", "dog")
 	return root
@@ -830,12 +1287,24 @@ static func build_wheelchair() -> Node3D:
 		var s := float(side)
 		mesh(root, torus(0.27, 0.3), Vector3(s * 0.3, 0.32, 0.05), metal, Vector3(0, 0, PI / 2.0))
 		mesh(root, torus(0.2, 0.22), Vector3(s * 0.34, 0.32, 0.05), metal, Vector3(0, 0, PI / 2.0))  # push rim
+		var wheel := Node3D.new()   # spokes: what makes the rolling visible
+		wheel.name = "WheelL" if side < 0 else "WheelR"
+		wheel.position = Vector3(s * 0.31, 0.32, 0.05)
+		root.add_child(wheel)
+		for k in 4:
+			mesh(wheel, box(Vector3(0.012, 0.55, 0.016)), Vector3.ZERO, metal, Vector3(k * PI / 4.0, 0, 0))
 		mesh(root, cyl(0.03, 0.03, 0.06), Vector3(s * 0.3, 0.32, 0.05), metal, Vector3(0, 0, PI / 2.0))  # hub
 		mesh(root, sphere(0.06), Vector3(s * 0.22, 0.08, -0.32), metal)
 		mesh(root, box(Vector3(0.04, 0.4, 0.04)), Vector3(s * 0.24, 0.3, -0.25), metal)
 		mesh(root, box(Vector3(0.04, 0.04, 0.32)), Vector3(s * 0.26, 0.6, 0.0), metal)  # armrest
 		mesh(root, box(Vector3(0.12, 0.03, 0.14)), Vector3(s * 0.12, 0.16, -0.4), metal)  # footplate
 	return root
+
+
+## Puts a built person into build_wheelchair(): hips on the cushion, back against the rest, shoes on the footplates.
+static func sit_in_wheelchair(body: Node3D) -> void:
+	body.position = Vector3(0, -0.31, 0.06)   # hips 0.63 up: just on the 0.53 cushion
+	seat_pose(body)
 
 
 # ----------------------------------------------------------------- animation

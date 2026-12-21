@@ -17,6 +17,33 @@ signal driver_changed(driver: Node)
 @export var style := "sedan"  # VehicleBuilder.STYLES: sedan, buick, cutlass, wagon
 
 var params: Dictionary = GameConfig.CAR
+## Per-style overrides on top of GameConfig.CAR. A style that is not listed keeps the legacy
+## model unchanged. "slip_model" (player-driven only) swaps in the grip/slip integrator; AI-driven
+## cars of every style use the kinematic model so they path exactly as before.
+## Every other style: slip model with generous grip (close to the old on-rails feel), plus the visual
+## suspension, anti-roll and curb smoothing.
+const BASE_PHYSICS := {
+	"slip_model": true, "suspension": true, "grip": 3.0, "rear_grip": 3.3, "downforce": 0.0,
+	"handbrake_grip": 0.25, "traction_use": 0.7, "gears": [1.0], "pitch_gain": 0.003, "roll_gain": 0.0025, "mass": 1500.0,
+}
+const STYLE_PARAMS := {
+	"gt": {
+		"slip_model": true, "voice": "gt", "suspension": true,
+		"max_speed": 58.0, "accel": 15.0, "brake": 58.0, "reverse_speed": 9.0, "drag": 1.6,
+		"turn_rate": 2.25, "high_speed_turn": 0.3, "steer_attack": 5.5, "steer_release": 8.5, "steer_speed_slow": 0.5,
+		"mass": 1350.0, "grip": 2.1, "rear_grip": 2.35, "downforce": 0.8, "handbrake_grip": 0.1,
+		"traction_use": 1.4, "gears": [0.13, 0.26, 0.41, 0.57, 0.76, 1.0], "seat_y": 0.4,
+		"pitch_gain": 0.0032, "roll_gain": 0.0026,
+	},
+	"muscle": {
+		"slip_model": true, "voice": "muscle", "suspension": true,
+		"max_speed": 46.0, "accel": 13.0, "brake": 46.0, "reverse_speed": 9.0, "drag": 1.8,
+		"turn_rate": 2.2, "high_speed_turn": 0.34, "steer_attack": 5.5, "steer_release": 8.5, "steer_speed_slow": 0.55,
+		"mass": 1800.0, "grip": 1.8, "rear_grip": 1.95, "downforce": 0.15, "handbrake_grip": 0.12,
+		"traction_use": 1.3, "gears": [0.2, 0.4, 0.62, 1.0], "seat_y": 0.52,
+		"pitch_gain": 0.0042, "roll_gain": 0.0034,
+	},
+}
 var driver: Node = null
 var player_driven := false
 var ai_active := false          # police AI etc.
@@ -36,6 +63,33 @@ var model: Node3D
 var graph: RoadGraph = null
 
 var _engine: AudioStreamPlayer3D
+var _turbo: AudioStreamPlayer3D
+var _squeal: AudioStreamPlayer3D
+var _pops: AudioStreamPlayer3D
+var _lat := 0.0                 # lateral (body-frame) velocity of the slip model, +right
+var _shift_t := 0.0
+var _pop_left := 0
+var _pop_t := 0.0
+var _prev_throttle := 0.0
+var _boost := 0.0
+var _slip_amt := 0.0
+var drifting := false
+var drift_score := 0.0           # seconds-metres of the current slide
+var _skids: SkidFx
+## Visual-only body motion (model node): pitch / roll springs and curb-bump smoothing.
+var _pitch := 0.0
+var _pitch_v := 0.0
+var _roll := 0.0
+var _roll_v := 0.0
+var _vis_y := 0.0
+var _last_y := 0.0
+var _prev_speed := 0.0
+var _yaw_rate := 0.0
+var _wheels: Array = []
+var _steer_pivots: Array = []
+var _lamps := {}
+var _lamp_state := {}
+var lamps_forced := false       # headlights on regardless of driver (dusk shots, night)
 var _gear := 0
 var _rev := 0.76
 var _load_level := 0.0
@@ -58,6 +112,9 @@ func _ready() -> void:
 	collision_layer = 4  # layer 3: vehicles
 	collision_mask = 1 | 2 | 4
 	floor_snap_length = 0.4
+	params = GameConfig.CAR.merged(BASE_PHYSICS, true)
+	if STYLE_PARAMS.has(style):
+		params = params.merged(STYLE_PARAMS[style], true)
 	add_to_group("vehicles")
 	_build()
 	set_radio_display(RadioPlayer.display_text)
@@ -74,20 +131,73 @@ func _build() -> void:
 	model = _make_model()
 	add_child(model)
 	driver_seat = Marker3D.new()
-	driver_seat.position = Vector3(-0.45, 0.52, 0.25)
+	var seat_y: float = float(params.get("seat_y", 0.52))
+	driver_seat.position = Vector3(-0.45, seat_y, 0.25)
 	driver_seat.name = "DriverSeat"
 	add_child(driver_seat)
 	wheel = model.find_child("SteeringWheel", true, false) as Node3D
 	passenger_seat = Marker3D.new()
-	passenger_seat.position = Vector3(0.45, 0.50, 0.2)
+	passenger_seat.position = Vector3(0.45, seat_y - 0.02, 0.2)
 	passenger_seat.name = "PassengerSeat"
 	add_child(passenger_seat)
 	_engine = AudioStreamPlayer3D.new()
-	_engine.stream = AudioGen.engine()
+	var voice: String = params.get("voice", "")
+	_engine.stream = AudioGen.engine_gt() if voice != "" else AudioGen.engine()
 	_engine.volume_db = -14.0
 	_engine.max_distance = 60.0
 	_engine.unit_size = 8.0
 	add_child(_engine)
+	_wheels = model.find_children("Wheel", "Node3D", true, false)
+	_steer_pivots = model.find_children("SteerPivot*", "Node3D", true, false)
+	_collect_lamps()
+	StaticMerge.trim_vehicle(model)
+	if voice != "":
+		_turbo = _voice_player(AudioGen.whoosh(), -60.0, 40.0)
+		_squeal = _voice_player(AudioGen.squeal(), -60.0, 45.0)
+		_pops = _voice_player(AudioGen.pop(), -9.0, 70.0)
+
+
+func _voice_player(stream: AudioStream, db: float, dist: float) -> AudioStreamPlayer3D:
+	var a := AudioStreamPlayer3D.new()
+	a.stream = stream
+	a.volume_db = db
+	a.max_distance = dist
+	a.unit_size = 8.0
+	add_child(a)
+	return a
+
+
+## Lamp meshes built by SupercarKit (HeadLamp / TailLamp / ReverseLamp / IndicatorLamp) own their
+## material per car, so their emission can be switched here. Other styles have none: no change.
+func _collect_lamps() -> void:
+	for kind in ["HeadLamp", "TailLamp", "ReverseLamp", "IndicatorLamp"]:
+		var mats: Array = []
+		for n in model.find_children(kind + "*", "MeshInstance3D", true, false):
+			var mat := (n as MeshInstance3D).material_override as StandardMaterial3D
+			if mat != null and not mats.has(mat):
+				mats.append(mat)
+		if not mats.is_empty():
+			_lamps[kind] = mats
+
+
+func _set_lamp(kind: String, energy: float) -> void:
+	if not _lamps.has(kind) or is_equal_approx(float(_lamp_state.get(kind, -1.0)), energy):
+		return
+	_lamp_state[kind] = energy
+	for mat in _lamps[kind]:
+		(mat as StandardMaterial3D).emission_energy_multiplier = energy
+
+
+func _update_lamps() -> void:
+	if _lamps.is_empty():
+		return
+	var lit := lamps_forced or driver != null or traffic or ai_active
+	var braking := (throttle * speed < -0.01 and absf(speed) > 0.4) or (handbrake and absf(speed) > 0.4)
+	_set_lamp("HeadLamp", 4.0 if lit else 0.12)
+	_set_lamp("TailLamp", 3.6 if braking else (1.3 if lit else 0.5))
+	_set_lamp("ReverseLamp", 3.0 if (speed < -0.3 and throttle < -0.01) else 0.05)
+	var blink := absf(steer) > 0.6 and absf(speed) < 12.0 and int(Time.get_ticks_msec() / 400) % 2 == 0
+	_set_lamp("IndicatorLamp", 3.0 if blink else 0.15)
 
 
 func _make_model() -> Node3D:
@@ -151,7 +261,11 @@ func _physics_process(delta: float) -> void:
 		throttle = Input.get_axis("move_back", "move_forward")
 		var steer_in := Input.get_axis("move_left", "move_right")
 		var key := "steer_attack" if absf(steer_in) > absf(steer) else "steer_release"
-		steer = move_toward(steer, steer_in, float(params[key]) * delta)
+		var rate := float(params[key])
+		if params.has("steer_speed_slow"):
+			# slower, smoother steering at speed: keyboard taps and mouse/axis input are filtered alike
+			rate *= lerpf(1.0, float(params["steer_speed_slow"]), clampf(absf(speed) / float(params["max_speed"]), 0.0, 1.0))
+		steer = move_toward(steer, steer_in, rate * delta)
 		handbrake = Input.is_action_pressed("jump")
 	elif traffic or ai_active or driver != null:
 		_ai_control(delta)
@@ -159,11 +273,30 @@ func _physics_process(delta: float) -> void:
 		throttle = 0.0
 		steer = 0.0
 		handbrake = false
-	_integrate(delta)
+	var crash_pre_speed := speed
+	var yaw_before := rotation.y
+	var y_before := global_position.y
+	if params.get("slip_model", false) and player_driven:
+		_integrate_slip(delta)
+	else:
+		_lat = 0.0
+		_integrate(delta)
+	_yaw_rate = wrapf(rotation.y - yaw_before, -PI, PI) / maxf(delta, 0.0001)
+	_crash_hook(crash_pre_speed)
 	_check_ped_hits()
 	if wheel:
 		wheel.rotation.z = lerpf(wheel.rotation.z, -steer * 1.4, clampf(14.0 * delta, 0.0, 1.0))
-	_update_audio(delta)
+	_update_visuals(delta, global_position.y - y_before)
+	_update_lamps()
+	if _engine != null and params.get("voice", "") != "":
+		_update_audio_super(delta)
+	else:
+		_update_audio(delta)
+
+
+## Crash detail (dents, glass, sparks, debris): see CrashFx. Damage 0..1 persists in meta "crash_damage".
+func _crash_hook(pre_speed: float) -> void:
+	CrashFx.on_step(self, pre_speed)
 
 
 func _integrate(delta: float) -> void:
@@ -200,6 +333,159 @@ func _integrate(delta: float) -> void:
 		speed *= 0.985
 
 
+## Grip / slip integrator for player-driven cars with "slip_model". Forward speed `speed` and body-frame
+## lateral speed `_lat`. Front grip is the steering limit (understeer: yaw saturates smoothly);
+## rear grip is what is left after the drive force takes its share (friction circle), so full throttle
+## in a corner steps the tail out; the handbrake collapses rear grip for a slide. Lift or counter-steer
+## and the rear regains grip, shrinking the slip. Downforce raises both grips with speed squared.
+func _integrate_slip(delta: float) -> void:
+	var p := params
+	var max_speed: float = p["max_speed"]
+	var pace := clampf(absf(speed) / max_speed, 0.0, 1.0)
+	var a_long := 0.0
+	if throttle > 0.01:
+		if speed < -0.5:
+			speed += float(p["brake"]) * delta
+		else:
+			a_long = float(p["accel"]) * throttle * _gear_torque(pace) * (1.0 - pow(pace, 3.0))
+			speed += a_long * delta
+	elif throttle < -0.01:
+		if speed > 0.5:
+			speed -= float(p["brake"]) * delta
+		else:
+			speed = maxf(speed + float(p["reverse_accel"]) * throttle * delta, -float(p["reverse_speed"]))
+	else:
+		speed = move_toward(speed, 0.0, (float(p["drag"]) + 1.2 * pace * pace) * delta)
+	if handbrake:
+		# a handbrake flick at speed keeps its momentum; only a straight-line pull really stops the car
+		speed = move_toward(speed, 0.0, float(p["brake"]) * (0.08 if absf(steer) > 0.2 else 0.3) * delta)
+	speed = clampf(speed, -float(p["reverse_speed"]), max_speed)
+	# steering lock shrinks with speed
+	var steer_scale := clampf(absf(speed) / 3.0, 0.0, 1.0) * lerpf(1.0, float(p["high_speed_turn"]), pow(pace, 0.8))
+	var yaw_cmd := steer * float(p["turn_rate"]) * steer_scale * signf(speed)
+	var df := 1.0 + float(p["downforce"]) * pace * pace
+	var g_front := float(p["grip"]) * 9.81 * df
+	var req := absf(yaw_cmd) * absf(speed)
+	var ratio := req / maxf(g_front, 0.1)
+	var yaw := yaw_cmd
+	if ratio > 0.01:
+		yaw = yaw_cmd / pow(1.0 + pow(ratio, 4.0), 0.25)   # soft saturation: progressive understeer
+	if handbrake or drifting:
+		yaw = yaw_cmd * (1.35 if handbrake else 1.15)   # the tail is loose: the nose answers more
+	if ratio > 1.0 and not (handbrake or drifting):
+		speed = move_toward(speed, 0.0, (ratio - 1.0) * 6.0 * delta)   # scrubbing speed off in a push
+	var dpsi := -yaw * delta
+	rotation.y += dpsi
+	# the body turns under a world-fixed velocity: slip appears
+	_lat += dpsi * speed
+	speed -= dpsi * _lat
+	# rear tyres pull the slip back, limited by what grip the drive force and handbrake leave
+	var g_rear := float(p["rear_grip"]) * 9.81 * df
+	var drive := a_long * float(p["traction_use"])
+	g_rear = sqrt(maxf(g_rear * g_rear - drive * drive, 0.0))
+	if handbrake:
+		g_rear = minf(g_rear, float(p["rear_grip"]) * 9.81 * float(p["handbrake_grip"]))
+	var slip_ang := atan2(absf(_lat), absf(speed) + 1.0)
+	# drift: break traction with the handbrake (or power), then hold it on the throttle and steer it
+	if not drifting and speed > 9.0 and slip_ang > 0.22 and (handbrake or throttle > 0.6):
+		drifting = true
+		drift_score = 0.0
+	elif drifting and (speed < 6.0 or slip_ang < 0.1 or (throttle < 0.2 and not handbrake)):
+		drifting = false
+	if drifting:
+		drift_score += absf(_lat) * delta
+		g_rear *= 0.42 if throttle > 0.5 else 0.75
+	var peak := 1.0 - 0.3 * clampf((slip_ang - 0.17) / 0.33, 0.0, 1.0)   # grip falls past ~10 degrees
+	var pull := minf(14.0 * absf(_lat), g_rear * peak) * delta
+	var lat_before := _lat
+	_lat = move_toward(_lat, 0.0, pull)
+	speed = move_toward(speed, 0.0, absf(lat_before - _lat) * (0.08 if drifting else 0.35))
+	if drifting and throttle > 0.5:
+		speed = minf(speed + float(p["accel"]) * 0.32 * delta, max_speed)
+	# never past ~55 degrees: a slide stays catchable instead of becoming a spin
+	var lat_max := maxf(absf(speed) * 1.4, 2.0)
+	if absf(_lat) > lat_max:
+		_lat = signf(_lat) * lat_max
+	_slip_amt = clampf((absf(_lat) - 1.2) / 5.0, 0.0, 1.0)
+	var fwd := -global_transform.basis.z
+	var right := global_transform.basis.x
+	velocity = fwd * speed + right * _lat
+	if is_on_floor():
+		_vy = 0.0
+	else:
+		_vy -= GameConfig.GRAVITY * delta
+	velocity.y = _vy
+	move_and_slide()
+	if is_on_floor() and (drifting or _slip_amt > 0.3 or (handbrake and absf(speed) > 6.0)):
+		if _skids == null:
+			_skids = SkidFx.new()
+			add_child(_skids)
+		_skids.mark(self)
+	elif _skids != null:
+		_skids.lift()
+	rotation.x = 0.0   # anti-roll: the body node never tips, only the visual model leans
+	rotation.z = 0.0
+	var flat := Vector3(velocity.x, 0.0, velocity.z)
+	fwd = -global_transform.basis.z
+	right = global_transform.basis.x
+	speed = flat.dot(fwd) if flat.length() > 0.01 else 0.0
+	_lat = flat.dot(right) if flat.length() > 0.01 else 0.0
+	# only real impacts (walls, other cars) cost speed: the ground is a "collision" every tick
+	for i in get_slide_collision_count():
+		if get_slide_collision(i).get_normal().y < 0.7 and absf(speed) > 1.0:
+			speed *= 0.985
+			_lat *= 0.9
+
+
+## Engine force by gear: full pull at the bottom of each gear fading toward the shift point, and a
+## brief dip while the box changes.
+func _gear_torque(pace: float) -> float:
+	var gears: Array = params.get("gears", [1.0])
+	if gears.size() <= 1:
+		return 1.0
+	var g := 0
+	while g < gears.size() - 1 and pace > float(gears[g]):
+		g += 1
+	var lo: float = 0.0 if g == 0 else float(gears[g - 1])
+	var t := clampf((pace - lo) / maxf(float(gears[g]) - lo, 0.01), 0.0, 1.0)
+	var torque := lerpf(1.0, 0.58, t) if g > 0 else lerpf(0.9, 0.62, t)
+	return torque * (0.55 if _shift_t > 0.0 else 1.0)
+
+
+## Wheels spin and steer, the body leans on springs and curb bumps are smoothed. All visual:
+## the model node moves, the collision body never does.
+func _update_visuals(delta: float, dy: float) -> void:
+	var spin := speed * delta / 0.34
+	for w in _wheels:
+		var wn := w as Node3D
+		if not (handbrake and str(wn.get_parent().name).begins_with("RearPivot")):
+			wn.rotation.x = fposmod(wn.rotation.x - spin, TAU)
+	if not _steer_pivots.is_empty():
+		var lock := 0.5 * lerpf(1.0, 0.45, clampf(absf(speed) / float(params["max_speed"]), 0.0, 1.0))
+		for sp in _steer_pivots:
+			(sp as Node3D).rotation.y = lerpf((sp as Node3D).rotation.y, -steer * lock, clampf(18.0 * delta, 0.0, 1.0))
+	if not params.get("suspension", false) or model == null:
+		return
+	var a_long := (speed - _prev_speed) / maxf(delta, 0.0001)
+	_prev_speed = speed
+	var a_lat := -_yaw_rate * speed
+	var pt := clampf(a_long * float(params["pitch_gain"]), -0.06, 0.06)
+	var rt := clampf(a_lat * float(params["roll_gain"]), -0.07, 0.07)
+	# damped springs (w = 13 rad/s, a little under critical damping)
+	var w := 13.0
+	_pitch_v += (-w * w * (_pitch - pt) - 2.0 * 0.55 * w * _pitch_v) * delta
+	_pitch += _pitch_v * delta
+	_roll_v += (-w * w * (_roll - rt) - 2.0 * 0.55 * w * _roll_v) * delta
+	_roll += _roll_v * delta
+	# curb / kerb smoothing: a sudden step in height is absorbed by the model, then eased out
+	if absf(dy) > 0.015 and absf(dy) < 0.5 and is_on_floor():
+		_vis_y = clampf(_vis_y - dy, -0.2, 0.2)
+	_vis_y = lerpf(_vis_y, 0.0, clampf(10.0 * delta, 0.0, 1.0))
+	model.rotation.x = _pitch
+	model.rotation.z = _roll
+	model.position.y = _vis_y
+
+
 ## Cars are not blocked by pedestrians (they are knocked aside), so detect hits geometrically.
 ## Each ped has a hit cooldown and each player collision is one incident, so a single
 ## impact can never stack penalties.
@@ -217,7 +503,8 @@ func _check_ped_hits() -> void:
 		if signf(-l.z) != signf(speed) and absf(l.z) > 1.4:
 			continue  # only the end of the car that is moving
 		var dir := (-global_transform.basis.z) * signf(speed) + global_transform.basis.x * clampf(l.x, -1.0, 1.0) * 0.6
-		if ped.call("take_hit", absf(speed) * 6.0, "vehicle", dir):
+		ped.set_meta("hit_vel", -global_transform.basis.z * speed)  # momentum for the ped reaction
+		if ped.call("take_hit", absf(speed) * 6.0 * float(params.get("mass", 1400.0)) / 1400.0, "vehicle", dir):
 			hit_any = true
 			if player_driven:
 				get_node("/root/Wanted").report_incident("vehicle:%d" % get_instance_id(), "hit_and_run", ped.global_position)
@@ -252,6 +539,77 @@ func _update_audio(delta: float) -> void:
 	_rev = lerpf(_rev, target, 1.0 - exp(-9.0 * delta))
 	_engine.pitch_scale = _rev * (0.96 + float(get_instance_id() % 9) * 0.01)
 	_engine.volume_db = (-19.0 if player_driven else -26.0) + 7.0 * _load_level + 3.0 * pace
+
+
+## Supercar voice. RPM comes from road speed through the gearbox (short dip at each shift), jumps
+## when you blip the throttle at a standstill, and rev-limits at the top of the last gear. The
+## fundamental runs ~0.7x..3x of a 110 Hz base, so a high-revving scream at the top. A turbo/intake
+## whoosh follows boost (throttle x rpm); lifting off at high rpm fires a few exhaust pops; tyres
+## squeal from lateral slip, wheelspin, handbrake and hard braking.
+func _update_audio_super(delta: float) -> void:
+	var active := driver != null or traffic or ai_active
+	if not active:
+		for a in [_engine, _turbo, _squeal]:
+			if a != null and a.playing:
+				a.stop()
+		_gear = 0
+		_rev = 0.0
+		_boost = 0.0
+		return
+	for a in [_engine, _turbo, _squeal]:
+		if a != null and not a.playing:
+			a.play(float(get_instance_id() % 400) * 0.01)
+	var gears: Array = params["gears"]
+	var pace := clampf(absf(speed) / float(params["max_speed"]), 0.0, 1.0)
+	var g := 0
+	while g < gears.size() - 1 and pace > float(gears[g]):
+		g += 1
+	if g != _gear and speed > 0.0:
+		if g > _gear:
+			_shift_t = 0.2
+		_gear = g
+	_shift_t = maxf(_shift_t - delta, 0.0)
+	var lo: float = 0.0 if g == 0 else float(gears[g - 1])
+	var in_gear := clampf((pace - lo) / maxf(float(gears[g]) - lo, 0.01), 0.0, 1.0)
+	var rpm_road := 0.3 + 0.7 * in_gear if pace > 0.02 else 0.0
+	var effort := clampf(throttle, 0.0, 1.0) if speed > -0.5 else 0.0
+	var target := maxf(rpm_road, 0.2 + 0.6 * effort * (1.0 if pace < 0.06 else 0.0))
+	target = maxf(target, 0.2)
+	if _shift_t > 0.0:
+		target -= 0.2
+	var rate := 12.0 if target > _rev else 5.0
+	_rev = lerpf(_rev, target, 1.0 - exp(-rate * delta))
+	_load_level = lerpf(_load_level, effort, 1.0 - exp(-8.0 * delta))
+	var limiter := 1.0 - (0.02 if (_rev > 0.97 and effort > 0.5 and int(Time.get_ticks_msec() / 60) % 2 == 0) else 0.0)
+	_engine.pitch_scale = lerpf(0.7, 3.0, _rev) * limiter * (0.98 + float(get_instance_id() % 5) * 0.01)
+	_engine.volume_db = (-17.0 if player_driven else -25.0) + 7.0 * _load_level + 4.0 * _rev - (3.0 if _shift_t > 0.0 else 0.0)
+	# turbo / intake whoosh follows boost, blows off when the throttle is lifted
+	var boost_t := effort * clampf((_rev - 0.3) / 0.7, 0.0, 1.0)
+	_boost = lerpf(_boost, boost_t, 1.0 - exp(-(3.0 if boost_t > _boost else 7.0) * delta))
+	_turbo.pitch_scale = 0.7 + 1.5 * _boost
+	_turbo.volume_db = lerpf(-60.0, -15.0 if player_driven else -22.0, _boost)
+	# exhaust pops: lift off at speed and rpm
+	if _prev_throttle > 0.5 and throttle < 0.1 and _rev > 0.5 and _pop_left == 0 and speed > 8.0:
+		_pop_left = 2 + int(get_instance_id() % 3)
+		_pop_t = 0.04
+	_prev_throttle = throttle
+	if _pop_left > 0:
+		_pop_t -= delta
+		if _pop_t <= 0.0:
+			_pop_left -= 1
+			_pop_t = 0.05 + float((get_instance_id() + _pop_left * 7) % 9) * 0.02
+			_pops.pitch_scale = 0.8 + float((_pop_left * 5 + get_instance_id()) % 6) * 0.1
+			_pops.play()
+	# tyre squeal
+	var sq := _slip_amt
+	if throttle > 0.9 and absf(speed) < 6.0 and player_driven:
+		sq = maxf(sq, 0.45)
+	if handbrake and absf(speed) > 5.0:
+		sq = maxf(sq, 0.7)
+	if throttle * speed < -0.01 and absf(speed) > 14.0:
+		sq = maxf(sq, 0.4)
+	_squeal.pitch_scale = 0.9 + 0.3 * sq
+	_squeal.volume_db = lerpf(-60.0, -9.0, sq) if sq > 0.05 else -60.0
 
 
 ## Finds a collision-free spot beside the car for a character to step out.

@@ -158,6 +158,15 @@ static func shape(id: String) -> ArrayMesh:
 	return _cache[id]
 
 
+## Baked PS2-style shading: top-lit, darker underneath and toward both ends of a loft (armpits, waist, knees, soles).
+static func _bake(n: Vector3, along: float) -> Color:
+	var k := .8 + .2 * clampf(n.y * .5 + .5, 0, 1)
+	k *= .8 + .2 * clampf(n.z * -.5 + .55, 0, 1) if n.z > 0 else 1.0  # back sides a touch darker
+	var edge := minf(along, 1.0 - along)
+	k *= .86 + .14 * smoothstep(0.0, .2, edge)
+	return Color(k, k, k * 1.02)
+
+
 static func _point(row: Vector4, theta: float, exponent: float) -> Vector3:
 	var x := sin(theta)
 	var z := cos(theta)
@@ -170,6 +179,7 @@ static func _build(rows: Array, sides: int, exponent: float) -> ArrayMesh:
 	var normals := PackedVector3Array()
 	var uvs := PackedVector2Array()
 	var indices := PackedInt32Array()
+	var colors := PackedColorArray()
 	var low: float = rows.front().x
 	var high: float = rows.back().x
 	for j in rows.size():
@@ -183,6 +193,7 @@ static func _build(rows: Array, sides: int, exponent: float) -> ArrayMesh:
 			verts.append(pos)
 			normals.append(around.cross(up).normalized())
 			uvs.append(Vector2(float(i) / sides, (high - row.x) / (high - low)))
+			colors.append(_bake(normals[normals.size() - 1], float(j) / maxf(rows.size() - 1, 1)))
 			if i < sides and j + 1 < rows.size():
 				var u := v + sides + 1
 				indices.append_array([v, u, v + 1, v + 1, u, u + 1])
@@ -194,6 +205,7 @@ static func _build(rows: Array, sides: int, exponent: float) -> ArrayMesh:
 			var a := TAU * i / sides
 			verts.append(_point(row, a, exponent))
 			normals.append(Vector3.DOWN if end == 0 else Vector3.UP)
+			colors.append(Color(.62, .62, .66) if end == 0 else Color(.9, .9, .9))
 			uvs.append(Vector2(.5 + .5 * sin(a), .5 + .5 * cos(a)))
 			if i > 1:
 				if end == 0:
@@ -205,6 +217,7 @@ static func _build(rows: Array, sides: int, exponent: float) -> ArrayMesh:
 	arrays[Mesh.ARRAY_VERTEX] = verts
 	arrays[Mesh.ARRAY_NORMAL] = normals
 	arrays[Mesh.ARRAY_TEX_UV] = uvs
+	arrays[Mesh.ARRAY_COLOR] = colors
 	arrays[Mesh.ARRAY_INDEX] = indices
 	var result := ArrayMesh.new()
 	result.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)

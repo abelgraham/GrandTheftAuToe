@@ -1,0 +1,3023 @@
+{
+ "price_per_char_usd": 0.0003,
+ "totals_by_voice": {
+  "johnny": {
+   "lines": 12,
+   "chars": 484,
+   "missing_lines": 0,
+   "missing_chars": 0,
+   "missing_cost_usd": 0.0
+  },
+  "cheeto": {
+   "lines": 28,
+   "chars": 1156,
+   "missing_lines": 6,
+   "missing_chars": 306,
+   "missing_cost_usd": 0.0918
+  },
+  "bartender": {
+   "lines": 13,
+   "chars": 319,
+   "missing_lines": 13,
+   "missing_chars": 319,
+   "missing_cost_usd": 0.0957
+  },
+  "patron": {
+   "lines": 16,
+   "chars": 540,
+   "missing_lines": 16,
+   "missing_chars": 540,
+   "missing_cost_usd": 0.162
+  },
+  "cop": {
+   "lines": 16,
+   "chars": 445,
+   "missing_lines": 3,
+   "missing_chars": 86,
+   "missing_cost_usd": 0.0258
+  },
+  "ped_m": {
+   "lines": 24,
+   "chars": 840,
+   "missing_lines": 16,
+   "missing_chars": 556,
+   "missing_cost_usd": 0.1668
+  },
+  "ped_f": {
+   "lines": 24,
+   "chars": 849,
+   "missing_lines": 16,
+   "missing_chars": 561,
+   "missing_cost_usd": 0.1683
+  },
+  "doris": {
+   "lines": 9,
+   "chars": 350,
+   "missing_lines": 4,
+   "missing_chars": 182,
+   "missing_cost_usd": 0.0546
+  },
+  "vendor": {
+   "lines": 9,
+   "chars": 308,
+   "missing_lines": 6,
+   "missing_chars": 207,
+   "missing_cost_usd": 0.0621
+  },
+  "oz": {
+   "lines": 5,
+   "chars": 189,
+   "missing_lines": 5,
+   "missing_chars": 189,
+   "missing_cost_usd": 0.0567
+  },
+  "mn_dale": {
+   "lines": 40,
+   "chars": 1579,
+   "missing_lines": 40,
+   "missing_chars": 1579,
+   "missing_cost_usd": 0.4737
+  },
+  "mn_judy": {
+   "lines": 30,
+   "chars": 1260,
+   "missing_lines": 30,
+   "missing_chars": 1260,
+   "missing_cost_usd": 0.378
+  },
+  "mn_kyle": {
+   "lines": 10,
+   "chars": 319,
+   "missing_lines": 10,
+   "missing_chars": 319,
+   "missing_cost_usd": 0.0957
+  },
+  "mn_arlene": {
+   "lines": 14,
+   "chars": 450,
+   "missing_lines": 14,
+   "missing_chars": 450,
+   "missing_cost_usd": 0.135
+  },
+  "mn_marge": {
+   "lines": 12,
+   "chars": 499,
+   "missing_lines": 12,
+   "missing_chars": 499,
+   "missing_cost_usd": 0.1497
+  },
+  "mn_gary": {
+   "lines": 8,
+   "chars": 314,
+   "missing_lines": 8,
+   "missing_chars": 314,
+   "missing_cost_usd": 0.0942
+  },
+  "mn_lowell": {
+   "lines": 5,
+   "chars": 228,
+   "missing_lines": 5,
+   "missing_chars": 228,
+   "missing_cost_usd": 0.0684
+  },
+  "mn_nygaard": {
+   "lines": 14,
+   "chars": 620,
+   "missing_lines": 14,
+   "missing_chars": 620,
+   "missing_cost_usd": 0.186
+  }
+ },
+ "lines": [
+  {
+   "id": "johnny.job.0",
+   "text": "Got something that pays. Don't ask where the money's from.",
+   "voice": "johnny",
+   "voice_id": "UNMAPPED",
+   "authorized": false,
+   "chars": 58,
+   "est_cost_usd": 0.0174,
+   "cached": true
+  },
+  {
+   "id": "johnny.job.1",
+   "text": "Easy money. Well. Easy-ish. Okay, not easy.",
+   "voice": "johnny",
+   "voice_id": "UNMAPPED",
+   "authorized": false,
+   "chars": 43,
+   "est_cost_usd": 0.0129,
+   "cached": true
+  },
+  {
+   "id": "johnny.job.2",
+   "text": "I've got a guy who knows a guy. Interested?",
+   "voice": "johnny",
+   "voice_id": "UNMAPPED",
+   "authorized": false,
+   "chars": 43,
+   "est_cost_usd": 0.0129,
+   "cached": true
+  },
+  {
+   "id": "johnny.job.3",
+   "text": "Cash, no receipts, no questions.",
+   "voice": "johnny",
+   "voice_id": "UNMAPPED",
+   "authorized": false,
+   "chars": 32,
+   "est_cost_usd": 0.0096,
+   "cached": true
+  },
+  {
+   "id": "johnny.job.4",
+   "text": "It's a small job. Smaller than your ambitions.",
+   "voice": "johnny",
+   "voice_id": "UNMAPPED",
+   "authorized": false,
+   "chars": 46,
+   "est_cost_usd": 0.0138,
+   "cached": true
+  },
+  {
+   "id": "johnny.job.5",
+   "text": "Same deal as before. Try not to mess it up.",
+   "voice": "johnny",
+   "voice_id": "UNMAPPED",
+   "authorized": false,
+   "chars": 43,
+   "est_cost_usd": 0.0129,
+   "cached": true
+  },
+  {
+   "id": "johnny.react.0",
+   "text": "Not bad, kid. Not great. Not bad.",
+   "voice": "johnny",
+   "voice_id": "UNMAPPED",
+   "authorized": false,
+   "chars": 33,
+   "est_cost_usd": 0.0099,
+   "cached": true
+  },
+  {
+   "id": "johnny.react.1",
+   "text": "You're getting good at this. That worries me.",
+   "voice": "johnny",
+   "voice_id": "UNMAPPED",
+   "authorized": false,
+   "chars": 45,
+   "est_cost_usd": 0.0135,
+   "cached": true
+  },
+  {
+   "id": "johnny.react.2",
+   "text": "Cash is cash. Pleasure doing business.",
+   "voice": "johnny",
+   "voice_id": "UNMAPPED",
+   "authorized": false,
+   "chars": 38,
+   "est_cost_usd": 0.0114,
+   "cached": true
+  },
+  {
+   "id": "johnny.react.3",
+   "text": "You didn't get caught. I'm proud. And suspicious.",
+   "voice": "johnny",
+   "voice_id": "UNMAPPED",
+   "authorized": false,
+   "chars": 49,
+   "est_cost_usd": 0.0147,
+   "cached": true
+  },
+  {
+   "id": "johnny.react.4",
+   "text": "Next time, maybe fewer sirens.",
+   "voice": "johnny",
+   "voice_id": "UNMAPPED",
+   "authorized": false,
+   "chars": 30,
+   "est_cost_usd": 0.009,
+   "cached": true
+  },
+  {
+   "id": "johnny.react.5",
+   "text": "Nobody got hurt. Mostly.",
+   "voice": "johnny",
+   "voice_id": "UNMAPPED",
+   "authorized": false,
+   "chars": 24,
+   "est_cost_usd": 0.0072,
+   "cached": true
+  },
+  {
+   "id": "cheeto.greet.0",
+   "text": "Welcome to Stoney's! Grab a stool, I'll be right with ya.",
+   "voice": "cheeto",
+   "voice_id": "UNMAPPED",
+   "authorized": false,
+   "chars": 57,
+   "est_cost_usd": 0.0171,
+   "cached": true
+  },
+  {
+   "id": "cheeto.greet.1",
+   "text": "Hey there, pal. First one's on the house. Kidding. Nothing's on the house.",
+   "voice": "cheeto",
+   "voice_id": "UNMAPPED",
+   "authorized": false,
+   "chars": 74,
+   "est_cost_usd": 0.0222,
+   "cached": true
+  },
+  {
+   "id": "cheeto.greet.2",
+   "text": "Well, look what the cat dragged in.",
+   "voice": "cheeto",
+   "voice_id": "UNMAPPED",
+   "authorized": false,
+   "chars": 35,
+   "est_cost_usd": 0.0105,
+   "cached": true
+  },
+  {
+   "id": "cheeto.greet.3",
+   "text": "Cheeto's the name, cold beer's the game.",
+   "voice": "cheeto",
+   "voice_id": "UNMAPPED",
+   "authorized": false,
+   "chars": 40,
+   "est_cost_usd": 0.012,
+   "cached": true
+  },
+  {
+   "id": "cheeto.serve.0",
+   "text": "Here you go, fresh and frosty.",
+   "voice": "cheeto",
+   "voice_id": "UNMAPPED",
+   "authorized": false,
+   "chars": 30,
+   "est_cost_usd": 0.009,
+   "cached": true
+  },
+  {
+   "id": "cheeto.serve.1",
+   "text": "One cold one, comin' up.",
+   "voice": "cheeto",
+   "voice_id": "UNMAPPED",
+   "authorized": false,
+   "chars": 24,
+   "est_cost_usd": 0.0072,
+   "cached": true
+  },
+  {
+   "id": "cheeto.serve.2",
+   "text": "Sip it slow, friend.",
+   "voice": "cheeto",
+   "voice_id": "UNMAPPED",
+   "authorized": false,
+   "chars": 20,
+   "est_cost_usd": 0.006,
+   "cached": true
+  },
+  {
+   "id": "cheeto.serve.3",
+   "text": "Hotdish special's still warm, if you're hungry.",
+   "voice": "cheeto",
+   "voice_id": "UNMAPPED",
+   "authorized": false,
+   "chars": 47,
+   "est_cost_usd": 0.0141,
+   "cached": true
+  },
+  {
+   "id": "cheeto.drunk.0",
+   "text": "Easy there, buddy. You're listing to port.",
+   "voice": "cheeto",
+   "voice_id": "UNMAPPED",
+   "authorized": false,
+   "chars": 42,
+   "est_cost_usd": 0.0126,
+   "cached": true
+  },
+  {
+   "id": "cheeto.drunk.1",
+   "text": "I'm gonna water that one down. For your own good.",
+   "voice": "cheeto",
+   "voice_id": "UNMAPPED",
+   "authorized": false,
+   "chars": 49,
+   "est_cost_usd": 0.0147,
+   "cached": true
+  },
+  {
+   "id": "cheeto.drunk.2",
+   "text": "You okay? You're leaning on the jukebox.",
+   "voice": "cheeto",
+   "voice_id": "UNMAPPED",
+   "authorized": false,
+   "chars": 40,
+   "est_cost_usd": 0.012,
+   "cached": true
+  },
+  {
+   "id": "cheeto.drunk.3",
+   "text": "Aaron, you've got a bandana in your beer.",
+   "voice": "cheeto",
+   "voice_id": "UNMAPPED",
+   "authorized": false,
+   "chars": 41,
+   "est_cost_usd": 0.0123,
+   "cached": true
+  },
+  {
+   "id": "cheeto.drunk.4",
+   "text": "Maybe a glass of water, eh?",
+   "voice": "cheeto",
+   "voice_id": "UNMAPPED",
+   "authorized": false,
+   "chars": 27,
+   "est_cost_usd": 0.0081,
+   "cached": true
+  },
+  {
+   "id": "cheeto.last_call.0",
+   "text": "Last call! Finish 'em up, folks.",
+   "voice": "cheeto",
+   "voice_id": "UNMAPPED",
+   "authorized": false,
+   "chars": 32,
+   "est_cost_usd": 0.0096,
+   "cached": true
+  },
+  {
+   "id": "cheeto.last_call.1",
+   "text": "Last call, Aaron. Make it a good one.",
+   "voice": "cheeto",
+   "voice_id": "UNMAPPED",
+   "authorized": false,
+   "chars": 37,
+   "est_cost_usd": 0.0111,
+   "cached": true
+  },
+  {
+   "id": "cheeto.last_call.2",
+   "text": "Closing time. You don't have to go home, but you can't stay here.",
+   "voice": "cheeto",
+   "voice_id": "UNMAPPED",
+   "authorized": false,
+   "chars": 65,
+   "est_cost_usd": 0.0195,
+   "cached": true
+  },
+  {
+   "id": "cheeto.thanks.0",
+   "text": "Appreciate it. Come back soon.",
+   "voice": "cheeto",
+   "voice_id": "UNMAPPED",
+   "authorized": false,
+   "chars": 30,
+   "est_cost_usd": 0.009,
+   "cached": true
+  },
+  {
+   "id": "cheeto.thanks.1",
+   "text": "You're a good egg.",
+   "voice": "cheeto",
+   "voice_id": "UNMAPPED",
+   "authorized": false,
+   "chars": 18,
+   "est_cost_usd": 0.0054,
+   "cached": true
+  },
+  {
+   "id": "cheeto.thanks.2",
+   "text": "Thanks, pal. Tip jar's the one with the moose.",
+   "voice": "cheeto",
+   "voice_id": "UNMAPPED",
+   "authorized": false,
+   "chars": 46,
+   "est_cost_usd": 0.0138,
+   "cached": true
+  },
+  {
+   "id": "cheeto.robbed.0",
+   "text": "Hey! That's the college fund!",
+   "voice": "cheeto",
+   "voice_id": "UNMAPPED",
+   "authorized": false,
+   "chars": 29,
+   "est_cost_usd": 0.0087,
+   "cached": true
+  },
+  {
+   "id": "cheeto.robbed.1",
+   "text": "Take it, take it! Just don't touch the jukebox!",
+   "voice": "cheeto",
+   "voice_id": "UNMAPPED",
+   "authorized": false,
+   "chars": 47,
+   "est_cost_usd": 0.0141,
+   "cached": false
+  },
+  {
+   "id": "cheeto.robbed.2",
+   "text": "I'm calling the cops. And your mother.",
+   "voice": "cheeto",
+   "voice_id": "UNMAPPED",
+   "authorized": false,
+   "chars": 38,
+   "est_cost_usd": 0.0114,
+   "cached": false
+  },
+  {
+   "id": "cheeto.poor.0",
+   "text": "Short on cash? Come back when you're flush.",
+   "voice": "cheeto",
+   "voice_id": "UNMAPPED",
+   "authorized": false,
+   "chars": 43,
+   "est_cost_usd": 0.0129,
+   "cached": false
+  },
+  {
+   "id": "cheeto.poor.1",
+   "text": "I don't do tabs. Ask the guy in the corner.",
+   "voice": "cheeto",
+   "voice_id": "UNMAPPED",
+   "authorized": false,
+   "chars": 43,
+   "est_cost_usd": 0.0129,
+   "cached": false
+  },
+  {
+   "id": "cheeto.wanted.0",
+   "text": "Cops outside? Not in my bar, pal.",
+   "voice": "cheeto",
+   "voice_id": "UNMAPPED",
+   "authorized": false,
+   "chars": 33,
+   "est_cost_usd": 0.0099,
+   "cached": true
+  },
+  {
+   "id": "cheeto.wanted.1",
+   "text": "Go out the back. I didn't see you.",
+   "voice": "cheeto",
+   "voice_id": "UNMAPPED",
+   "authorized": false,
+   "chars": 34,
+   "est_cost_usd": 0.0102,
+   "cached": true
+  },
+  {
+   "id": "bartender.greet.0",
+   "text": "What can I get ya?",
+   "voice": "bartender",
+   "voice_id": "UNMAPPED",
+   "authorized": false,
+   "chars": 18,
+   "est_cost_usd": 0.0054,
+   "cached": false
+  },
+  {
+   "id": "bartender.greet.1",
+   "text": "Pull up a stool.",
+   "voice": "bartender",
+   "voice_id": "UNMAPPED",
+   "authorized": false,
+   "chars": 16,
+   "est_cost_usd": 0.0048,
+   "cached": false
+  },
+  {
+   "id": "bartender.greet.2",
+   "text": "Cold one? Or something stronger?",
+   "voice": "bartender",
+   "voice_id": "UNMAPPED",
+   "authorized": false,
+   "chars": 32,
+   "est_cost_usd": 0.0096,
+   "cached": false
+  },
+  {
+   "id": "bartender.serve.0",
+   "text": "Here's your drink.",
+   "voice": "bartender",
+   "voice_id": "UNMAPPED",
+   "authorized": false,
+   "chars": 18,
+   "est_cost_usd": 0.0054,
+   "cached": false
+  },
+  {
+   "id": "bartender.serve.1",
+   "text": "Enjoy.",
+   "voice": "bartender",
+   "voice_id": "UNMAPPED",
+   "authorized": false,
+   "chars": 6,
+   "est_cost_usd": 0.0018,
+   "cached": false
+  },
+  {
+   "id": "bartender.serve.2",
+   "text": "That's a Minnesota Mule. Mostly ginger beer.",
+   "voice": "bartender",
+   "voice_id": "UNMAPPED",
+   "authorized": false,
+   "chars": 44,
+   "est_cost_usd": 0.0132,
+   "cached": false
+  },
+  {
+   "id": "bartender.drunk.0",
+   "text": "I think you've had enough, hon.",
+   "voice": "bartender",
+   "voice_id": "UNMAPPED",
+   "authorized": false,
+   "chars": 31,
+   "est_cost_usd": 0.0093,
+   "cached": false
+  },
+  {
+   "id": "bartender.drunk.1",
+   "text": "Water's free. Take two.",
+   "voice": "bartender",
+   "voice_id": "UNMAPPED",
+   "authorized": false,
+   "chars": 23,
+   "est_cost_usd": 0.0069,
+   "cached": false
+  },
+  {
+   "id": "bartender.drunk.2",
+   "text": "Do I need to call you a ride?",
+   "voice": "bartender",
+   "voice_id": "UNMAPPED",
+   "authorized": false,
+   "chars": 29,
+   "est_cost_usd": 0.0087,
+   "cached": false
+  },
+  {
+   "id": "bartender.last_call.0",
+   "text": "Last call, everybody.",
+   "voice": "bartender",
+   "voice_id": "UNMAPPED",
+   "authorized": false,
+   "chars": 21,
+   "est_cost_usd": 0.0063,
+   "cached": false
+  },
+  {
+   "id": "bartender.last_call.1",
+   "text": "Lights up in ten.",
+   "voice": "bartender",
+   "voice_id": "UNMAPPED",
+   "authorized": false,
+   "chars": 17,
+   "est_cost_usd": 0.0051,
+   "cached": false
+  },
+  {
+   "id": "bartender.robbed.0",
+   "text": "Take the register, I get paid hourly!",
+   "voice": "bartender",
+   "voice_id": "UNMAPPED",
+   "authorized": false,
+   "chars": 37,
+   "est_cost_usd": 0.0111,
+   "cached": false
+  },
+  {
+   "id": "bartender.robbed.1",
+   "text": "Please don't shoot the bar!",
+   "voice": "bartender",
+   "voice_id": "UNMAPPED",
+   "authorized": false,
+   "chars": 27,
+   "est_cost_usd": 0.0081,
+   "cached": false
+  },
+  {
+   "id": "patron.idle.0",
+   "text": "This jukebox only knows one song.",
+   "voice": "patron",
+   "voice_id": "UNMAPPED",
+   "authorized": false,
+   "chars": 33,
+   "est_cost_usd": 0.0099,
+   "cached": false
+  },
+  {
+   "id": "patron.idle.1",
+   "text": "Third time he's played that polka. Third time.",
+   "voice": "patron",
+   "voice_id": "UNMAPPED",
+   "authorized": false,
+   "chars": 46,
+   "est_cost_usd": 0.0138,
+   "cached": false
+  },
+  {
+   "id": "patron.idle.2",
+   "text": "Hockey's on. Don't talk to me.",
+   "voice": "patron",
+   "voice_id": "UNMAPPED",
+   "authorized": false,
+   "chars": 30,
+   "est_cost_usd": 0.009,
+   "cached": false
+  },
+  {
+   "id": "patron.idle.3",
+   "text": "You're Aaron, from the radio. Say something funny.",
+   "voice": "patron",
+   "voice_id": "UNMAPPED",
+   "authorized": false,
+   "chars": 50,
+   "est_cost_usd": 0.015,
+   "cached": false
+  },
+  {
+   "id": "patron.idle.4",
+   "text": "I'm not drunk. The floor is just slippery.",
+   "voice": "patron",
+   "voice_id": "UNMAPPED",
+   "authorized": false,
+   "chars": 42,
+   "est_cost_usd": 0.0126,
+   "cached": false
+  },
+  {
+   "id": "patron.idle.5",
+   "text": "Another round for the Wild fans. We need it.",
+   "voice": "patron",
+   "voice_id": "UNMAPPED",
+   "authorized": false,
+   "chars": 44,
+   "est_cost_usd": 0.0132,
+   "cached": false
+  },
+  {
+   "id": "patron.drunk.0",
+   "text": "Aaron! Buddy! You're listing!",
+   "voice": "patron",
+   "voice_id": "UNMAPPED",
+   "authorized": false,
+   "chars": 29,
+   "est_cost_usd": 0.0087,
+   "cached": false
+  },
+  {
+   "id": "patron.drunk.1",
+   "text": "Hey, somebody get this man a hotdish.",
+   "voice": "patron",
+   "voice_id": "UNMAPPED",
+   "authorized": false,
+   "chars": 37,
+   "est_cost_usd": 0.0111,
+   "cached": false
+  },
+  {
+   "id": "patron.drunk.2",
+   "text": "Bold choice, mixing those.",
+   "voice": "patron",
+   "voice_id": "UNMAPPED",
+   "authorized": false,
+   "chars": 26,
+   "est_cost_usd": 0.0078,
+   "cached": false
+  },
+  {
+   "id": "patron.drunk.3",
+   "text": "Lemme buy you a water.",
+   "voice": "patron",
+   "voice_id": "UNMAPPED",
+   "authorized": false,
+   "chars": 22,
+   "est_cost_usd": 0.0066,
+   "cached": false
+  },
+  {
+   "id": "patron.gun.0",
+   "text": "Whoa, whoa, put that away, we're all friends.",
+   "voice": "patron",
+   "voice_id": "UNMAPPED",
+   "authorized": false,
+   "chars": 45,
+   "est_cost_usd": 0.0135,
+   "cached": false
+  },
+  {
+   "id": "patron.gun.1",
+   "text": "Not in here! This is a family bar. Sort of.",
+   "voice": "patron",
+   "voice_id": "UNMAPPED",
+   "authorized": false,
+   "chars": 43,
+   "est_cost_usd": 0.0129,
+   "cached": false
+  },
+  {
+   "id": "patron.gun.2",
+   "text": "I'll just be over here. Under the table.",
+   "voice": "patron",
+   "voice_id": "UNMAPPED",
+   "authorized": false,
+   "chars": 40,
+   "est_cost_usd": 0.012,
+   "cached": false
+  },
+  {
+   "id": "patron.cheers.0",
+   "text": "Skol!",
+   "voice": "patron",
+   "voice_id": "UNMAPPED",
+   "authorized": false,
+   "chars": 5,
+   "est_cost_usd": 0.0015,
+   "cached": false
+  },
+  {
+   "id": "patron.cheers.1",
+   "text": "To the long winter!",
+   "voice": "patron",
+   "voice_id": "UNMAPPED",
+   "authorized": false,
+   "chars": 19,
+   "est_cost_usd": 0.0057,
+   "cached": false
+  },
+  {
+   "id": "patron.cheers.2",
+   "text": "Cheers, and stay off the ice.",
+   "voice": "patron",
+   "voice_id": "UNMAPPED",
+   "authorized": false,
+   "chars": 29,
+   "est_cost_usd": 0.0087,
+   "cached": false
+  },
+  {
+   "id": "cop.warning.0",
+   "text": "Hold it right there, citizen.",
+   "voice": "cop",
+   "voice_id": "UNMAPPED",
+   "authorized": false,
+   "chars": 29,
+   "est_cost_usd": 0.0087,
+   "cached": true
+  },
+  {
+   "id": "cop.warning.1",
+   "text": "Put the weapon away. Now.",
+   "voice": "cop",
+   "voice_id": "UNMAPPED",
+   "authorized": false,
+   "chars": 25,
+   "est_cost_usd": 0.0075,
+   "cached": true
+  },
+  {
+   "id": "cop.warning.2",
+   "text": "This is your only warning.",
+   "voice": "cop",
+   "voice_id": "UNMAPPED",
+   "authorized": false,
+   "chars": 26,
+   "est_cost_usd": 0.0078,
+   "cached": true
+  },
+  {
+   "id": "cop.warning.3",
+   "text": "Step away from the vehicle.",
+   "voice": "cop",
+   "voice_id": "UNMAPPED",
+   "authorized": false,
+   "chars": 27,
+   "est_cost_usd": 0.0081,
+   "cached": true
+  },
+  {
+   "id": "cop.chase.0",
+   "text": "Pull over!",
+   "voice": "cop",
+   "voice_id": "UNMAPPED",
+   "authorized": false,
+   "chars": 10,
+   "est_cost_usd": 0.003,
+   "cached": true
+  },
+  {
+   "id": "cop.chase.1",
+   "text": "Suspect is heading east, all units!",
+   "voice": "cop",
+   "voice_id": "UNMAPPED",
+   "authorized": false,
+   "chars": 35,
+   "est_cost_usd": 0.0105,
+   "cached": true
+  },
+  {
+   "id": "cop.chase.2",
+   "text": "You can't outrun the radio!",
+   "voice": "cop",
+   "voice_id": "UNMAPPED",
+   "authorized": false,
+   "chars": 27,
+   "est_cost_usd": 0.0081,
+   "cached": true
+  },
+  {
+   "id": "cop.chase.3",
+   "text": "Stop the car!",
+   "voice": "cop",
+   "voice_id": "UNMAPPED",
+   "authorized": false,
+   "chars": 13,
+   "est_cost_usd": 0.0039,
+   "cached": true
+  },
+  {
+   "id": "cop.chase.4",
+   "text": "I've got eyes on him!",
+   "voice": "cop",
+   "voice_id": "UNMAPPED",
+   "authorized": false,
+   "chars": 21,
+   "est_cost_usd": 0.0063,
+   "cached": true
+  },
+  {
+   "id": "cop.arrest.0",
+   "text": "You're under arrest. Hands up.",
+   "voice": "cop",
+   "voice_id": "UNMAPPED",
+   "authorized": false,
+   "chars": 30,
+   "est_cost_usd": 0.009,
+   "cached": true
+  },
+  {
+   "id": "cop.arrest.1",
+   "text": "You have the right to remain silent. Use it.",
+   "voice": "cop",
+   "voice_id": "UNMAPPED",
+   "authorized": false,
+   "chars": 44,
+   "est_cost_usd": 0.0132,
+   "cached": true
+  },
+  {
+   "id": "cop.arrest.2",
+   "text": "Come quietly, and I'll skip the lecture.",
+   "voice": "cop",
+   "voice_id": "UNMAPPED",
+   "authorized": false,
+   "chars": 40,
+   "est_cost_usd": 0.012,
+   "cached": true
+  },
+  {
+   "id": "cop.arrest.3",
+   "text": "Nice try. Cuffs are cold, sorry.",
+   "voice": "cop",
+   "voice_id": "UNMAPPED",
+   "authorized": false,
+   "chars": 32,
+   "est_cost_usd": 0.0096,
+   "cached": true
+  },
+  {
+   "id": "cop.lost.0",
+   "text": "Lost him. Dispatch, I lost him.",
+   "voice": "cop",
+   "voice_id": "UNMAPPED",
+   "authorized": false,
+   "chars": 31,
+   "est_cost_usd": 0.0093,
+   "cached": false
+  },
+  {
+   "id": "cop.lost.1",
+   "text": "He's gone. Check the alley.",
+   "voice": "cop",
+   "voice_id": "UNMAPPED",
+   "authorized": false,
+   "chars": 27,
+   "est_cost_usd": 0.0081,
+   "cached": false
+  },
+  {
+   "id": "cop.lost.2",
+   "text": "Whoever that was, he's good.",
+   "voice": "cop",
+   "voice_id": "UNMAPPED",
+   "authorized": false,
+   "chars": 28,
+   "est_cost_usd": 0.0084,
+   "cached": false
+  },
+  {
+   "id": "ped_m.greet.0",
+   "text": "Hey there, how's it going?",
+   "voice": "ped_m",
+   "voice_id": "UNMAPPED",
+   "authorized": false,
+   "chars": 26,
+   "est_cost_usd": 0.0078,
+   "cached": true
+  },
+  {
+   "id": "ped_m.greet.1",
+   "text": "Mornin'! Or whatever it is.",
+   "voice": "ped_m",
+   "voice_id": "UNMAPPED",
+   "authorized": false,
+   "chars": 27,
+   "est_cost_usd": 0.0081,
+   "cached": true
+  },
+  {
+   "id": "ped_m.greet.2",
+   "text": "Hi, Aaron! Love the show.",
+   "voice": "ped_m",
+   "voice_id": "UNMAPPED",
+   "authorized": false,
+   "chars": 25,
+   "est_cost_usd": 0.0075,
+   "cached": true
+  },
+  {
+   "id": "ped_m.greet.3",
+   "text": "You betcha, nice day for it.",
+   "voice": "ped_m",
+   "voice_id": "UNMAPPED",
+   "authorized": false,
+   "chars": 28,
+   "est_cost_usd": 0.0084,
+   "cached": true
+  },
+  {
+   "id": "ped_m.weather.0",
+   "text": "Gonna snow again, you watch.",
+   "voice": "ped_m",
+   "voice_id": "UNMAPPED",
+   "authorized": false,
+   "chars": 28,
+   "est_cost_usd": 0.0084,
+   "cached": true
+  },
+  {
+   "id": "ped_m.weather.1",
+   "text": "Only ten below. Practically shorts weather.",
+   "voice": "ped_m",
+   "voice_id": "UNMAPPED",
+   "authorized": false,
+   "chars": 43,
+   "est_cost_usd": 0.0129,
+   "cached": true
+  },
+  {
+   "id": "ped_m.weather.2",
+   "text": "I scraped my windshield with a credit card. Don't judge.",
+   "voice": "ped_m",
+   "voice_id": "UNMAPPED",
+   "authorized": false,
+   "chars": 56,
+   "est_cost_usd": 0.0168,
+   "cached": true
+  },
+  {
+   "id": "ped_m.weather.3",
+   "text": "Wind chill's the only thing with chill around here.",
+   "voice": "ped_m",
+   "voice_id": "UNMAPPED",
+   "authorized": false,
+   "chars": 51,
+   "est_cost_usd": 0.0153,
+   "cached": true
+  },
+  {
+   "id": "ped_m.nice.0",
+   "text": "Oh, you go ahead, I'm in no rush.",
+   "voice": "ped_m",
+   "voice_id": "UNMAPPED",
+   "authorized": false,
+   "chars": 33,
+   "est_cost_usd": 0.0099,
+   "cached": false
+  },
+  {
+   "id": "ped_m.nice.1",
+   "text": "Sorry! I was in your way. Sorry!",
+   "voice": "ped_m",
+   "voice_id": "UNMAPPED",
+   "authorized": false,
+   "chars": 32,
+   "est_cost_usd": 0.0096,
+   "cached": false
+  },
+  {
+   "id": "ped_m.nice.2",
+   "text": "That's different. Oh well, ya know.",
+   "voice": "ped_m",
+   "voice_id": "UNMAPPED",
+   "authorized": false,
+   "chars": 35,
+   "est_cost_usd": 0.0105,
+   "cached": false
+  },
+  {
+   "id": "ped_m.nice.3",
+   "text": "Not too bad. Could be worse. Could be Wisconsin.",
+   "voice": "ped_m",
+   "voice_id": "UNMAPPED",
+   "authorized": false,
+   "chars": 48,
+   "est_cost_usd": 0.0144,
+   "cached": false
+  },
+  {
+   "id": "ped_m.gun.0",
+   "text": "Whoa now, let's all calm down, okay?",
+   "voice": "ped_m",
+   "voice_id": "UNMAPPED",
+   "authorized": false,
+   "chars": 36,
+   "est_cost_usd": 0.0108,
+   "cached": false
+  },
+  {
+   "id": "ped_m.gun.1",
+   "text": "Is that real? Please don't. Thanks.",
+   "voice": "ped_m",
+   "voice_id": "UNMAPPED",
+   "authorized": false,
+   "chars": 35,
+   "est_cost_usd": 0.0105,
+   "cached": false
+  },
+  {
+   "id": "ped_m.gun.2",
+   "text": "I've got a casserole in the car, take that instead!",
+   "voice": "ped_m",
+   "voice_id": "UNMAPPED",
+   "authorized": false,
+   "chars": 51,
+   "est_cost_usd": 0.0153,
+   "cached": false
+  },
+  {
+   "id": "ped_m.car.0",
+   "text": "Nice ride! Is it yours? Never mind.",
+   "voice": "ped_m",
+   "voice_id": "UNMAPPED",
+   "authorized": false,
+   "chars": 35,
+   "est_cost_usd": 0.0105,
+   "cached": false
+  },
+  {
+   "id": "ped_m.car.1",
+   "text": "Watch it, you almost hit my dog!",
+   "voice": "ped_m",
+   "voice_id": "UNMAPPED",
+   "authorized": false,
+   "chars": 32,
+   "est_cost_usd": 0.0096,
+   "cached": false
+  },
+  {
+   "id": "ped_m.car.2",
+   "text": "I'll just wait over here. Sorry!",
+   "voice": "ped_m",
+   "voice_id": "UNMAPPED",
+   "authorized": false,
+   "chars": 32,
+   "est_cost_usd": 0.0096,
+   "cached": false
+  },
+  {
+   "id": "ped_m.weight.0",
+   "text": "You doing okay there, big guy?",
+   "voice": "ped_m",
+   "voice_id": "UNMAPPED",
+   "authorized": false,
+   "chars": 30,
+   "est_cost_usd": 0.009,
+   "cached": false
+  },
+  {
+   "id": "ped_m.weight.1",
+   "text": "Hotdish treating you well, I see.",
+   "voice": "ped_m",
+   "voice_id": "UNMAPPED",
+   "authorized": false,
+   "chars": 33,
+   "est_cost_usd": 0.0099,
+   "cached": false
+  },
+  {
+   "id": "ped_m.weight.2",
+   "text": "That's a healthy winter layer, my friend.",
+   "voice": "ped_m",
+   "voice_id": "UNMAPPED",
+   "authorized": false,
+   "chars": 41,
+   "est_cost_usd": 0.0123,
+   "cached": false
+  },
+  {
+   "id": "ped_m.drunk.0",
+   "text": "Aaron? You're swaying a little.",
+   "voice": "ped_m",
+   "voice_id": "UNMAPPED",
+   "authorized": false,
+   "chars": 31,
+   "est_cost_usd": 0.0093,
+   "cached": false
+  },
+  {
+   "id": "ped_m.drunk.1",
+   "text": "Somebody had a happy hour.",
+   "voice": "ped_m",
+   "voice_id": "UNMAPPED",
+   "authorized": false,
+   "chars": 26,
+   "est_cost_usd": 0.0078,
+   "cached": false
+  },
+  {
+   "id": "ped_m.drunk.2",
+   "text": "Want me to call you a cab?",
+   "voice": "ped_m",
+   "voice_id": "UNMAPPED",
+   "authorized": false,
+   "chars": 26,
+   "est_cost_usd": 0.0078,
+   "cached": false
+  },
+  {
+   "id": "ped_f.greet.0",
+   "text": "Oh hi, hon! Cold enough for ya?",
+   "voice": "ped_f",
+   "voice_id": "UNMAPPED",
+   "authorized": false,
+   "chars": 31,
+   "est_cost_usd": 0.0093,
+   "cached": true
+  },
+  {
+   "id": "ped_f.greet.1",
+   "text": "Well hello there!",
+   "voice": "ped_f",
+   "voice_id": "UNMAPPED",
+   "authorized": false,
+   "chars": 17,
+   "est_cost_usd": 0.0051,
+   "cached": true
+  },
+  {
+   "id": "ped_f.greet.2",
+   "text": "Aaron! I listen every morning.",
+   "voice": "ped_f",
+   "voice_id": "UNMAPPED",
+   "authorized": false,
+   "chars": 30,
+   "est_cost_usd": 0.009,
+   "cached": true
+  },
+  {
+   "id": "ped_f.greet.3",
+   "text": "Hi! Don't slip, it's glare ice.",
+   "voice": "ped_f",
+   "voice_id": "UNMAPPED",
+   "authorized": false,
+   "chars": 31,
+   "est_cost_usd": 0.0093,
+   "cached": true
+  },
+  {
+   "id": "ped_f.weather.0",
+   "text": "They say snow by Tuesday. They always say that.",
+   "voice": "ped_f",
+   "voice_id": "UNMAPPED",
+   "authorized": false,
+   "chars": 47,
+   "est_cost_usd": 0.0141,
+   "cached": true
+  },
+  {
+   "id": "ped_f.weather.1",
+   "text": "I put the boots on at the door. Always the boots.",
+   "voice": "ped_f",
+   "voice_id": "UNMAPPED",
+   "authorized": false,
+   "chars": 49,
+   "est_cost_usd": 0.0147,
+   "cached": true
+  },
+  {
+   "id": "ped_f.weather.2",
+   "text": "It's not the cold, it's the wind. Okay, it's the cold.",
+   "voice": "ped_f",
+   "voice_id": "UNMAPPED",
+   "authorized": false,
+   "chars": 54,
+   "est_cost_usd": 0.0162,
+   "cached": true
+  },
+  {
+   "id": "ped_f.weather.3",
+   "text": "Looks like a three-scarf day.",
+   "voice": "ped_f",
+   "voice_id": "UNMAPPED",
+   "authorized": false,
+   "chars": 29,
+   "est_cost_usd": 0.0087,
+   "cached": true
+  },
+  {
+   "id": "ped_f.nice.0",
+   "text": "Oh, you go first. No, you. Really.",
+   "voice": "ped_f",
+   "voice_id": "UNMAPPED",
+   "authorized": false,
+   "chars": 34,
+   "est_cost_usd": 0.0102,
+   "cached": false
+  },
+  {
+   "id": "ped_f.nice.1",
+   "text": "Oh gosh, sorry, I wasn't looking!",
+   "voice": "ped_f",
+   "voice_id": "UNMAPPED",
+   "authorized": false,
+   "chars": 33,
+   "est_cost_usd": 0.0099,
+   "cached": false
+  },
+  {
+   "id": "ped_f.nice.2",
+   "text": "Oh, that's different. Well. Good for you!",
+   "voice": "ped_f",
+   "voice_id": "UNMAPPED",
+   "authorized": false,
+   "chars": 41,
+   "est_cost_usd": 0.0123,
+   "cached": false
+  },
+  {
+   "id": "ped_f.nice.3",
+   "text": "I'll pray for you. In a nice way.",
+   "voice": "ped_f",
+   "voice_id": "UNMAPPED",
+   "authorized": false,
+   "chars": 33,
+   "est_cost_usd": 0.0099,
+   "cached": false
+  },
+  {
+   "id": "ped_f.gun.0",
+   "text": "Oh my goodness, put that away, dear!",
+   "voice": "ped_f",
+   "voice_id": "UNMAPPED",
+   "authorized": false,
+   "chars": 36,
+   "est_cost_usd": 0.0108,
+   "cached": false
+  },
+  {
+   "id": "ped_f.gun.1",
+   "text": "I'm going to pretend I didn't see that.",
+   "voice": "ped_f",
+   "voice_id": "UNMAPPED",
+   "authorized": false,
+   "chars": 39,
+   "est_cost_usd": 0.0117,
+   "cached": false
+  },
+  {
+   "id": "ped_f.gun.2",
+   "text": "Is that a real gun? Oh no.",
+   "voice": "ped_f",
+   "voice_id": "UNMAPPED",
+   "authorized": false,
+   "chars": 26,
+   "est_cost_usd": 0.0078,
+   "cached": false
+  },
+  {
+   "id": "ped_f.car.0",
+   "text": "Slow down, there's kids around!",
+   "voice": "ped_f",
+   "voice_id": "UNMAPPED",
+   "authorized": false,
+   "chars": 31,
+   "est_cost_usd": 0.0093,
+   "cached": false
+  },
+  {
+   "id": "ped_f.car.1",
+   "text": "Oh, that's a nice car. Is it stolen? Never mind.",
+   "voice": "ped_f",
+   "voice_id": "UNMAPPED",
+   "authorized": false,
+   "chars": 48,
+   "est_cost_usd": 0.0144,
+   "cached": false
+  },
+  {
+   "id": "ped_f.car.2",
+   "text": "I'll wait. I'll wait. Go ahead.",
+   "voice": "ped_f",
+   "voice_id": "UNMAPPED",
+   "authorized": false,
+   "chars": 31,
+   "est_cost_usd": 0.0093,
+   "cached": false
+  },
+  {
+   "id": "ped_f.weight.0",
+   "text": "You're looking well-fed, hon.",
+   "voice": "ped_f",
+   "voice_id": "UNMAPPED",
+   "authorized": false,
+   "chars": 29,
+   "est_cost_usd": 0.0087,
+   "cached": false
+  },
+  {
+   "id": "ped_f.weight.1",
+   "text": "The curds are working for you, I see.",
+   "voice": "ped_f",
+   "voice_id": "UNMAPPED",
+   "authorized": false,
+   "chars": 37,
+   "est_cost_usd": 0.0111,
+   "cached": false
+  },
+  {
+   "id": "ped_f.weight.2",
+   "text": "Hotdish weather, isn't it? Looks like you agree.",
+   "voice": "ped_f",
+   "voice_id": "UNMAPPED",
+   "authorized": false,
+   "chars": 48,
+   "est_cost_usd": 0.0144,
+   "cached": false
+  },
+  {
+   "id": "ped_f.drunk.0",
+   "text": "Aaron, honey, are you all right?",
+   "voice": "ped_f",
+   "voice_id": "UNMAPPED",
+   "authorized": false,
+   "chars": 32,
+   "est_cost_usd": 0.0096,
+   "cached": false
+  },
+  {
+   "id": "ped_f.drunk.1",
+   "text": "Somebody ought to walk you home.",
+   "voice": "ped_f",
+   "voice_id": "UNMAPPED",
+   "authorized": false,
+   "chars": 32,
+   "est_cost_usd": 0.0096,
+   "cached": false
+  },
+  {
+   "id": "ped_f.drunk.2",
+   "text": "Oh dear. Drink some water, now.",
+   "voice": "ped_f",
+   "voice_id": "UNMAPPED",
+   "authorized": false,
+   "chars": 31,
+   "est_cost_usd": 0.0093,
+   "cached": false
+  },
+  {
+   "id": "doris.greet.0",
+   "text": "Well hello, dear.",
+   "voice": "doris",
+   "voice_id": "UNMAPPED",
+   "authorized": false,
+   "chars": 17,
+   "est_cost_usd": 0.0051,
+   "cached": true
+  },
+  {
+   "id": "doris.greet.1",
+   "text": "Oh, it's you. Come closer, I can't see.",
+   "voice": "doris",
+   "voice_id": "UNMAPPED",
+   "authorized": false,
+   "chars": 39,
+   "est_cost_usd": 0.0117,
+   "cached": true
+  },
+  {
+   "id": "doris.greet.2",
+   "text": "Aaron. Did you eat today?",
+   "voice": "doris",
+   "voice_id": "UNMAPPED",
+   "authorized": false,
+   "chars": 25,
+   "est_cost_usd": 0.0075,
+   "cached": true
+  },
+  {
+   "id": "doris.weight.0",
+   "text": "You've filled out, dear. Good. You were a rail.",
+   "voice": "doris",
+   "voice_id": "UNMAPPED",
+   "authorized": false,
+   "chars": 47,
+   "est_cost_usd": 0.0141,
+   "cached": false
+  },
+  {
+   "id": "doris.weight.1",
+   "text": "My word, you're wider than my casserole dish.",
+   "voice": "doris",
+   "voice_id": "UNMAPPED",
+   "authorized": false,
+   "chars": 45,
+   "est_cost_usd": 0.0135,
+   "cached": false
+  },
+  {
+   "id": "doris.gun.0",
+   "text": "Young man, put that away or I'll tell your mother.",
+   "voice": "doris",
+   "voice_id": "UNMAPPED",
+   "authorized": false,
+   "chars": 50,
+   "est_cost_usd": 0.015,
+   "cached": false
+  },
+  {
+   "id": "doris.gun.1",
+   "text": "I've seen bigger, dear. Not much bigger.",
+   "voice": "doris",
+   "voice_id": "UNMAPPED",
+   "authorized": false,
+   "chars": 40,
+   "est_cost_usd": 0.012,
+   "cached": false
+  },
+  {
+   "id": "doris.thanks.0",
+   "text": "Bless you, dear. The pie smells perfect.",
+   "voice": "doris",
+   "voice_id": "UNMAPPED",
+   "authorized": false,
+   "chars": 40,
+   "est_cost_usd": 0.012,
+   "cached": true
+  },
+  {
+   "id": "doris.thanks.1",
+   "text": "You're a good boy. Better than your reputation.",
+   "voice": "doris",
+   "voice_id": "UNMAPPED",
+   "authorized": false,
+   "chars": 47,
+   "est_cost_usd": 0.0141,
+   "cached": true
+  },
+  {
+   "id": "vendor.greet.0",
+   "text": "Morning. Got a minute for a favor?",
+   "voice": "vendor",
+   "voice_id": "UNMAPPED",
+   "authorized": false,
+   "chars": 34,
+   "est_cost_usd": 0.0102,
+   "cached": false
+  },
+  {
+   "id": "vendor.greet.1",
+   "text": "Hey, you the delivery guy?",
+   "voice": "vendor",
+   "voice_id": "UNMAPPED",
+   "authorized": false,
+   "chars": 26,
+   "est_cost_usd": 0.0078,
+   "cached": false
+  },
+  {
+   "id": "vendor.greet.2",
+   "text": "I'm starving. Hotdish, hot. That's all I ask.",
+   "voice": "vendor",
+   "voice_id": "UNMAPPED",
+   "authorized": false,
+   "chars": 45,
+   "est_cost_usd": 0.0135,
+   "cached": false
+  },
+  {
+   "id": "vendor.thanks.0",
+   "text": "Perfect, thank you! Here's your cut.",
+   "voice": "vendor",
+   "voice_id": "UNMAPPED",
+   "authorized": false,
+   "chars": 36,
+   "est_cost_usd": 0.0108,
+   "cached": true
+  },
+  {
+   "id": "vendor.thanks.1",
+   "text": "Still warm! You're a lifesaver.",
+   "voice": "vendor",
+   "voice_id": "UNMAPPED",
+   "authorized": false,
+   "chars": 31,
+   "est_cost_usd": 0.0093,
+   "cached": true
+  },
+  {
+   "id": "vendor.thanks.2",
+   "text": "Now that's service. Take the cash.",
+   "voice": "vendor",
+   "voice_id": "UNMAPPED",
+   "authorized": false,
+   "chars": 34,
+   "est_cost_usd": 0.0102,
+   "cached": true
+  },
+  {
+   "id": "cheeto.hotdish.0",
+   "text": "Hotdish, still warm! Johnny sent you? Co-op's got his envelope.",
+   "voice": "cheeto",
+   "voice_id": "UNMAPPED",
+   "authorized": false,
+   "chars": 63,
+   "est_cost_usd": 0.0189,
+   "cached": false
+  },
+  {
+   "id": "cheeto.hotdish.1",
+   "text": "That's the good tater tot. Tell Johnny we're square. Co-op has the rest.",
+   "voice": "cheeto",
+   "voice_id": "UNMAPPED",
+   "authorized": false,
+   "chars": 72,
+   "est_cost_usd": 0.0216,
+   "cached": false
+  },
+  {
+   "id": "oz.rockville.0",
+   "text": "Whole new county. So many new smells.",
+   "voice": "oz",
+   "voice_id": "EXISTING_AUTHORIZED_OZ",
+   "authorized": true,
+   "chars": 37,
+   "est_cost_usd": 0.0111,
+   "cached": false
+  },
+  {
+   "id": "oz.rockville.1",
+   "text": "A bar with a dog-friendly floor. I approve.",
+   "voice": "oz",
+   "voice_id": "EXISTING_AUTHORIZED_OZ",
+   "authorized": true,
+   "chars": 43,
+   "est_cost_usd": 0.0129,
+   "cached": false
+  },
+  {
+   "id": "vendor.cold.0",
+   "text": "This is cold! I said hot. Hot!",
+   "voice": "vendor",
+   "voice_id": "UNMAPPED",
+   "authorized": false,
+   "chars": 30,
+   "est_cost_usd": 0.009,
+   "cached": false
+  },
+  {
+   "id": "vendor.cold.1",
+   "text": "Did you walk it here through Canada?",
+   "voice": "vendor",
+   "voice_id": "UNMAPPED",
+   "authorized": false,
+   "chars": 36,
+   "est_cost_usd": 0.0108,
+   "cached": false
+  },
+  {
+   "id": "vendor.cold.2",
+   "text": "Lukewarm at best. I'll pay you half.",
+   "voice": "vendor",
+   "voice_id": "UNMAPPED",
+   "authorized": false,
+   "chars": 36,
+   "est_cost_usd": 0.0108,
+   "cached": false
+  },
+  {
+   "id": "oz.bump.0",
+   "text": "Ope. That one was on us. Mostly.",
+   "voice": "oz",
+   "voice_id": "EXISTING_AUTHORIZED_OZ",
+   "authorized": true,
+   "chars": 32,
+   "est_cost_usd": 0.0096,
+   "cached": false
+  },
+  {
+   "id": "oz.bump.1",
+   "text": "I'd like it noted that I stayed out of that.",
+   "voice": "oz",
+   "voice_id": "EXISTING_AUTHORIZED_OZ",
+   "authorized": true,
+   "chars": 44,
+   "est_cost_usd": 0.0132,
+   "cached": false
+  },
+  {
+   "id": "oz.bump.2",
+   "text": "We could just say it was the ice.",
+   "voice": "oz",
+   "voice_id": "EXISTING_AUTHORIZED_OZ",
+   "authorized": true,
+   "chars": 33,
+   "est_cost_usd": 0.0099,
+   "cached": false
+  },
+  {
+   "id": "bump_dale.0",
+   "text": "Ope! Sorry there, didn't see ya.",
+   "voice": "mn_dale",
+   "voice_id": "TBD",
+   "authorized": false,
+   "chars": 32,
+   "est_cost_usd": 0.0096,
+   "cached": false
+  },
+  {
+   "id": "bump_dale.1",
+   "text": "Oh, you bet, you go ahead. I'll just stand here.",
+   "voice": "mn_dale",
+   "voice_id": "TBD",
+   "authorized": false,
+   "chars": 48,
+   "est_cost_usd": 0.0144,
+   "cached": false
+  },
+  {
+   "id": "bump_dale.2",
+   "text": "Ope, just gonna sneak past ya.",
+   "voice": "mn_dale",
+   "voice_id": "TBD",
+   "authorized": false,
+   "chars": 30,
+   "est_cost_usd": 0.009,
+   "cached": false
+  },
+  {
+   "id": "bump_dale.3",
+   "text": "Well, that's different.",
+   "voice": "mn_dale",
+   "voice_id": "TBD",
+   "authorized": false,
+   "chars": 23,
+   "est_cost_usd": 0.0069,
+   "cached": false
+  },
+  {
+   "id": "bump_dale.4",
+   "text": "Oh, for cripes' sake. No, no, my fault.",
+   "voice": "mn_dale",
+   "voice_id": "TBD",
+   "authorized": false,
+   "chars": 39,
+   "est_cost_usd": 0.0117,
+   "cached": false
+  },
+  {
+   "id": "bump_dale.5",
+   "text": "Uff da. Close one.",
+   "voice": "mn_dale",
+   "voice_id": "TBD",
+   "authorized": false,
+   "chars": 18,
+   "est_cost_usd": 0.0054,
+   "cached": false
+  },
+  {
+   "id": "bump_judy.0",
+   "text": "Oh! Ope, sorry, hon.",
+   "voice": "mn_judy",
+   "voice_id": "TBD",
+   "authorized": false,
+   "chars": 20,
+   "est_cost_usd": 0.006,
+   "cached": false
+  },
+  {
+   "id": "bump_judy.1",
+   "text": "Oh, I'm fine. I'm fine. You're fine? Good.",
+   "voice": "mn_judy",
+   "voice_id": "TBD",
+   "authorized": false,
+   "chars": 42,
+   "est_cost_usd": 0.0126,
+   "cached": false
+  },
+  {
+   "id": "bump_judy.2",
+   "text": "No, you go. Really. I insist. Go.",
+   "voice": "mn_judy",
+   "voice_id": "TBD",
+   "authorized": false,
+   "chars": 33,
+   "est_cost_usd": 0.0099,
+   "cached": false
+  },
+  {
+   "id": "bump_judy.3",
+   "text": "Well, that was a surprise.",
+   "voice": "mn_judy",
+   "voice_id": "TBD",
+   "authorized": false,
+   "chars": 26,
+   "est_cost_usd": 0.0078,
+   "cached": false
+  },
+  {
+   "id": "bump_judy.4",
+   "text": "Sorry, sorry. I was in my own little world.",
+   "voice": "mn_judy",
+   "voice_id": "TBD",
+   "authorized": false,
+   "chars": 43,
+   "est_cost_usd": 0.0129,
+   "cached": false
+  },
+  {
+   "id": "bump_judy.5",
+   "text": "Uff da, my heart.",
+   "voice": "mn_judy",
+   "voice_id": "TBD",
+   "authorized": false,
+   "chars": 17,
+   "est_cost_usd": 0.0051,
+   "cached": false
+  },
+  {
+   "id": "bump_kyle.0",
+   "text": "Ope, my bad, dude.",
+   "voice": "mn_kyle",
+   "voice_id": "TBD",
+   "authorized": false,
+   "chars": 18,
+   "est_cost_usd": 0.0054,
+   "cached": false
+  },
+  {
+   "id": "bump_kyle.1",
+   "text": "Whoa. Okay. That's, uh, that's fine.",
+   "voice": "mn_kyle",
+   "voice_id": "TBD",
+   "authorized": false,
+   "chars": 36,
+   "est_cost_usd": 0.0108,
+   "cached": false
+  },
+  {
+   "id": "bump_kyle.2",
+   "text": "Sorry, sorry. Wasn't lookin'.",
+   "voice": "mn_kyle",
+   "voice_id": "TBD",
+   "authorized": false,
+   "chars": 29,
+   "est_cost_usd": 0.0087,
+   "cached": false
+  },
+  {
+   "id": "bump_kyle.3",
+   "text": "You good? Yeah. You're good.",
+   "voice": "mn_kyle",
+   "voice_id": "TBD",
+   "authorized": false,
+   "chars": 28,
+   "est_cost_usd": 0.0084,
+   "cached": false
+  },
+  {
+   "id": "bump_apology_dale.0",
+   "text": "No no, that's on me. I shouldn't have been standing there.",
+   "voice": "mn_dale",
+   "voice_id": "TBD",
+   "authorized": false,
+   "chars": 58,
+   "est_cost_usd": 0.0174,
+   "cached": false
+  },
+  {
+   "id": "bump_apology_dale.1",
+   "text": "Sorry about that. I'll be over here. Being out of the way.",
+   "voice": "mn_dale",
+   "voice_id": "TBD",
+   "authorized": false,
+   "chars": 58,
+   "est_cost_usd": 0.0174,
+   "cached": false
+  },
+  {
+   "id": "bump_apology_dale.2",
+   "text": "Oh, don't worry about it. Happens.",
+   "voice": "mn_dale",
+   "voice_id": "TBD",
+   "authorized": false,
+   "chars": 34,
+   "est_cost_usd": 0.0102,
+   "cached": false
+  },
+  {
+   "id": "bump_apology_judy.0",
+   "text": "Oh, it's no trouble. Truly. I've got a bruise from worse.",
+   "voice": "mn_judy",
+   "voice_id": "TBD",
+   "authorized": false,
+   "chars": 57,
+   "est_cost_usd": 0.0171,
+   "cached": false
+  },
+  {
+   "id": "bump_apology_judy.1",
+   "text": "Don't give it a thought, dear.",
+   "voice": "mn_judy",
+   "voice_id": "TBD",
+   "authorized": false,
+   "chars": 30,
+   "est_cost_usd": 0.009,
+   "cached": false
+  },
+  {
+   "id": "bump_apology_judy.2",
+   "text": "That's all right. We'll call it even.",
+   "voice": "mn_judy",
+   "voice_id": "TBD",
+   "authorized": false,
+   "chars": 37,
+   "est_cost_usd": 0.0111,
+   "cached": false
+  },
+  {
+   "id": "bump_irritated_dale.0",
+   "text": "Well. That wasn't real nice.",
+   "voice": "mn_dale",
+   "voice_id": "TBD",
+   "authorized": false,
+   "chars": 28,
+   "est_cost_usd": 0.0084,
+   "cached": false
+  },
+  {
+   "id": "bump_irritated_dale.1",
+   "text": "I'm not gonna say anything. I'm just gonna think it.",
+   "voice": "mn_dale",
+   "voice_id": "TBD",
+   "authorized": false,
+   "chars": 52,
+   "est_cost_usd": 0.0156,
+   "cached": false
+  },
+  {
+   "id": "bump_irritated_dale.2",
+   "text": "Oh, for cripes' sake.",
+   "voice": "mn_dale",
+   "voice_id": "TBD",
+   "authorized": false,
+   "chars": 21,
+   "est_cost_usd": 0.0063,
+   "cached": false
+  },
+  {
+   "id": "bump_irritated_dale.3",
+   "text": "Okay. That's twice now.",
+   "voice": "mn_dale",
+   "voice_id": "TBD",
+   "authorized": false,
+   "chars": 23,
+   "est_cost_usd": 0.0069,
+   "cached": false
+  },
+  {
+   "id": "bump_irritated_judy.0",
+   "text": "I'm sure you didn't mean it. Mostly sure.",
+   "voice": "mn_judy",
+   "voice_id": "TBD",
+   "authorized": false,
+   "chars": 41,
+   "est_cost_usd": 0.0123,
+   "cached": false
+  },
+  {
+   "id": "bump_irritated_judy.1",
+   "text": "Hm. Well. That's different.",
+   "voice": "mn_judy",
+   "voice_id": "TBD",
+   "authorized": false,
+   "chars": 27,
+   "est_cost_usd": 0.0081,
+   "cached": false
+  },
+  {
+   "id": "bump_irritated_judy.2",
+   "text": "I'm going to take a real deep breath here.",
+   "voice": "mn_judy",
+   "voice_id": "TBD",
+   "authorized": false,
+   "chars": 42,
+   "est_cost_usd": 0.0126,
+   "cached": false
+  },
+  {
+   "id": "bump_irritated_judy.3",
+   "text": "Some people. I won't say who.",
+   "voice": "mn_judy",
+   "voice_id": "TBD",
+   "authorized": false,
+   "chars": 29,
+   "est_cost_usd": 0.0087,
+   "cached": false
+  },
+  {
+   "id": "bump_harass_dale_1.0",
+   "text": "Say, could you maybe not? Thanks.",
+   "voice": "mn_dale",
+   "voice_id": "TBD",
+   "authorized": false,
+   "chars": 33,
+   "est_cost_usd": 0.0099,
+   "cached": false
+  },
+  {
+   "id": "bump_harass_dale_1.1",
+   "text": "Hey, friend. Little personal space, if it's no bother.",
+   "voice": "mn_dale",
+   "voice_id": "TBD",
+   "authorized": false,
+   "chars": 54,
+   "est_cost_usd": 0.0162,
+   "cached": false
+  },
+  {
+   "id": "bump_harass_dale_2.0",
+   "text": "Okay, now I'm asking real nicely.",
+   "voice": "mn_dale",
+   "voice_id": "TBD",
+   "authorized": false,
+   "chars": 33,
+   "est_cost_usd": 0.0099,
+   "cached": false
+  },
+  {
+   "id": "bump_harass_dale_2.1",
+   "text": "I'm gonna need you to quit that. Real quick.",
+   "voice": "mn_dale",
+   "voice_id": "TBD",
+   "authorized": false,
+   "chars": 44,
+   "est_cost_usd": 0.0132,
+   "cached": false
+  },
+  {
+   "id": "bump_harass_dale_3.0",
+   "text": "That's it. I'm calling somebody. I mean it this time.",
+   "voice": "mn_dale",
+   "voice_id": "TBD",
+   "authorized": false,
+   "chars": 53,
+   "est_cost_usd": 0.0159,
+   "cached": false
+  },
+  {
+   "id": "bump_harass_dale_3.1",
+   "text": "I was raised to be polite, and you are testing that.",
+   "voice": "mn_dale",
+   "voice_id": "TBD",
+   "authorized": false,
+   "chars": 52,
+   "est_cost_usd": 0.0156,
+   "cached": false
+  },
+  {
+   "id": "bump_harass_judy_1.0",
+   "text": "Oh, that's, um. Could you not? Thank you, dear.",
+   "voice": "mn_judy",
+   "voice_id": "TBD",
+   "authorized": false,
+   "chars": 47,
+   "est_cost_usd": 0.0141,
+   "cached": false
+  },
+  {
+   "id": "bump_harass_judy_1.1",
+   "text": "I'd rather you didn't. But thank you for asking. Wait, you didn't ask.",
+   "voice": "mn_judy",
+   "voice_id": "TBD",
+   "authorized": false,
+   "chars": 70,
+   "est_cost_usd": 0.021,
+   "cached": false
+  },
+  {
+   "id": "bump_harass_judy_2.0",
+   "text": "Now that's enough of that, young man.",
+   "voice": "mn_judy",
+   "voice_id": "TBD",
+   "authorized": false,
+   "chars": 37,
+   "est_cost_usd": 0.0111,
+   "cached": false
+  },
+  {
+   "id": "bump_harass_judy_2.1",
+   "text": "I will use my purse. Don't think I won't.",
+   "voice": "mn_judy",
+   "voice_id": "TBD",
+   "authorized": false,
+   "chars": 41,
+   "est_cost_usd": 0.0123,
+   "cached": false
+  },
+  {
+   "id": "bump_harass_judy_3.0",
+   "text": "That's it. I know your mother. I know your mother's church.",
+   "voice": "mn_judy",
+   "voice_id": "TBD",
+   "authorized": false,
+   "chars": 59,
+   "est_cost_usd": 0.0177,
+   "cached": false
+  },
+  {
+   "id": "bump_harass_judy_3.1",
+   "text": "Officer! Officer, over here, please!",
+   "voice": "mn_judy",
+   "voice_id": "TBD",
+   "authorized": false,
+   "chars": 36,
+   "est_cost_usd": 0.0108,
+   "cached": false
+  },
+  {
+   "id": "bump_threat_dale.0",
+   "text": "I've got a snowblower and nothing to lose. Back off.",
+   "voice": "mn_dale",
+   "voice_id": "TBD",
+   "authorized": false,
+   "chars": 52,
+   "est_cost_usd": 0.0156,
+   "cached": false
+  },
+  {
+   "id": "bump_threat_dale.1",
+   "text": "Don't make me take my gloves off.",
+   "voice": "mn_dale",
+   "voice_id": "TBD",
+   "authorized": false,
+   "chars": 33,
+   "est_cost_usd": 0.0099,
+   "cached": false
+  },
+  {
+   "id": "bump_threat_dale.2",
+   "text": "I'll tell you what, I will park behind you and not move.",
+   "voice": "mn_dale",
+   "voice_id": "TBD",
+   "authorized": false,
+   "chars": 56,
+   "est_cost_usd": 0.0168,
+   "cached": false
+  },
+  {
+   "id": "bump_threat_judy.0",
+   "text": "I've got a hotdish and I'm not afraid to use it.",
+   "voice": "mn_judy",
+   "voice_id": "TBD",
+   "authorized": false,
+   "chars": 48,
+   "est_cost_usd": 0.0144,
+   "cached": false
+  },
+  {
+   "id": "bump_threat_judy.1",
+   "text": "I will write a letter. A strongly worded one.",
+   "voice": "mn_judy",
+   "voice_id": "TBD",
+   "authorized": false,
+   "chars": 45,
+   "est_cost_usd": 0.0135,
+   "cached": false
+  },
+  {
+   "id": "bump_threat_judy.2",
+   "text": "One more step and I'm telling the whole congregation.",
+   "voice": "mn_judy",
+   "voice_id": "TBD",
+   "authorized": false,
+   "chars": 53,
+   "est_cost_usd": 0.0159,
+   "cached": false
+  },
+  {
+   "id": "ambient_pair_snow_a.0",
+   "text": "Gonna get some snow tonight, they say.",
+   "voice": "mn_dale",
+   "voice_id": "TBD",
+   "authorized": false,
+   "chars": 38,
+   "est_cost_usd": 0.0114,
+   "cached": false
+  },
+  {
+   "id": "ambient_pair_snow_a.1",
+   "text": "Well, we could use it.",
+   "voice": "mn_dale",
+   "voice_id": "TBD",
+   "authorized": false,
+   "chars": 22,
+   "est_cost_usd": 0.0066,
+   "cached": false
+  },
+  {
+   "id": "ambient_pair_snow_a.2",
+   "text": "Oh, I'd say that's a stretch.",
+   "voice": "mn_dale",
+   "voice_id": "TBD",
+   "authorized": false,
+   "chars": 29,
+   "est_cost_usd": 0.0087,
+   "cached": false
+  },
+  {
+   "id": "ambient_pair_snow_b.0",
+   "text": "Oh, is that right.",
+   "voice": "mn_arlene",
+   "voice_id": "TBD",
+   "authorized": false,
+   "chars": 18,
+   "est_cost_usd": 0.0054,
+   "cached": false
+  },
+  {
+   "id": "ambient_pair_snow_b.1",
+   "text": "We could not. But I'll take it.",
+   "voice": "mn_arlene",
+   "voice_id": "TBD",
+   "authorized": false,
+   "chars": 31,
+   "est_cost_usd": 0.0093,
+   "cached": false
+  },
+  {
+   "id": "ambient_pair_snow_b.2",
+   "text": "Yeah, well. It's not the worst.",
+   "voice": "mn_arlene",
+   "voice_id": "TBD",
+   "authorized": false,
+   "chars": 31,
+   "est_cost_usd": 0.0093,
+   "cached": false
+  },
+  {
+   "id": "ambient_pair_parking_a.0",
+   "text": "Did you see how he parked that thing?",
+   "voice": "mn_kyle",
+   "voice_id": "TBD",
+   "authorized": false,
+   "chars": 37,
+   "est_cost_usd": 0.0111,
+   "cached": false
+  },
+  {
+   "id": "ambient_pair_parking_a.1",
+   "text": "I'm just saying. Two spots.",
+   "voice": "mn_kyle",
+   "voice_id": "TBD",
+   "authorized": false,
+   "chars": 27,
+   "est_cost_usd": 0.0081,
+   "cached": false
+  },
+  {
+   "id": "ambient_pair_parking_a.2",
+   "text": "Should we leave a note? A nice one?",
+   "voice": "mn_kyle",
+   "voice_id": "TBD",
+   "authorized": false,
+   "chars": 35,
+   "est_cost_usd": 0.0105,
+   "cached": false
+  },
+  {
+   "id": "ambient_pair_parking_b.0",
+   "text": "I did. I'm choosing not to talk about it.",
+   "voice": "mn_dale",
+   "voice_id": "TBD",
+   "authorized": false,
+   "chars": 41,
+   "est_cost_usd": 0.0123,
+   "cached": false
+  },
+  {
+   "id": "ambient_pair_parking_b.1",
+   "text": "Well. That's one way to do it.",
+   "voice": "mn_dale",
+   "voice_id": "TBD",
+   "authorized": false,
+   "chars": 30,
+   "est_cost_usd": 0.009,
+   "cached": false
+  },
+  {
+   "id": "ambient_pair_parking_b.2",
+   "text": "Oh, a real nice one. With a little smiley.",
+   "voice": "mn_dale",
+   "voice_id": "TBD",
+   "authorized": false,
+   "chars": 42,
+   "est_cost_usd": 0.0126,
+   "cached": false
+  },
+  {
+   "id": "ambient_pair_hotdish_a.0",
+   "text": "You bringing the hotdish Sunday?",
+   "voice": "mn_arlene",
+   "voice_id": "TBD",
+   "authorized": false,
+   "chars": 32,
+   "est_cost_usd": 0.0096,
+   "cached": false
+  },
+  {
+   "id": "ambient_pair_hotdish_a.1",
+   "text": "The tater tot one. Not the other one.",
+   "voice": "mn_arlene",
+   "voice_id": "TBD",
+   "authorized": false,
+   "chars": 37,
+   "est_cost_usd": 0.0111,
+   "cached": false
+  },
+  {
+   "id": "ambient_pair_hotdish_a.2",
+   "text": "Okay. That's different but fine.",
+   "voice": "mn_arlene",
+   "voice_id": "TBD",
+   "authorized": false,
+   "chars": 32,
+   "est_cost_usd": 0.0096,
+   "cached": false
+  },
+  {
+   "id": "ambient_pair_hotdish_b.0",
+   "text": "I might do something a little different this time.",
+   "voice": "mn_judy",
+   "voice_id": "TBD",
+   "authorized": false,
+   "chars": 50,
+   "est_cost_usd": 0.015,
+   "cached": false
+  },
+  {
+   "id": "ambient_pair_hotdish_b.1",
+   "text": "Oh, you bet. Obviously. Wouldn't dare.",
+   "voice": "mn_judy",
+   "voice_id": "TBD",
+   "authorized": false,
+   "chars": 38,
+   "est_cost_usd": 0.0114,
+   "cached": false
+  },
+  {
+   "id": "ambient_pair_hotdish_b.2",
+   "text": "Don't tell Karen about the cream of mushroom.",
+   "voice": "mn_judy",
+   "voice_id": "TBD",
+   "authorized": false,
+   "chars": 45,
+   "est_cost_usd": 0.0135,
+   "cached": false
+  },
+  {
+   "id": "ambient_pair_lake_a.0",
+   "text": "Ice is about eighteen inches out at the lake.",
+   "voice": "mn_dale",
+   "voice_id": "TBD",
+   "authorized": false,
+   "chars": 45,
+   "est_cost_usd": 0.0135,
+   "cached": false
+  },
+  {
+   "id": "ambient_pair_lake_a.1",
+   "text": "I only drove out a little. Just to check.",
+   "voice": "mn_dale",
+   "voice_id": "TBD",
+   "authorized": false,
+   "chars": 41,
+   "est_cost_usd": 0.0123,
+   "cached": false
+  },
+  {
+   "id": "ambient_pair_lake_a.2",
+   "text": "Well. I'll keep an eye out. From shore.",
+   "voice": "mn_dale",
+   "voice_id": "TBD",
+   "authorized": false,
+   "chars": 39,
+   "est_cost_usd": 0.0117,
+   "cached": false
+  },
+  {
+   "id": "ambient_pair_lake_b.0",
+   "text": "You didn't drive out on it again.",
+   "voice": "mn_arlene",
+   "voice_id": "TBD",
+   "authorized": false,
+   "chars": 33,
+   "est_cost_usd": 0.0099,
+   "cached": false
+  },
+  {
+   "id": "ambient_pair_lake_b.1",
+   "text": "A little is how it starts.",
+   "voice": "mn_arlene",
+   "voice_id": "TBD",
+   "authorized": false,
+   "chars": 26,
+   "est_cost_usd": 0.0078,
+   "cached": false
+  },
+  {
+   "id": "ambient_pair_lake_b.2",
+   "text": "That's what we're all doing. Out of respect.",
+   "voice": "mn_arlene",
+   "voice_id": "TBD",
+   "authorized": false,
+   "chars": 44,
+   "est_cost_usd": 0.0132,
+   "cached": false
+  },
+  {
+   "id": "bank_teller_greet.0",
+   "text": "Welcome in. Be right with ya.",
+   "voice": "mn_marge",
+   "voice_id": "TBD",
+   "authorized": false,
+   "chars": 29,
+   "est_cost_usd": 0.0087,
+   "cached": false
+  },
+  {
+   "id": "bank_teller_greet.1",
+   "text": "Hi there. Just fill out the slip, hon.",
+   "voice": "mn_marge",
+   "voice_id": "TBD",
+   "authorized": false,
+   "chars": 38,
+   "est_cost_usd": 0.0114,
+   "cached": false
+  },
+  {
+   "id": "bank_teller_robbed.0",
+   "text": "Oh. Oh my. Well. Here you go.",
+   "voice": "mn_marge",
+   "voice_id": "TBD",
+   "authorized": false,
+   "chars": 29,
+   "est_cost_usd": 0.0087,
+   "cached": false
+  },
+  {
+   "id": "bank_teller_robbed.1",
+   "text": "I'll just, um. Get the drawer. Okay.",
+   "voice": "mn_marge",
+   "voice_id": "TBD",
+   "authorized": false,
+   "chars": 36,
+   "est_cost_usd": 0.0108,
+   "cached": false
+  },
+  {
+   "id": "bank_teller_robbed.2",
+   "text": "I'm gonna need you to be real careful with that.",
+   "voice": "mn_marge",
+   "voice_id": "TBD",
+   "authorized": false,
+   "chars": 48,
+   "est_cost_usd": 0.0144,
+   "cached": false
+  },
+  {
+   "id": "bank_teller_robbed.3",
+   "text": "The dye packs are in there. I'm just saying.",
+   "voice": "mn_marge",
+   "voice_id": "TBD",
+   "authorized": false,
+   "chars": 44,
+   "est_cost_usd": 0.0132,
+   "cached": false
+  },
+  {
+   "id": "bank_teller_robbed.4",
+   "text": "Please don't. I've got a hot dish in the oven. At home.",
+   "voice": "mn_marge",
+   "voice_id": "TBD",
+   "authorized": false,
+   "chars": 55,
+   "est_cost_usd": 0.0165,
+   "cached": false
+  },
+  {
+   "id": "bank_teller_alarm.0",
+   "text": "I'm pressing the button, now. Just so you know.",
+   "voice": "mn_marge",
+   "voice_id": "TBD",
+   "authorized": false,
+   "chars": 47,
+   "est_cost_usd": 0.0141,
+   "cached": false
+  },
+  {
+   "id": "bank_teller_alarm.1",
+   "text": "I didn't touch anything. That's the alarm doing that.",
+   "voice": "mn_marge",
+   "voice_id": "TBD",
+   "authorized": false,
+   "chars": 53,
+   "est_cost_usd": 0.0159,
+   "cached": false
+  },
+  {
+   "id": "bank_teller_after.0",
+   "text": "Well, that was something.",
+   "voice": "mn_marge",
+   "voice_id": "TBD",
+   "authorized": false,
+   "chars": 25,
+   "est_cost_usd": 0.0075,
+   "cached": false
+  },
+  {
+   "id": "bank_teller_after.1",
+   "text": "I'm gonna sit down here for a second.",
+   "voice": "mn_marge",
+   "voice_id": "TBD",
+   "authorized": false,
+   "chars": 37,
+   "est_cost_usd": 0.0111,
+   "cached": false
+  },
+  {
+   "id": "bank_teller_after.2",
+   "text": "Don't worry, dear, I'll fill out the incident form. Again.",
+   "voice": "mn_marge",
+   "voice_id": "TBD",
+   "authorized": false,
+   "chars": 58,
+   "est_cost_usd": 0.0174,
+   "cached": false
+  },
+  {
+   "id": "bank_guard_challenge.0",
+   "text": "Hold on there, friend. Real quick.",
+   "voice": "mn_gary",
+   "voice_id": "TBD",
+   "authorized": false,
+   "chars": 34,
+   "est_cost_usd": 0.0102,
+   "cached": false
+  },
+  {
+   "id": "bank_guard_challenge.1",
+   "text": "Now, let's not do anything silly.",
+   "voice": "mn_gary",
+   "voice_id": "TBD",
+   "authorized": false,
+   "chars": 33,
+   "est_cost_usd": 0.0099,
+   "cached": false
+  },
+  {
+   "id": "bank_guard_challenge.2",
+   "text": "Sir. Ma'am. Whoever you are. Put it down.",
+   "voice": "mn_gary",
+   "voice_id": "TBD",
+   "authorized": false,
+   "chars": 41,
+   "est_cost_usd": 0.0123,
+   "cached": false
+  },
+  {
+   "id": "bank_guard_hurt.0",
+   "text": "Ope. Okay. That's not great.",
+   "voice": "mn_gary",
+   "voice_id": "TBD",
+   "authorized": false,
+   "chars": 28,
+   "est_cost_usd": 0.0084,
+   "cached": false
+  },
+  {
+   "id": "bank_guard_hurt.1",
+   "text": "Nobody told me about this part.",
+   "voice": "mn_gary",
+   "voice_id": "TBD",
+   "authorized": false,
+   "chars": 31,
+   "est_cost_usd": 0.0093,
+   "cached": false
+  },
+  {
+   "id": "bank_guard_hurt.2",
+   "text": "Oh, for cripes' sake, I'm two years from retirement.",
+   "voice": "mn_gary",
+   "voice_id": "TBD",
+   "authorized": false,
+   "chars": 52,
+   "est_cost_usd": 0.0156,
+   "cached": false
+  },
+  {
+   "id": "bank_guard_flee.0",
+   "text": "I'm gonna go check on something outside. Be right back.",
+   "voice": "mn_gary",
+   "voice_id": "TBD",
+   "authorized": false,
+   "chars": 55,
+   "est_cost_usd": 0.0165,
+   "cached": false
+  },
+  {
+   "id": "bank_guard_flee.1",
+   "text": "That's above my pay grade, to be honest.",
+   "voice": "mn_gary",
+   "voice_id": "TBD",
+   "authorized": false,
+   "chars": 40,
+   "est_cost_usd": 0.012,
+   "cached": false
+  },
+  {
+   "id": "bank_manager_panic.0",
+   "text": "Everybody stay calm. I'm calm. We're all calm.",
+   "voice": "mn_lowell",
+   "voice_id": "TBD",
+   "authorized": false,
+   "chars": 46,
+   "est_cost_usd": 0.0138,
+   "cached": false
+  },
+  {
+   "id": "bank_manager_panic.1",
+   "text": "The vault is on a time lock. Which is, uh, great news.",
+   "voice": "mn_lowell",
+   "voice_id": "TBD",
+   "authorized": false,
+   "chars": 54,
+   "est_cost_usd": 0.0162,
+   "cached": false
+  },
+  {
+   "id": "bank_manager_panic.2",
+   "text": "Please don't hurt the tellers. They're on break soon.",
+   "voice": "mn_lowell",
+   "voice_id": "TBD",
+   "authorized": false,
+   "chars": 53,
+   "est_cost_usd": 0.0159,
+   "cached": false
+  },
+  {
+   "id": "bank_manager_after.0",
+   "text": "I will be filing a report. Three reports.",
+   "voice": "mn_lowell",
+   "voice_id": "TBD",
+   "authorized": false,
+   "chars": 41,
+   "est_cost_usd": 0.0123,
+   "cached": false
+  },
+  {
+   "id": "bank_manager_after.1",
+   "text": "This is gonna be a long afternoon.",
+   "voice": "mn_lowell",
+   "voice_id": "TBD",
+   "authorized": false,
+   "chars": 34,
+   "est_cost_usd": 0.0102,
+   "cached": false
+  },
+  {
+   "id": "bank_civ_panic.0",
+   "text": "Oh geez. Oh geez, oh geez.",
+   "voice": "mn_arlene",
+   "voice_id": "TBD",
+   "authorized": false,
+   "chars": 26,
+   "est_cost_usd": 0.0078,
+   "cached": false
+  },
+  {
+   "id": "bank_civ_panic.1",
+   "text": "I only came in to deposit a check!",
+   "voice": "mn_arlene",
+   "voice_id": "TBD",
+   "authorized": false,
+   "chars": 34,
+   "est_cost_usd": 0.0102,
+   "cached": false
+  },
+  {
+   "id": "bank_civ_panic.2",
+   "text": "Everybody just stay where you are. Real quiet.",
+   "voice": "mn_arlene",
+   "voice_id": "TBD",
+   "authorized": false,
+   "chars": 46,
+   "est_cost_usd": 0.0138,
+   "cached": false
+  },
+  {
+   "id": "bank_civ_panic.3",
+   "text": "I knew I should've used the drive-up.",
+   "voice": "mn_arlene",
+   "voice_id": "TBD",
+   "authorized": false,
+   "chars": 37,
+   "est_cost_usd": 0.0111,
+   "cached": false
+  },
+  {
+   "id": "bank_civ_panic.4",
+   "text": "Uff da. Uff da. Uff da.",
+   "voice": "mn_arlene",
+   "voice_id": "TBD",
+   "authorized": false,
+   "chars": 23,
+   "est_cost_usd": 0.0069,
+   "cached": false
+  },
+  {
+   "id": "bank_civ_after.0",
+   "text": "Well. That's different.",
+   "voice": "mn_dale",
+   "voice_id": "TBD",
+   "authorized": false,
+   "chars": 23,
+   "est_cost_usd": 0.0069,
+   "cached": false
+  },
+  {
+   "id": "bank_civ_after.1",
+   "text": "I'm not telling my wife about this. She'll worry.",
+   "voice": "mn_dale",
+   "voice_id": "TBD",
+   "authorized": false,
+   "chars": 49,
+   "est_cost_usd": 0.0147,
+   "cached": false
+  },
+  {
+   "id": "bank_civ_after.2",
+   "text": "Did that really just happen?",
+   "voice": "mn_dale",
+   "voice_id": "TBD",
+   "authorized": false,
+   "chars": 28,
+   "est_cost_usd": 0.0084,
+   "cached": false
+  },
+  {
+   "id": "carjack_driver_dale.0",
+   "text": "Hey! That's my Buick! Oh, for cripes' sake.",
+   "voice": "mn_dale",
+   "voice_id": "TBD",
+   "authorized": false,
+   "chars": 43,
+   "est_cost_usd": 0.0129,
+   "cached": false
+  },
+  {
+   "id": "carjack_driver_dale.1",
+   "text": "Take it, take it, just mind the clutch.",
+   "voice": "mn_dale",
+   "voice_id": "TBD",
+   "authorized": false,
+   "chars": 39,
+   "est_cost_usd": 0.0117,
+   "cached": false
+  },
+  {
+   "id": "carjack_driver_dale.2",
+   "text": "I just got the oil changed!",
+   "voice": "mn_dale",
+   "voice_id": "TBD",
+   "authorized": false,
+   "chars": 27,
+   "est_cost_usd": 0.0081,
+   "cached": false
+  },
+  {
+   "id": "carjack_driver_dale.3",
+   "text": "There's a casserole in the back. Mind it.",
+   "voice": "mn_dale",
+   "voice_id": "TBD",
+   "authorized": false,
+   "chars": 41,
+   "est_cost_usd": 0.0123,
+   "cached": false
+  },
+  {
+   "id": "carjack_driver_judy.0",
+   "text": "Oh! Oh, now, that's my car!",
+   "voice": "mn_judy",
+   "voice_id": "TBD",
+   "authorized": false,
+   "chars": 27,
+   "est_cost_usd": 0.0081,
+   "cached": false
+  },
+  {
+   "id": "carjack_driver_judy.1",
+   "text": "You'll want to be careful, the heater sticks.",
+   "voice": "mn_judy",
+   "voice_id": "TBD",
+   "authorized": false,
+   "chars": 45,
+   "est_cost_usd": 0.0135,
+   "cached": false
+  },
+  {
+   "id": "carjack_driver_judy.2",
+   "text": "Well, I never. Go on then. Don't scratch it.",
+   "voice": "mn_judy",
+   "voice_id": "TBD",
+   "authorized": false,
+   "chars": 44,
+   "est_cost_usd": 0.0132,
+   "cached": false
+  },
+  {
+   "id": "carjack_witness.0",
+   "text": "Somebody call someone. Real quick.",
+   "voice": "mn_kyle",
+   "voice_id": "TBD",
+   "authorized": false,
+   "chars": 34,
+   "est_cost_usd": 0.0102,
+   "cached": false
+  },
+  {
+   "id": "carjack_witness.1",
+   "text": "Ope, that car was moving. Wasn't it?",
+   "voice": "mn_kyle",
+   "voice_id": "TBD",
+   "authorized": false,
+   "chars": 36,
+   "est_cost_usd": 0.0108,
+   "cached": false
+  },
+  {
+   "id": "carjack_witness.2",
+   "text": "That's not how you ask to borrow a car.",
+   "voice": "mn_kyle",
+   "voice_id": "TBD",
+   "authorized": false,
+   "chars": 39,
+   "est_cost_usd": 0.0117,
+   "cached": false
+  },
+  {
+   "id": "cop_warn.0",
+   "text": "Now, let's all just take a minute here.",
+   "voice": "mn_nygaard",
+   "voice_id": "TBD",
+   "authorized": false,
+   "chars": 39,
+   "est_cost_usd": 0.0117,
+   "cached": false
+  },
+  {
+   "id": "cop_warn.1",
+   "text": "I'm gonna ask you to put that down. Please.",
+   "voice": "mn_nygaard",
+   "voice_id": "TBD",
+   "authorized": false,
+   "chars": 43,
+   "est_cost_usd": 0.0129,
+   "cached": false
+  },
+  {
+   "id": "cop_warn.2",
+   "text": "You're making this harder than it needs to be, friend.",
+   "voice": "mn_nygaard",
+   "voice_id": "TBD",
+   "authorized": false,
+   "chars": 54,
+   "est_cost_usd": 0.0162,
+   "cached": false
+  },
+  {
+   "id": "cop_pursuit.0",
+   "text": "Pull over there. Real nice and easy.",
+   "voice": "mn_nygaard",
+   "voice_id": "TBD",
+   "authorized": false,
+   "chars": 36,
+   "est_cost_usd": 0.0108,
+   "cached": false
+  },
+  {
+   "id": "cop_pursuit.1",
+   "text": "Oh, for cripes' sake. All units, he's running.",
+   "voice": "mn_nygaard",
+   "voice_id": "TBD",
+   "authorized": false,
+   "chars": 46,
+   "est_cost_usd": 0.0138,
+   "cached": false
+  },
+  {
+   "id": "cop_pursuit.2",
+   "text": "I'd hate to have to chase you in this weather.",
+   "voice": "mn_nygaard",
+   "voice_id": "TBD",
+   "authorized": false,
+   "chars": 46,
+   "est_cost_usd": 0.0138,
+   "cached": false
+  },
+  {
+   "id": "cop_pursuit.3",
+   "text": "Dispatch, we've got a runner. East side. Uff da.",
+   "voice": "mn_nygaard",
+   "voice_id": "TBD",
+   "authorized": false,
+   "chars": 48,
+   "est_cost_usd": 0.0144,
+   "cached": false
+  },
+  {
+   "id": "cop_arrest.0",
+   "text": "Well, that's about it, friend. Hands behind your back.",
+   "voice": "mn_nygaard",
+   "voice_id": "TBD",
+   "authorized": false,
+   "chars": 54,
+   "est_cost_usd": 0.0162,
+   "cached": false
+  },
+  {
+   "id": "cop_arrest.1",
+   "text": "I'll make sure the cuffs aren't too cold.",
+   "voice": "mn_nygaard",
+   "voice_id": "TBD",
+   "authorized": false,
+   "chars": 41,
+   "est_cost_usd": 0.0123,
+   "cached": false
+  },
+  {
+   "id": "cop_arrest.2",
+   "text": "You have the right to remain silent. I'd use it.",
+   "voice": "mn_nygaard",
+   "voice_id": "TBD",
+   "authorized": false,
+   "chars": 48,
+   "est_cost_usd": 0.0144,
+   "cached": false
+  },
+  {
+   "id": "cop_lost.0",
+   "text": "Lost him. Don't tell the sergeant. Please.",
+   "voice": "mn_nygaard",
+   "voice_id": "TBD",
+   "authorized": false,
+   "chars": 42,
+   "est_cost_usd": 0.0126,
+   "cached": false
+  },
+  {
+   "id": "cop_lost.1",
+   "text": "Well. That's different.",
+   "voice": "mn_nygaard",
+   "voice_id": "TBD",
+   "authorized": false,
+   "chars": 23,
+   "est_cost_usd": 0.0069,
+   "cached": false
+  },
+  {
+   "id": "cop_witness.0",
+   "text": "Folks, I'll need a statement. No rush. Well, some rush.",
+   "voice": "mn_nygaard",
+   "voice_id": "TBD",
+   "authorized": false,
+   "chars": 55,
+   "est_cost_usd": 0.0165,
+   "cached": false
+  },
+  {
+   "id": "cop_witness.1",
+   "text": "Did anybody see which way they went? Anybody?",
+   "voice": "mn_nygaard",
+   "voice_id": "TBD",
+   "authorized": false,
+   "chars": 45,
+   "est_cost_usd": 0.0135,
+   "cached": false
+  },
+  {
+   "id": "mission_nudge_dale.0",
+   "text": "You looking for the curd place? Down past the co-op, you bet.",
+   "voice": "mn_dale",
+   "voice_id": "TBD",
+   "authorized": false,
+   "chars": 61,
+   "est_cost_usd": 0.0183,
+   "cached": false
+  },
+  {
+   "id": "mission_nudge_dale.1",
+   "text": "Oh, you're the delivery guy. Over there. Hurry before it gets cold.",
+   "voice": "mn_dale",
+   "voice_id": "TBD",
+   "authorized": false,
+   "chars": 67,
+   "est_cost_usd": 0.0201,
+   "cached": false
+  },
+  {
+   "id": "mission_nudge_judy.0",
+   "text": "If you're looking for the bank, it's the big brick one. Can't miss it.",
+   "voice": "mn_judy",
+   "voice_id": "TBD",
+   "authorized": false,
+   "chars": 70,
+   "est_cost_usd": 0.021,
+   "cached": false
+  },
+  {
+   "id": "mission_nudge_judy.1",
+   "text": "The garage? Oh, that's down by the creek. Careful of the ice.",
+   "voice": "mn_judy",
+   "voice_id": "TBD",
+   "authorized": false,
+   "chars": 61,
+   "est_cost_usd": 0.0183,
+   "cached": false
+  }
+ ]
+}

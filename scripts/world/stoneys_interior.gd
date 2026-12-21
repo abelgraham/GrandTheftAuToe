@@ -37,9 +37,12 @@ static func build(b: WalkInBuilding) -> void:
 			b.solid(Vector3(tx, 0.4, tz), Vector3(1.3, 0.8, 1.3), WOOD)
 			for cx in [-1.0, 1.0]:
 				b.deco(Vector3(tx + cx, 0.25, tz), Vector3(0.45, 0.5, 0.45), Color(0.3, 0.2, 0.12), 0.9)
-	# jukebox and a TV
-	b.solid(Vector3(w * 0.5 - 0.6, 0.85, -d * 0.5 + 1.6), Vector3(0.9, 1.7, 0.7), Color(0.55, 0.15, 0.25))
-	b.deco(Vector3(w * 0.5 - 0.6, 1.5, -d * 0.5 + 1.95), Vector3(0.6, 0.5, 0.05), Color(1.0, 0.8, 0.3), 0.3, 1.2)
+	# the jukebox stands out on the customer side, facing the room; then the TV
+	var jukebox := Jukebox.new()
+	jukebox.name = "Jukebox"
+	jukebox.position = Vector3(w * 0.5 - 0.55, 0, 0.3)
+	jukebox.rotation.y = -PI / 2.0
+	b.add_child(jukebox)
 	b.deco(Vector3(-w * 0.5 + 0.1, 2.6, -2.0), Vector3(0.1, 0.9, 1.6), Color(0.05, 0.06, 0.08), 0.4)
 	b.deco(Vector3(-w * 0.5 + 0.17, 2.6, -2.0), Vector3(0.02, 0.75, 1.4), Color(0.4, 0.6, 0.9), 0.3, 0.8)
 	# Cheeto, behind the counter, facing the room

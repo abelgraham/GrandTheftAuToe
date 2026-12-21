@@ -246,7 +246,7 @@ func _drive() -> void:
 	p.teleport_to(car.global_position + Vector3(-2.5, 0, 0))
 	p.enter_vehicle(car)
 	await _tick()
-	check(p.in_vehicle == car, "player at the wheel of Gary's Buick")
+	check(p.in_vehicle == car, "player at the wheel of Corey's Buick")
 	var wps := [
 		Vector3(0, 0, 0), Vector3(60, 0, 0), Vector3(110, 0, 0), Vector3(137, 0, 0), Vector3(164, 0, 0),
 		Vector3(186, 0, 0),

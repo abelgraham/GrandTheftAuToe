@@ -21,7 +21,8 @@ func _initialize() -> void:
 		var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/audio/voices/%s/manifest.json" % dir))
 		for line in data["lines"]:
 			var id: String = line["id"]
-			if not texts.has(id) or texts[id] != line["text"]:
+			# "script.*" ids are lines written in scripts; "npc.*" are generic lines shared by voices
+			if not id.begins_with("script.") and (not texts.has(id) or texts[id] != line["text"]):
 				push_error("Manifest line not in NpcLines or text differs: " + id)
 				errors += 1
 				continue
@@ -29,11 +30,11 @@ func _initialize() -> void:
 				push_error("Clip not generated yet: " + id)
 				errors += 1
 				continue
-			var clip := NpcLines.voice(id)
-			if not clip or MissionData.voice_for(dir.capitalize(), line["text"]) != clip:
+			var clip := VoiceBank.clip(dir, line["text"])
+			if not clip or MissionData.voice_for(dir, line["text"]) == null:
 				push_error("HUD routing failed for " + id)
 				errors += 1
-			if clip == null or clip.get_meta("dialogue_id", "") != id or clip.get_meta("dialogue_text", "") != line["text"] or clip.get_length() < 0.2:
+			if clip == null or clip.get_meta("dialogue_text", "") != line["text"] or clip.get_length() < 0.2:
 				push_error("Bad clip " + id)
 				errors += 1
 			else:

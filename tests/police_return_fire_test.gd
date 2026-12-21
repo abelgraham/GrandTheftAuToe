@@ -1,5 +1,8 @@
 extends SceneTree
 ## Run with a fresh XDG_DATA_HOME. Shoot a real officer on the empty cross street.
+## The shooting lane. Must stay clear of buildings for 16 m north of z = 0: x = 20 ran into
+## Big Ed's south wall once story buildings became hollow walk-ins.
+const X := 12.0
 var errors := 0
 var arrests := 0
 
@@ -14,25 +17,44 @@ func check(ok: bool, label: String) -> void:
 		errors += 1
 
 
+## Random walkers and traffic can step into the lane and block a shot, which is correct game
+## behaviour but makes the run a coin toss. Cover is tested with explicit stand-in bodies.
+func _clear_the_street(g: Node) -> void:
+	g.get_node("AmbientCrowd").process_mode = Node.PROCESS_MODE_DISABLED
+	for n in get_nodes_in_group("witnesses"):
+		n.queue_free()
+	for n in g.find_children("*", "", true, false):
+		if n is Vehicle and n.traffic:
+			n.queue_free()
+
+
+## Shots follow the camera, so turning Aaron means turning both.
+func face(p: Node, yaw: float) -> void:
+	p.model.rotation.y = yaw
+	p.cam_rig.yaw = yaw
+	p.cam_rig._cy = yaw
+
+
 func _run() -> void:
 	GameConfig.start_mode = "new"
 	var g: Node = load("res://scenes/game.tscn").instantiate()
 	root.add_child(g)
 	await create_timer(.6).timeout
 	root.get_node("Missions").abort()
+	_clear_the_street(g)
 	var w := root.get_node("Wanted")
 	w.reset()
 	w.spawner = null
 	w.busted.connect(func(): arrests += 1)
 	var p: Node = g.player
-	p.teleport_to(Vector3(20, .1, 0))
+	p.teleport_to(Vector3(X, .1, 0))
 	p.model.rotation.y = 0
 	p.set_physics_process(false)
 	p.grant_weapon("mitten_popper", 12)
 	p.equip("mitten_popper")
 	var officer: Node = load("res://scripts/actors/police_officer.gd").new()
 	g.add_child(officer)
-	officer.global_position = Vector3(20, .1, -8)
+	officer.global_position = Vector3(X, .1, -8)
 	officer.set_physics_process(false)
 	await physics_frame
 	await physics_frame
@@ -54,7 +76,7 @@ func _run() -> void:
 	collider.shape = box
 	wall.add_child(collider)
 	g.add_child(wall)
-	wall.global_position = Vector3(20, 1, -4)
+	wall.global_position = Vector3(X, 1, -4)
 	await physics_frame
 	await physics_frame
 	check(not officer._engage(p, 1.1) and officer.shots_fired == 0 and officer.aim_time == 0, "solid cover cancels shot")
@@ -63,7 +85,7 @@ func _run() -> void:
 	await physics_frame
 	w.report_sighting(p.global_position)
 	officer._engage(p, .38)
-	officer.distract(g.dog, Vector3(25, 0, -9), 4.0)
+	officer.distract(g.dog, Vector3(X + 5.0, 0, -9), 4.0)
 	check(not officer._engage(p, 1.2) and officer.aim_time == 0, "Oz interrupts aim")
 	officer.state = "chase"
 	officer._engage(p, .8)
@@ -126,8 +148,8 @@ func fresh(dist: float, weapon := "mitten_popper") -> Node:
 	await physics_frame
 	_p.input_enabled = true
 	_p.combat_locked = false
-	_p.teleport_to(Vector3(20, .1, 0))
-	_p.model.rotation.y = 0
+	_p.teleport_to(Vector3(X, .1, 0))
+	face(_p, 0.0)
 	_p.grant_weapon("mitten_popper", 12)
 	_p.equip(weapon)
 	return await spawn_officer(dist)
@@ -136,7 +158,7 @@ func fresh(dist: float, weapon := "mitten_popper") -> Node:
 func spawn_officer(dist: float) -> Node:
 	var o: Node = load("res://scripts/actors/police_officer.gd").new()
 	_g.add_child(o)
-	o.global_position = Vector3(20, .1, -dist)
+	o.global_position = Vector3(X, .1, -dist)
 	await physics_frame
 	await physics_frame
 	return o
@@ -152,7 +174,7 @@ func block(layer: int, z: float, width := 4.0) -> StaticBody3D:
 	shape.shape = box
 	b.add_child(shape)
 	_g.add_child(b)
-	b.global_position = Vector3(20, 1.4, z)
+	b.global_position = Vector3(X, 1.4, z)
 	_extras.append(b)
 	return b
 
@@ -203,18 +225,18 @@ func _timed_scenarios(g: Node, w: Node, p: Node) -> void:
 
 	# 2. near miss: bullet passes beside the officer, no damage to him.
 	o = await fresh(8.0)
-	p.model.rotation.y = .0625
-	p.cam_rig.yaw = .0625   # shots follow the camera now, so the near miss turns the camera too
-	p.cam_rig._cy = .0625
-	await physics_frame
-	await physics_frame
+	o.set_physics_process(false)   # he must not wander into the line while the camera turns
+	face(p, .0625)
+	await wait(.2)
 	check(p.attack() == 0 and w.return_fire and o.state == "chase" and o.hp == GameConfig.OFFICER_HP,
 		"timed: a near miss escalates without hurting the officer")
+	o.set_physics_process(true)
 	check(await until(func(): return w.cork_hits >= 1, 7.0), "timed: near miss leads to a real return shot")
 
 	# 3. unrelated gunfire and melee never start return fire.
 	o = await fresh(12.0)
-	p.model.rotation.y = PI
+	face(p, PI)
+	await wait(.2)   # the camera moves on the next frame
 	p.attack()
 	check(await until(func(): return w.heat > 0, 4.0), "timed: unrelated gunfire is still reported")
 	await wait(1.2)
@@ -246,7 +268,7 @@ func _timed_scenarios(g: Node, w: Node, p: Node) -> void:
 	o = await fresh(12.0)
 	pursue()
 	await until(func(): return is_instance_valid(o) and o.aim_time > .3, 1.0)
-	o.distract(g.dog, Vector3(35, 0, -25), 3.0)
+	o.distract(g.dog, Vector3(X - 4.0, 0, -20), 3.0)   # open ground, not round a building
 	check(o.aim_time == 0 and o.state == "distracted", "timed: Oz distraction lowers the gun")
 	await wait(2.4)
 	check(o.shots_fired == 0 and w.cork_hits == 0, "timed: distracted officer does not fire")
@@ -259,7 +281,7 @@ func _timed_scenarios(g: Node, w: Node, p: Node) -> void:
 	check(await until(func(): return is_instance_valid(o) and o.shots_fired >= 1, 14.0), "timed: officer fires again after getting up")
 	o = await fresh(1.0)
 	pursue()
-	o.distract(g.dog, Vector3(20, 0, -3), 4.0)
+	o.distract(g.dog, Vector3(X, 0, -3), 4.0)
 	await wait(2.2)
 	check(arrests == base and w.arrest_progress == 0.0, "timed: distracted officer arrests nobody")
 	o = await fresh(1.0)

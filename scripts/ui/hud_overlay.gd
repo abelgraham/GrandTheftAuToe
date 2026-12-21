@@ -1,6 +1,9 @@
 class_name HudOverlay
 extends Control
-## Custom-drawn HUD parts: heat stars, arrest meter, world markers, minimap.
+## Custom-drawn HUD parts: wanted stars, arrest meter, world markers, minimap, weapon / radio / vehicle
+## plates and the weapon wheel. Every box is placed from the 5% safe rect (UiKit.safe_margins) and the
+## per-viewport scale, so layout is the same pure geometry at 16:9, 21:9 and below (see tests/hud_layout_test.gd).
+const K = preload("res://scripts/ui/ui_kit.gd")
 
 var player: Player
 var cam_rig: CameraRig
@@ -8,6 +11,17 @@ var oz: DogCompanion
 var radio: RadioPlayer
 
 const MAP_SIZE := 170.0
+const FONT_BODY := 15
+var _heat_a := 0.0
+var _star_msec := -100000
+var _star_level := 0
+var _wpn_id := ""
+var _wpn_t := 99.0
+var _wpn_a := 0.0
+var _radio_sig := ""
+var _radio_t := 99.0
+var _radio_a := 0.0
+var _veh_a := 0.0
 
 
 func _ready() -> void:
@@ -15,8 +29,70 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 
-func _process(_d: float) -> void:
+func _process(d: float) -> void:
+	if player != null:
+		# secondary readouts appear when relevant and fade after a few seconds
+		if Wanted.heat > _star_level:
+			_star_msec = Time.get_ticks_msec()
+		_star_level = Wanted.heat
+		var heat_on: bool = Wanted.heat > 0 or not Wanted.pending_reports.is_empty()
+		_heat_a = move_toward(_heat_a, 1.0 if heat_on else 0.0, d * (4.0 if heat_on else 1.2))
+		if player.weapon_id != _wpn_id:
+			_wpn_id = player.weapon_id
+			_wpn_t = 0.0
+		_wpn_t += d
+		var wpn_on: bool = Weapons.is_gun(player.weapon_id) or _wpn_t < 4.0
+		_wpn_a = move_toward(_wpn_a, 1.0 if wpn_on and player.in_vehicle == null else 0.0, d * 4.0)
+		if radio != null:
+			var sig := "%s|%.1f|%.1f|%s" % [radio.enabled, radio.frequency, radio.volume, radio.state]
+			if sig != _radio_sig:
+				_radio_sig = sig
+				_radio_t = 0.0
+		_radio_t += d
+		var radio_on: bool = radio != null and (player.in_vehicle != null or _radio_t < 6.0)
+		_radio_a = move_toward(_radio_a, 1.0 if radio_on else 0.0, d * 4.0)
+		_veh_a = move_toward(_veh_a, 1.0 if player.in_vehicle != null else 0.0, d * 6.0)
 	queue_redraw()
+
+
+# ------------------------------------------------------------ shared drawing helpers
+func _plate(r: Rect2, accent: Color, alpha := 0.82) -> void:
+	draw_rect(r, Color(K.STEEL_900, alpha))
+	draw_rect(Rect2(r.position, Vector2(3.0, r.size.y)), accent)
+	draw_rect(r, Color(0, 0, 0, 0.6), false, 1.0)
+
+
+## Text-drawn key cap; returns its width. `g` comes from InputGlyphs.glyph().
+func _cap(p: Vector2, g: Dictionary, fs: int) -> float:
+	var font := K.bold_font()
+	var txt: String = g["text"]
+	var tw := font.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+	var h := fs + 8.0
+	var w := maxf(h, tw + 12.0)
+	if g["pad"]:
+		draw_circle(p + Vector2(w * 0.5, h * 0.5), maxf(w, h) * 0.5, K.STEEL_500)
+		draw_arc(p + Vector2(w * 0.5, h * 0.5), maxf(w, h) * 0.5, 0, TAU, 20, K.SNOW, 1.5, true)
+		draw_string(font, p + Vector2(0, h * 0.5 + fs * 0.36), txt, HORIZONTAL_ALIGNMENT_CENTER, w, fs, K.SNOW)
+	else:
+		draw_rect(Rect2(p, Vector2(w, h)), K.SNOW)
+		draw_rect(Rect2(p + Vector2(0, h - 3.0), Vector2(w, 3.0)), K.STEEL_300)
+		draw_rect(Rect2(p, Vector2(w, h)), Color(0, 0, 0, 0.7), false, 1.0)
+		draw_string(font, p + Vector2(0, h * 0.5 + fs * 0.3), txt, HORIZONTAL_ALIGNMENT_CENTER, w, fs, K.BANDANA)
+	return w
+
+
+## "[X] Attack   [Tab] Wheel" style row of real bindings. Returns the end x.
+func _hint_row(p: Vector2, items: Array, fs: int, a: float) -> float:
+	var x := p.x
+	for it: Array in items:
+		var acts: Array = it[0] if it[0] is Array else [it[0]]
+		for act: String in acts:
+			x += _cap(Vector2(x, p.y), InputGlyphs.glyph(act), fs) + 3.0
+		x += 2.0
+		var lbl: String = it[1]
+		draw_string(ThemeDB.fallback_font, Vector2(x, p.y + fs + 3.0), lbl, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(K.STEEL_200, a))
+		x += ThemeDB.fallback_font.get_string_size(lbl, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x + 14.0
+	return x
 
 
 func _draw() -> void:
@@ -28,13 +104,22 @@ func _draw() -> void:
 	_draw_crosshair()
 	_draw_radio()
 	_draw_weapon_badge()
+	_draw_vehicle()
 	_draw_wheel()
-	if Wanted.arrest_progress > 0.02:
-		var s := size
-		var r := Rect2(s.x * 0.5 - 120, s.y * 0.72, 240, 14)
-		draw_rect(r, Color(0, 0, 0, 0.6))
-		draw_rect(Rect2(r.position, Vector2(r.size.x * Wanted.arrest_progress, r.size.y)), Color(0.9, 0.2, 0.2))
-		draw_string(ThemeDB.fallback_font, r.position + Vector2(0, -6), "BEING ARRESTED - GET AWAY!", HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 16, Color(1, 0.8, 0.8))
+	_draw_arrest()
+
+
+func _draw_arrest() -> void:
+	if Wanted.arrest_progress <= 0.02:
+		return
+	var sc := _sc(size)
+	var w := 300.0 * sc
+	var r := Rect2(size.x * 0.5 - w * 0.5, size.y * 0.74, w, 44.0 * sc)
+	_plate(r, K.WANTED_RED, 0.9)
+	var bar := Rect2(r.position + Vector2(14, r.size.y - 14.0 * sc), Vector2(r.size.x - 24, 6.0 * sc))
+	draw_rect(bar, K.STEEL_700)
+	draw_rect(Rect2(bar.position, Vector2(bar.size.x * Wanted.arrest_progress, bar.size.y)), K.WANTED_RED)
+	draw_string(K.bold_font(), r.position + Vector2(14, 20.0 * sc), "BEING ARRESTED - BREAK AWAY", HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 20, int(15 * sc), K.SNOW)
 
 
 ## Subtle crosshair. It reflects the player's real interaction target:
@@ -92,54 +177,95 @@ func _draw_gun_reticle(c: Vector2) -> void:
 			draw_line(c + d * 6.0, c + d * 13.0, hc, 2.5)
 
 
-## Radio readout, bottom-left: station identity, tuned frequency, live status and volume.
-## Larger and brighter while driving (the dash display).
+## Radio plate, bottom-left. Always shown while driving (the dash display); on foot it appears for a few
+## seconds when the station, frequency or volume changes and then fades away.
 func _draw_radio() -> void:
-	if radio == null:
+	if radio == null or _radio_a < 0.02:
 		return
 	var driving := player.in_vehicle != null
-	var font := ThemeDB.fallback_font
-	var fs := 17 if driving else 13
-	var origin := Vector2(16, size.y - (74.0 if driving else 56.0))
-	var w := 330.0 if driving else 250.0
-	draw_rect(radio_rect(size, driving), Color(0, 0, 0, 0.45 if driving else 0.3))
+	var sc := _sc(size)
+	var r := radio_rect(size, driving)
+	var a := _radio_a
+	var fs := int((15 if driving else 13) * sc)
 	var live := radio.state == RadioPlayer.State.PLAYING
 	var on := radio.enabled
-	var head := Color(1.0, 0.82, 0.3) if on else Color(0.6, 0.6, 0.6)
-	draw_string(font, origin, "%s  %s" % [GameConfig.STATION_BRAND.to_upper(), GameConfig.STATION_CALL], HORIZONTAL_ALIGNMENT_LEFT, w - 16, fs, head)
+	draw_rect(r, Color(K.STEEL_900, 0.82 * a))
+	draw_rect(Rect2(r.position, Vector2(3.0, r.size.y)), Color(K.GOLD if on else K.STEEL_500, a))
+	var o := r.position + Vector2(14.0 * sc, 4.0 * sc + fs)
+	var head := Color(K.GOLD_HI if on else K.STEEL_300, a)
+	draw_string(K.bold_font(), o, "%s  %s" % [GameConfig.STATION_BRAND.to_upper(), GameConfig.STATION_CALL], HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 24, fs, head)
 	var status := radio.status_text()
-	var scol := Color(0.5, 1.0, 0.6) if live else (Color(1, 0.6, 0.4) if on else Color(0.7, 0.7, 0.7))
-	draw_string(font, origin + Vector2(0, fs + 4), "%.1f MHz  %s" % [radio.frequency, status], HORIZONTAL_ALIGNMENT_LEFT, w - 16, fs, scol)
+	var scol := Color(K.SNOW if live else (Color("#e8a070") if on else K.STEEL_300), a)
+	draw_string(ThemeDB.fallback_font, o + Vector2(0, fs + 4), "%.1f MHz  %s" % [radio.frequency, status], HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 110.0 * sc, fs, scol)
 	var bars := int(round(radio.volume * 10.0))
 	for i in 10:
-		var bc := Color(1, 1, 1, 0.8) if (i < bars and on) else Color(1, 1, 1, 0.2)
-		draw_rect(Rect2(origin + Vector2(w - 90 + i * 7, fs + 4 - 2 - i), Vector2(5, 3 + i)), bc)
+		var bc := Color(K.SNOW, 0.9 * a) if (i < bars and on) else Color(K.SNOW, 0.18 * a)
+		draw_rect(Rect2(Vector2(r.end.x - 84.0 * sc + i * 7.0 * sc, o.y + fs + 4 - 2 - i), Vector2(5.0 * sc, 3 + i)), bc)
 	if driving:
-		draw_string(font, origin + Vector2(0, 2 * fs + 8), "T on/off   , . tune   - = volume", HORIZONTAL_ALIGNMENT_LEFT, w - 16, 12, Color(1, 1, 1, 0.6))
+		_hint_row(r.position + Vector2(10.0 * sc, r.size.y - 22.0 * sc), [["radio_toggle", "On/off"], [["radio_tune_down", "radio_tune_up"], "Tune"], [["radio_vol_down", "radio_vol_up"], "Vol"]], int(11 * sc), a * 0.9)
 
 
-func _star(c: Vector2, r: float, col: Color) -> void:
+func _star(c: Vector2, r: float, col: Color, outline := Color(0, 0, 0, 0.8)) -> void:
 	var pts := PackedVector2Array()
 	for i in 10:
 		var rad := r if i % 2 == 0 else r * 0.42
 		var a := -PI / 2.0 + i * PI / 5.0
 		pts.append(c + Vector2(cos(a), sin(a)) * rad)
 	draw_colored_polygon(pts, col)
+	pts.append(pts[0])
+	draw_polyline(pts, outline, 1.5)
 
 
+## Wanted level, top-right. Stars are gold when steady; during PURSUIT they alternate police red / blue
+## and the tag is solid red; SEARCHING (cops lost you) is amber with a countdown bar that only fills
+## once you are actually hidden (EVADING). Fades out entirely at zero heat.
 func _draw_heat() -> void:
-	var origin := Vector2(size.x - 130, 36)
+	if _heat_a < 0.02:
+		return
+	var sc := _sc(size)
+	var sr := safe_rect(size)
+	var font := K.bold_font()
+	var pursuit: bool = Wanted.state == Wanted.State.PURSUIT
+	var step := 26.0 * sc
+	var rad := 11.0 * sc
+	var right := sr.end.x
+	var tag := ""
+	var tag_col := K.STEEL_300
+	if Wanted.heat > 0:
+		if pursuit:
+			tag = "POLICE CHASE"
+			tag_col = K.WANTED_RED
+		elif Wanted.hidden_timer > 0.5:
+			tag = "EVADING"
+			tag_col = Color("#e8a84a")
+		else:
+			tag = "SEARCHING"
+			tag_col = Color("#e8a84a")
+	elif not Wanted.pending_reports.is_empty():
+		tag = "WITNESS CALLING POLICE"
+		tag_col = K.WANTED_RED
+	var tw := font.get_string_size(tag, HORIZONTAL_ALIGNMENT_LEFT, -1, int(14 * sc)).x
+	var bw := maxf(step * GameConfig.MAX_HEAT + 24.0 * sc, tw + 28.0 * sc)
+	var searching: bool = Wanted.heat > 0 and not pursuit and Wanted.hidden_timer > 0.5
+	var box := Rect2(Vector2(right - bw, sr.position.y), Vector2(bw, (78.0 if searching else 64.0) * sc))
+	draw_rect(box, Color(K.STEEL_900, 0.8 * _heat_a))
+	draw_rect(Rect2(box.end.x - 3.0, box.position.y, 3.0, box.size.y), Color(tag_col, _heat_a))
+	var flip := int(Time.get_ticks_msec() / 280.0) % 2 == 0
 	for i in GameConfig.MAX_HEAT:
 		var on := i < Wanted.heat
-		var blink := Wanted.state == Wanted.State.PURSUIT and int(Time.get_ticks_msec() / 250.0) % 2 == 0
-		var col := Color(1, 0.85, 0.2) if on else Color(0.2, 0.2, 0.25, 0.6)
-		if on and blink:
-			col = Color(1, 0.3, 0.2)
-		_star(origin + Vector2(i * 38, 0), 16.0, col)
-	if Wanted.heat > 0:
-		draw_string(ThemeDB.fallback_font, Vector2(size.x - 250, 74), Wanted.state_text(), HORIZONTAL_ALIGNMENT_RIGHT, 235, 15, Color(1, 0.9, 0.7))
-	elif not Wanted.pending_reports.is_empty():
-		draw_string(ThemeDB.fallback_font, Vector2(size.x - 300, 74), "Someone is calling it in...", HORIZONTAL_ALIGNMENT_RIGHT, 285, 15, Color(1, 0.6, 0.5))
+		var col := Color(K.GOLD_HI, _heat_a) if on else Color(K.STEEL_500, 0.7 * _heat_a)
+		if on and pursuit:
+			col = Color(K.WANTED_RED if (flip == (i % 2 == 0)) else K.WANTED_BLUE, _heat_a)
+		if on and i == Wanted.heat - 1 and Time.get_ticks_msec() - _star_msec < 1600:
+			col = Color(K.SNOW if flip else K.GOLD_HI, _heat_a)  # the newest star blinks
+		_star(Vector2(box.end.x - 14.0 * sc - rad - (GameConfig.MAX_HEAT - 1 - i) * step, box.position.y + 8.0 * sc + rad), rad, col, Color(0, 0, 0, 0.8 * _heat_a))
+	var ty := box.position.y + 8.0 * sc + rad * 2.0 + 8.0 * sc + 14.0 * sc
+	draw_string(font, Vector2(box.position.x + 10.0 * sc, ty), tag, HORIZONTAL_ALIGNMENT_RIGHT, box.size.x - 24.0 * sc, int(14 * sc), Color(tag_col if tag_col != K.STEEL_300 else K.SNOW, _heat_a))
+	if searching:
+		var need := float(GameConfig.HIDE_TIME_TO_CLEAR[clampi(Wanted.heat, 1, GameConfig.HIDE_TIME_TO_CLEAR.size() - 1)])
+		var bar := Rect2(box.position.x + 10.0 * sc, box.end.y - 10.0 * sc, box.size.x - 24.0 * sc, 4.0 * sc)
+		draw_rect(bar, Color(K.STEEL_700, _heat_a))
+		draw_rect(Rect2(bar.position, Vector2(bar.size.x * clampf(Wanted.hidden_timer / maxf(need, 1.0), 0.0, 1.0), bar.size.y)), Color(K.SNOW, _heat_a))
 
 
 func _draw_marker() -> void:
@@ -186,14 +312,14 @@ func _interior_id() -> String:
 const ZOOM_HALF := [55.0, 90.0, 160.0, 300.0]   # the last one is the St. Cloud to Rockville overview
 const LABEL_MAX_HALF := 90.0                      # place names are hidden when zoomed out (they overlap)
 const WHMH_MAST := Vector3(-39.0, 0.0, -14.0)    # radio mast on the station roof (world_builder _buildings)
-const COL_LAND := Color(0.85, 0.9, 0.96, 0.92)
-const COL_VOID := Color(0.1, 0.11, 0.14, 0.92)
-const COL_WATER := Color(0.55, 0.7, 0.85)
-const COL_ROAD := Color(0.25, 0.28, 0.33)
-const COL_BRIDGE := Color(0.38, 0.4, 0.46)
+const COL_LAND := Color(0.15, 0.19, 0.24, 0.94)      # cold steel ground
+const COL_VOID := Color(0.03, 0.035, 0.045, 0.94)    # bandana black outside the world
+const COL_WATER := Color(0.13, 0.27, 0.42)
+const COL_ROAD := Color(0.5, 0.56, 0.63)
+const COL_BRIDGE := Color(0.7, 0.74, 0.8)
 const COL_MAST := Color(0.95, 0.35, 0.3)
 const COL_PARK := Color(0.25, 0.7, 0.35)
-const COL_GOAL := Color(1, 0.85, 0.2)
+const COL_GOAL := Color(0.95, 0.76, 0.25)
 
 var zoom_index := 1
 var show_legend := true
@@ -204,24 +330,58 @@ func _map_scale() -> float:
 	return clampf(size.y / 720.0, 1.0, 1.5)
 
 
-## Minimap geometry for a viewport: square `rect` in the bottom-right, the legend strip above it.
+static func _sc(view: Vector2) -> float:
+	return clampf(view.y / 720.0, 1.0, 1.5)
+
+
+## The 5% title-safe rect every HUD block is placed inside.
+static func safe_rect(view: Vector2) -> Rect2:
+	var m := UiKit.safe_margins(view)
+	return Rect2(m, view - m * 2.0)
+
+
+## Minimap geometry for a viewport: square `rect` in the bottom-right of the safe rect, legend strip above it.
 static func map_layout(view: Vector2) -> Dictionary:
-	var sc := clampf(view.y / 720.0, 1.0, 1.5)
+	var sc := _sc(view)
 	var ms := minf(MAP_SIZE * sc, view.x * 0.3)
-	var rect := Rect2(Vector2(view.x - ms - 16.0, view.y - ms - 16.0), Vector2.ONE * ms)
+	var sr := safe_rect(view)
+	var rect := Rect2(sr.end - Vector2.ONE * ms, Vector2.ONE * ms)
 	var lh := LEGEND_ROWS * 12.0 + 8.0
 	return {"scale": ms / MAP_SIZE, "size": ms, "rect": rect,
 		"legend": Rect2(rect.position.x, rect.position.y - lh - 2.0, ms, lh)}
 
 
-## Screen-space boxes of the other bottom-left readouts, shared with the layout test.
-static func radio_rect(view: Vector2, driving: bool) -> Rect2:
-	var origin := Vector2(16, view.y - (74.0 if driving else 56.0))
-	return Rect2(origin - Vector2(8, 18), Vector2(330.0 if driving else 250.0, 62 if driving else 46))
+static func _left_w(view: Vector2, base: float) -> float:
+	return clampf(base * _sc(view), 200.0, view.x * 0.4)
 
 
+## Screen-space boxes of the other bottom readouts, shared with the layout test. Bottom-left stack:
+## weapon plate at the bottom; radio above it on foot, or at the bottom (larger) while driving.
 static func badge_rect(view: Vector2) -> Rect2:
-	return Rect2(Vector2(16.0, view.y - 108.0) - Vector2(8, 18), Vector2(240, 42))
+	var sc := _sc(view)
+	var sr := safe_rect(view)
+	var h := 50.0 * sc
+	return Rect2(Vector2(sr.position.x, sr.end.y - h), Vector2(_left_w(view, 250.0), h))
+
+
+static func radio_rect(view: Vector2, driving: bool) -> Rect2:
+	var sc := _sc(view)
+	var sr := safe_rect(view)
+	if driving:
+		var h := 74.0 * sc
+		return Rect2(Vector2(sr.position.x, sr.end.y - h), Vector2(_left_w(view, 380.0), h))
+	var b := badge_rect(view)
+	var h2 := 46.0 * sc
+	return Rect2(Vector2(sr.position.x, b.position.y - h2 - 8.0), Vector2(_left_w(view, 250.0), h2))
+
+
+## Speed / gear plate, immediately left of the minimap, only while driving.
+static func vehicle_rect(view: Vector2) -> Rect2:
+	var sc := _sc(view)
+	var m: Rect2 = map_layout(view)["rect"]
+	var w := 230.0 * sc
+	var h := 74.0 * sc
+	return Rect2(Vector2(m.position.x - w - 14.0 * sc, m.end.y - h), Vector2(w, h))
 
 
 ## World (x, z) metres to minimap pixels for a window centred on `center` showing `half` metres each side.
@@ -359,10 +519,12 @@ func _draw_minimap() -> void:
 	var inside := _interior_id()
 	if inside != "":
 		var b: Dictionary = GameConfig.BUILDINGS.get(inside, {})
-		draw_rect(rect, Color(0.12, 0.13, 0.17, 0.9))
-		draw_rect(rect, Color(0, 0, 0, 0.8), false, 2.0)
-		draw_string(font, o + Vector2(0, ms * 0.45), str(b.get("name", "Inside")), HORIZONTAL_ALIGNMENT_CENTER, ms, 18, Color(1, 0.95, 0.7))
-		draw_string(font, o + Vector2(0, ms * 0.45 + 22), "Press E at the door to leave", HORIZONTAL_ALIGNMENT_CENTER, ms, 12, Color(0.8, 0.8, 0.85))
+		draw_rect(rect, Color(K.STEEL_900, 0.9))
+		_map_frame(rect, sc)
+		draw_string(K.bold_font(), o + Vector2(8, ms * 0.45), str(b.get("name", "Inside")), HORIZONTAL_ALIGNMENT_CENTER, ms - 16, int(16 * sc), K.GOLD_HI)
+		var g := InputGlyphs.glyph("interact")
+		var gw := _cap(o + Vector2(ms * 0.5 - 40.0 * sc, ms * 0.45 + 12.0 * sc), g, int(12 * sc))
+		draw_string(font, o + Vector2(ms * 0.5 - 40.0 * sc + gw + 6.0, ms * 0.45 + 12.0 * sc + 14.0 * sc), "Leave", HORIZONTAL_ALIGNMENT_LEFT, -1, int(12 * sc), K.STEEL_200)
 		return
 	var half: float = ZOOM_HALF[zoom_index]
 	var ctr := _view_center()
@@ -384,6 +546,12 @@ func _draw_minimap() -> void:
 	if inner.has_point(sp):
 		draw_circle(sp, 3.0 * sc, Color(0.2, 0.55, 0.9))
 		draw_arc(sp, 3.0 * sc, 0, TAU, 12, Color(1, 1, 1), 1.0)
+	if WorldBuilder.story_interiors:
+		var hp := _pt_in(GameConfig.loc("aaron_home"), ctr, half, rect)
+		if inner.has_point(hp):
+			_square_icon(hp + Vector2(0, 1.5 * sc), 3.0 * sc, Color(0.95, 0.75, 0.25))
+			draw_colored_polygon(PackedVector2Array([hp + Vector2(-5, -1.5) * sc, hp + Vector2(0, -6.5) * sc, hp + Vector2(5, -1.5) * sc]), Color(0.85, 0.3, 0.2))
+			draw_string(font, hp + Vector2(6, 3) * sc, "Home", HORIZONTAL_ALIGNMENT_LEFT, -1, int(10 * sc), Color(1, 1, 1))
 	# town landmarks: mast, park, bridges, Benton Drive, east-bank spots
 	for lm: Dictionary in landmarks():
 		_draw_landmark(lm, ctr, half, rect, sc, font)
@@ -401,6 +569,13 @@ func _draw_minimap() -> void:
 			draw_arc(p, 4.0 * sc, 0, TAU, 12, Color(0, 0, 0, 0.8), 1.0)
 	var flash := int(Time.get_ticks_msec() / 300.0) % 2 == 0
 	var hot: bool = Wanted.heat > 0
+	if hot and Wanted.state == Wanted.State.SEARCH:
+		_draw_search_circle(_pt_in(Wanted.last_known_pos, ctr, half, rect), Wanted.search_radius() * k, inner, flash)
+	for h in get_tree().get_nodes_in_group("police_air"):
+		var hp := _pt_in((h as Node3D).global_position, ctr, half, rect)
+		if inner.has_point(hp):
+			draw_circle(hp, 3.5 * sc, Color(0.3, 0.55, 1.0) if flash else Color(1.0, 0.25, 0.2))
+			draw_line(hp + Vector2(-6, 0) * sc, hp + Vector2(6, 0) * sc, Color(1, 1, 1), 1.0)
 	for u in get_tree().get_nodes_in_group("police_units"):
 		var up := _pt_in((u as Node3D).global_position, ctr, half, rect)
 		if not inner.has_point(up):
@@ -427,16 +602,43 @@ func _draw_minimap() -> void:
 	var fwd := Vector2(-sin(yaw), -cos(yaw))
 	var side := Vector2(-fwd.y, fwd.x)
 	draw_colored_polygon(PackedVector2Array([c + fwd * 7.0 * sc, c - fwd * 4.0 * sc + side * 4.0 * sc, c - fwd * 4.0 * sc - side * 4.0 * sc]), Color(1, 1, 1))
-	draw_rect(rect, Color(0, 0, 0, 0.8), false, 2.0)
+	_map_frame(rect, sc)
 	# north indicator (map is north-up) and scale bar
-	draw_circle(o + Vector2(ms * 0.5, 9), 8.0, Color(0, 0, 0, 0.7))
-	draw_string(font, o + Vector2(ms * 0.5 - 8, 14), "N", HORIZONTAL_ALIGNMENT_CENTER, 16, 12, Color(1, 0.4, 0.4))
+	draw_rect(Rect2(o + Vector2(ms * 0.5 - 8, 3), Vector2(16, 16)), Color(K.STEEL_900, 0.85))
+	draw_string(K.bold_font(), o + Vector2(ms * 0.5 - 8, 16), "N", HORIZONTAL_ALIGNMENT_CENTER, 16, 12, K.GOLD_HI)
 	var bar_m := 20.0
 	var bar := Vector2(o.x + 6.0, o.y + ms - 8.0)
 	draw_line(bar, bar + Vector2(bar_m * k, 0), Color(0, 0, 0, 0.85), 2.0)
 	_text(font, bar + Vector2(bar_m * k + 4.0, 4.0), "%d m" % int(bar_m), int(8 * sc + 1), Color(1, 1, 1))
 	if show_legend:
 		_draw_legend(lay, font)
+
+
+## The area police are sweeping, clipped to the map. Leaving it unseen cools heat faster.
+func _draw_search_circle(c: Vector2, r: float, inner: Rect2, flash: bool) -> void:
+	var poly := PackedVector2Array()
+	for i in 40:
+		poly.append(c + Vector2.from_angle(TAU * i / 40.0) * r)
+	var box := PackedVector2Array([inner.position, Vector2(inner.end.x, inner.position.y), inner.end, Vector2(inner.position.x, inner.end.y)])
+	for part in Geometry2D.intersect_polygons(poly, box):
+		if Geometry2D.triangulate_polygon(part).is_empty():
+			continue
+		draw_colored_polygon(part, Color(0.9, 0.2, 0.2, 0.16 if flash else 0.1))
+	for i in 40:
+		if inner.has_point(poly[i]) and inner.has_point(poly[(i + 1) % 40]):
+			draw_line(poly[i], poly[(i + 1) % 40], Color(1.0, 0.4, 0.35, 0.9), 1.5)
+
+
+## Steel frame with gold corner ticks (the sign-post look of the menus).
+func _map_frame(rect: Rect2, sc: float) -> void:
+	draw_rect(rect, K.STEEL_500, false, 2.0)
+	draw_rect(rect.grow(1.0), Color(0, 0, 0, 0.85), false, 1.0)
+	var t := 9.0 * sc
+	for cn in [[rect.position, Vector2(1, 1)], [Vector2(rect.end.x, rect.position.y), Vector2(-1, 1)], [Vector2(rect.position.x, rect.end.y), Vector2(1, -1)], [rect.end, Vector2(-1, -1)]]:
+		var p: Vector2 = cn[0]
+		var d: Vector2 = cn[1]
+		draw_line(p, p + Vector2(t * d.x, 0), K.GOLD, 2.0)
+		draw_line(p, p + Vector2(0, t * d.y), K.GOLD, 2.0)
 
 
 func _pt_in(world: Vector3, ctr: Vector3, half: float, rect: Rect2) -> Vector2:
@@ -501,7 +703,7 @@ const LEGEND_ITEMS := [
 func _draw_legend(lay: Dictionary, font: Font) -> void:
 	var lg: Rect2 = lay["legend"]
 	var ms: float = lay["size"]
-	draw_rect(lg, Color(0, 0, 0, 0.6))
+	draw_rect(lg, Color(K.STEEL_900, 0.85))
 	for i in LEGEND_ITEMS.size():
 		var col_i := i % 3
 		var row := i / 3
@@ -514,7 +716,7 @@ func _draw_legend(lay: Dictionary, font: Font) -> void:
 		else:
 			_arrow_icon(Vector2(lx + 3.5, ly - 3.5), -PI / 2.0, 3.5, Color(1, 1, 1))
 			draw_string(font, Vector2(lx + 10.0, ly), "Offmap", HORIZONTAL_ALIGNMENT_LEFT, (ms - 6.0) / 3.0 - 10.0, 9, Color(1, 1, 1))
-	_text(font, Vector2(lg.position.x, lg.position.y - 3.0), "M: key   [ ]: zoom", 9, Color(1, 1, 1, 0.9), ms, HORIZONTAL_ALIGNMENT_RIGHT)
+	_text(font, Vector2(lg.position.x, lg.position.y - 3.0), "M  key     [  ]  zoom", 9, Color(1, 1, 1, 0.9), ms, HORIZONTAL_ALIGNMENT_RIGHT)
 
 
 func _unhandled_key_input(event: InputEvent) -> void:
@@ -566,17 +768,55 @@ static func wheel_layout(view: Vector2) -> Dictionary:
 	}
 
 
+## Equipped weapon plate: only for guns, or for a few seconds after switching. Ammo is the focus number
+## (amber when low, red when empty). The story game has no magazines or reload, so there is no reload state;
+## the control hints show the real bindings for a few seconds after equipping.
 func _draw_weapon_badge() -> void:
-	if player.in_vehicle != null:
+	if _wpn_a < 0.02:
 		return
-	var font := ThemeDB.fallback_font
 	var id := player.weapon_id
 	var ammo := player.ammo_of(id)
-	var txt := Weapons.label(id) + ("" if ammo < 0 else "  x%d" % ammo)
-	var p := Vector2(16.0, size.y - 108.0)  # above the radio panel, clear of the minimap
-	draw_rect(badge_rect(size), Color(0, 0, 0, 0.45))
-	draw_string(font, p, txt, HORIZONTAL_ALIGNMENT_LEFT, 224, 15, Color(1, 0.95, 0.8))
-	draw_string(font, p + Vector2(0, 14), "X / click attack   Tab wheel", HORIZONTAL_ALIGNMENT_LEFT, 224, 10, Color(1, 1, 1, 0.5))
+	var sc := _sc(size)
+	var r := badge_rect(size)
+	var a := _wpn_a
+	var gun := Weapons.is_gun(id)
+	draw_rect(r, Color(K.STEEL_900, 0.82 * a))
+	var accent: Color = Weapons.DEFS[id]["color"] if Weapons.DEFS.has(id) else K.GOLD
+	draw_rect(Rect2(r.position, Vector2(3.0, r.size.y)), Color(accent, a))
+	draw_rect(r, Color(0, 0, 0, 0.5 * a), false, 1.0)
+	var fs := int(15 * sc)
+	draw_string(K.bold_font(), r.position + Vector2(14.0 * sc, 6.0 * sc + fs), Weapons.label(id).to_upper(), HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 80.0 * sc, fs, Color(K.SNOW, a))
+	if gun and ammo >= 0:
+		var low := ammo <= 3
+		var col := K.DANGER if ammo == 0 else (Color("#e8a84a") if low else K.GOLD_HI)
+		var txt := "EMPTY" if ammo == 0 else str(ammo)
+		draw_string(K.display_font(), r.position + Vector2(0, 8.0 * sc + fs * 1.45), txt, HORIZONTAL_ALIGNMENT_RIGHT, r.size.x - 12.0 * sc, int(22 * sc), Color(col, a))
+	if gun and ammo == 0:
+		draw_string(ThemeDB.fallback_font, r.position + Vector2(14.0 * sc, r.size.y - 7.0 * sc), "Buy ammo at the gun counter", HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 20.0 * sc, int(12 * sc), Color(K.STEEL_200, a))
+	elif _wpn_t < 6.0:
+		_hint_row(r.position + Vector2(12.0 * sc, r.size.y - 21.0 * sc), [["attack", "Attack"], ["weapon_wheel", "Wheel"]], int(11 * sc), a * clampf(6.0 - _wpn_t, 0.0, 1.0))
+
+
+## Speed (mph) and gear, only while driving. Cars here have no fuel model, so none is shown.
+func _draw_vehicle() -> void:
+	if _veh_a < 0.02 or player.in_vehicle == null:
+		return
+	var v: Vehicle = player.in_vehicle
+	var sc := _sc(size)
+	var r := vehicle_rect(size)
+	var a := _veh_a
+	draw_rect(r, Color(K.STEEL_900, 0.82 * a))
+	draw_rect(Rect2(r.position, Vector2(3.0, r.size.y)), Color(K.GOLD, a))
+	draw_rect(r, Color(0, 0, 0, 0.5 * a), false, 1.0)
+	var mph := int(round(absf(v.speed) * 2.23694))
+	draw_string(K.display_font(), r.position + Vector2(0, 42.0 * sc), str(mph), HORIZONTAL_ALIGNMENT_RIGHT, r.size.x - 52.0 * sc, int(40 * sc), Color(K.SNOW, a))
+	draw_string(K.bold_font(), r.position + Vector2(r.size.x - 46.0 * sc, 42.0 * sc), "MPH", HORIZONTAL_ALIGNMENT_LEFT, -1, int(12 * sc), Color(K.STEEL_300, a))
+	var gear := "R" if v.speed < -0.5 else ("N" if absf(v.speed) < 0.4 else str(v._gear + 1))
+	draw_string(K.bold_font(), r.position + Vector2(14.0 * sc, 20.0 * sc), "GEAR  " + gear, HORIZONTAL_ALIGNMENT_LEFT, -1, int(13 * sc), Color(K.GOLD_HI, a))
+	var bar := Rect2(r.position + Vector2(14.0 * sc, r.size.y - 12.0 * sc), Vector2(r.size.x - 26.0 * sc, 4.0 * sc))
+	draw_rect(bar, Color(K.STEEL_700, a))
+	draw_rect(Rect2(bar.position, Vector2(bar.size.x * clampf(absf(v.speed) / 30.0, 0.0, 1.0), bar.size.y)), Color(K.GOLD, a))
+	draw_string(ThemeDB.fallback_font, r.position + Vector2(14.0 * sc, 37.0 * sc), str(v.display_name), HORIZONTAL_ALIGNMENT_LEFT, 74.0 * sc, int(11 * sc), Color(K.STEEL_200, a))
 
 
 func _draw_wheel() -> void:
@@ -597,11 +837,11 @@ func _draw_wheel() -> void:
 		var owned := player.owns(id)
 		var hot := i == player.wheel_hover
 		var equipped := id == player.weapon_id
-		var col := Color(0.12, 0.13, 0.16, 0.85)
+		var col := Color(K.STEEL_800, 0.9)
 		if hot:
-			col = Color(0.95, 0.75, 0.2, 0.92) if owned else Color(0.6, 0.25, 0.22, 0.92)
+			col = Color(K.GOLD, 0.95) if owned else Color(K.DANGER, 0.8)
 		elif equipped:
-			col = Color(0.25, 0.4, 0.3, 0.88)
+			col = Color(K.STEEL_500, 0.92)
 		var pts := PackedVector2Array()
 		var steps := 14
 		for s in steps + 1:
@@ -613,7 +853,7 @@ func _draw_wheel() -> void:
 		draw_colored_polygon(pts, col)
 		var mid := (a0 + a1) * 0.5
 		var lp := c + Vector2(cos(mid), sin(mid)) * (inner + outer) * 0.5
-		var tcol := Color(0.1, 0.08, 0.05) if hot and owned else (Color.WHITE if owned else Color(1, 1, 1, 0.4))
+		var tcol := K.BANDANA if hot and owned else (Color.WHITE if owned else Color(1, 1, 1, 0.4))
 		var words := Weapons.label(id).split(" ", false, 1)
 		var lw := (outer - inner) * 1.05
 		var y := -fs * 0.7 * (words.size() - 1) - 2.0
@@ -623,10 +863,10 @@ func _draw_wheel() -> void:
 			draw_string(font, lp + Vector2(-lw * 0.5, y), words[1], HORIZONTAL_ALIGNMENT_CENTER, lw, fs, tcol)
 		var sub := "always ready" if id == Weapons.FISTS else ("x%d" % player.ammo_of(id) if owned else "not owned")
 		draw_string(font, lp + Vector2(-lw * 0.5, y + fs), sub, HORIZONTAL_ALIGNMENT_CENTER, lw, int(fs * 0.78), tcol)
-	draw_circle(c, inner * 0.96, Color(0.05, 0.06, 0.08, 0.92))
+	draw_circle(c, inner * 0.96, Color(K.BANDANA, 0.94))
 	var hid: String = Weapons.ORDER[player.wheel_hover]
 	var def: Dictionary = Weapons.DEFS[hid]
-	draw_string(font, c + Vector2(-inner, -2), Weapons.label(hid), HORIZONTAL_ALIGNMENT_CENTER, inner * 2.0, fs, Color(1, 0.92, 0.6))
+	draw_string(font, c + Vector2(-inner, -2), Weapons.label(hid), HORIZONTAL_ALIGNMENT_CENTER, inner * 2.0, fs, K.GOLD_HI)
 	draw_string(font, c + Vector2(-inner, fs), str(def["desc"]), HORIZONTAL_ALIGNMENT_CENTER, inner * 2.0, int(fs * 0.75), Color(1, 1, 1, 0.7))
 	draw_string(font, c + Vector2(-outer * 1.25, outer + fs * 2.0), "Release Tab: equip      Esc / right mouse: cancel      1-%d: quick pick" % n, HORIZONTAL_ALIGNMENT_CENTER, outer * 2.5, int(fs * 0.8), Color(1, 1, 1, 0.75))
 	if player.wheel_vec.length() > 2.0:

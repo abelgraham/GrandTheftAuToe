@@ -39,6 +39,7 @@ func _enter_tree() -> void:
 			InputMap.action_add_event(action, ev)
 	_mouse("attack", MOUSE_BUTTON_LEFT)
 	_mouse("wheel_cancel", MOUSE_BUTTON_RIGHT)
+	GameSettings.apply_all(get_tree())
 	_mouse("aim", MOUSE_BUTTON_RIGHT)   # hold to aim a gun; the weapon wheel still uses it to cancel
 
 

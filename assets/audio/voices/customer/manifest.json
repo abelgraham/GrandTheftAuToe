@@ -1,0 +1,64 @@
+{
+  "character": "customer",
+  "voice_id": "SAz9YHcvj6GT2YYXdXww",
+  "model_id": "eleven_multilingual_v2",
+  "test_id": "customer.panic.0",
+  "lines": [
+    {
+      "id": "customer.panic.0",
+      "text": "Ope! Everybody down, I guess!",
+      "audio": "res://assets/audio/voices/customer/customer.panic.0.res",
+      "request_sha256": "11c417836175bda8c8ad27b75359b064b5836c15ad8d1d2ef00a27afd1973539",
+      "audio_sha256": "9139326c8b0bd5092e13f2c082f7e2aa15964dc3c18f8eb9e088797d5ee392e9"
+    },
+    {
+      "id": "customer.panic.1",
+      "text": "I just came in to deposit a check!",
+      "audio": "res://assets/audio/voices/customer/customer.panic.1.res",
+      "request_sha256": "85c848f72e757dee25dbe2a3595e3519e4827f4778cf414bc2a4ebf65797c0bd",
+      "audio_sha256": "25de54561109a6056ddbf7bb2394addd074fd73838dce71a7ab607189989c604"
+    },
+    {
+      "id": "customer.panic.2",
+      "text": "Oh, for crying out loud.",
+      "audio": "res://assets/audio/voices/customer/customer.panic.2.res",
+      "request_sha256": "ac033c59bc90c5cb6fa8f0015638296c5f8d2b1424adb42d4705276704645212",
+      "audio_sha256": "24439a76822ca26288bf1aa0dc010e423de248c0e1afd0c57f6f4eb6eddb0df8"
+    },
+    {
+      "id": "customer.panic.3",
+      "text": "Not on a Thursday.",
+      "audio": "res://assets/audio/voices/customer/customer.panic.3.res",
+      "request_sha256": "de27c9024525ddb0c9f6c7dbfeae94c1b06e1760eb7d0ec823660f7f34df7fe0",
+      "audio_sha256": "220aeda56e6f8cba701b4ac833cc84f3458cdcb2095366c2b4aabc7fea99098a"
+    },
+    {
+      "id": "customer.flee.0",
+      "text": "I'm calling somebody! Somebody!",
+      "audio": "res://assets/audio/voices/customer/customer.flee.0.res",
+      "request_sha256": "5338e83decc5d0e281bffc60090dd9e3ade1a77c25209ae58064516e5b443332",
+      "audio_sha256": "8862fc104754de77746881d5588cfb75c5dfbfe6376f41374086aee5fbb3d315"
+    },
+    {
+      "id": "customer.flee.1",
+      "text": "Nope. Nope nope nope.",
+      "audio": "res://assets/audio/voices/customer/customer.flee.1.res",
+      "request_sha256": "d6d49ef1c1af0ce4b7051d9734fda7dc94e47969aa2e2a04cb4768f891a84d1e",
+      "audio_sha256": "b413d7f7e64b657079ebb3fa50f8c4ad7bb11d4d7f24df5fec0a428e2fe7c5f6"
+    },
+    {
+      "id": "customer.after.0",
+      "text": "Well. That was something.",
+      "audio": "res://assets/audio/voices/customer/customer.after.0.res",
+      "request_sha256": "149e0602b9154694a96fc24570fc7986641648eb4de81ff9902c5b3d89909b02",
+      "audio_sha256": "5b1734f825e6189b0b33dcfb7f6cb3c958427ebaaa37b0e3bfc7a6f14e9ce662"
+    },
+    {
+      "id": "customer.after.1",
+      "text": "Do you suppose they'll still take my check?",
+      "audio": "res://assets/audio/voices/customer/customer.after.1.res",
+      "request_sha256": "87c750e6e0cf38600b7a63787b97ab642870548d83f7aa0605b2a6530d703858",
+      "audio_sha256": "324c4a5f90fa08d00e319fe54da1e3a1743130504151cdda61fbc0fc48a3e664"
+    }
+  ]
+}

@@ -24,6 +24,48 @@
       "audio": "res://assets/audio/voices/vendor/vendor.thanks.2.res",
       "request_sha256": "d9ce664232f5a2bd19d1b60efd6268cffef84770f4126bcdd023df4e5712ed65",
       "audio_sha256": "a25cbf7478456cd9c2de109e5fa02c581444ab3b9386f4f67d4cd9dc94a6387b"
+    },
+    {
+      "id": "vendor.greet.0",
+      "text": "Morning. Got a minute for a favor?",
+      "audio": "res://assets/audio/voices/vendor/vendor.greet.0.res",
+      "request_sha256": "27f73741f47aab278699df2e0985b7a723b9552fc54d6add29568ef0cd18c4c3",
+      "audio_sha256": "269bed74eb8ee4ae8305e51d5f18bbd2a247324294a03e988d0c56a7d84a10f6"
+    },
+    {
+      "id": "vendor.greet.1",
+      "text": "Hey, you the delivery guy?",
+      "audio": "res://assets/audio/voices/vendor/vendor.greet.1.res",
+      "request_sha256": "dd702eb901bbf29dfde6221576f79b5d8672b6cef420039735400a3db2174c77",
+      "audio_sha256": "0b3a1d6649cb439c4dd1d824dd67cc505dfe5ce1f0ce32e5406e567ba0a2e585"
+    },
+    {
+      "id": "vendor.greet.2",
+      "text": "I'm starving. Hotdish, hot. That's all I ask.",
+      "audio": "res://assets/audio/voices/vendor/vendor.greet.2.res",
+      "request_sha256": "97fb67fa7b24870a2de72a9b23bfb7ae84dd530a90f6aa08eb1325cf5e69f8e2",
+      "audio_sha256": "757c887145e378ce37f886acf2b9025d3d19e6f0222b52166026546e8d03c279"
+    },
+    {
+      "id": "vendor.cold.0",
+      "text": "This is cold! I said hot. Hot!",
+      "audio": "res://assets/audio/voices/vendor/vendor.cold.0.res",
+      "request_sha256": "63cd8552df437531f1c63524a8c8c9151af495285bd69e021df6bc90096e2a37",
+      "audio_sha256": "4204d712f0692b227c7abfa1e61c5917644318b6e0f0c72d00d1c93cf41681f4"
+    },
+    {
+      "id": "vendor.cold.1",
+      "text": "Did you walk it here through Canada?",
+      "audio": "res://assets/audio/voices/vendor/vendor.cold.1.res",
+      "request_sha256": "ebdcc6d848f98ec98aa66303e9fac36f64221a93c40cd3ef4a2d833d62b06c6d",
+      "audio_sha256": "f11cafe9b4239d3963d2cb44de74f5b6ac9666085e5114b44230fcb6a2ff787a"
+    },
+    {
+      "id": "vendor.cold.2",
+      "text": "Lukewarm at best. I'll pay you half.",
+      "audio": "res://assets/audio/voices/vendor/vendor.cold.2.res",
+      "request_sha256": "05b91b8705806ea0640c1d3ecd9712dbb3d6d71b0715bde2430f129ac01dd75e",
+      "audio_sha256": "a5fccee78a1e96eb8dba820cecb167c4313f632f4726660fd8c8de39f0afa7d2"
     }
   ]
 }

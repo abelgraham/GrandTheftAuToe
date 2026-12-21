@@ -76,6 +76,7 @@ static func build() -> Node3D:
 	CharacterBuilder.mesh(root, CharacterBuilder.box(Vector3(0.2, 2.7, 0.14)), Vector3(1.2, 1.35, D * 0.5 - 0.08), frame)
 	CharacterBuilder.mesh(root, CharacterBuilder.box(Vector3(2.6, 0.2, 0.14)), Vector3(0, 2.7, D * 0.5 - 0.08), frame)
 	CharacterBuilder.label(root, "EXIT", Vector3(0, 3.05, D * 0.5 - 0.14), 0.45, Color(0.4, 1.0, 0.5), true)
+	SignFit.apply(root)   # sign text fits its board
 	CharacterBuilder.mesh(root, CharacterBuilder.box(Vector3(2.0, 0.03, 1.0)), Vector3(0, 0.015, D * 0.5 - 0.8), CharacterBuilder.mat(Color(0.2, 0.2, 0.22), 1.0))
 	# warm lights (no shadows: this room is cheap on purpose)
 	for p in [Vector3(-3.2, 3.1, -1.0), Vector3(3.2, 3.1, -1.0), Vector3(0, 3.1, 2.8)]:

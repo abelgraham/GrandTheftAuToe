@@ -116,9 +116,11 @@ class Alignment(unittest.TestCase):
         self.assertGreaterEqual(len(specs), 20)
         for cx, cz, w, d in specs:
             want = (cx-w/2, cz-d/2, cx+w/2, cz+d/2)
-            self.assertTrue(any(all(abs(x-y) < .01 for x, y in zip(want, b)) for b in serve.MAP),
-                            f"building {cx},{cz} {w}x{d} missing from server/map.json (run server/map.gd)")
-            self.assertFalse(serve.clear(cx, cz))
+            # either still one solid box, or walk-in: walls with one doorway in the front
+            solid = any(all(abs(x-y) < .01 for x, y in zip(want, b)) for b in serve.MAP)
+            walls = sum(not serve.clear(x, z, .05) for x, z in (
+                (cx-w/2+.1, cz), (cx+w/2-.1, cz), (cx, cz-d/2+.1), (cx, cz+d/2-.1)))
+            self.assertTrue(solid or walls >= 3, f"building {cx},{cz} {w}x{d} missing from server/map.json")
 
     def test_edges_are_walkable_up_to_player_radius(self):
         box = next(b for b in serve.MAP if b[2]-b[0] > 20 and b[3]-b[1] > 8 and -60 < b[0] and b[2] < 60)

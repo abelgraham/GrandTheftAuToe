@@ -1,0 +1,43 @@
+{
+  "character": "halvorsen",
+  "voice_id": "pNInz6obpgDQGcFmaJgB",
+  "model_id": "eleven_multilingual_v2",
+  "test_id": "halvorsen.hesitate.0",
+  "lines": [
+    {
+      "id": "halvorsen.hesitate.0",
+      "text": "Now, let's all just... let's visit about this.",
+      "audio": "res://assets/audio/voices/halvorsen/halvorsen.hesitate.0.res",
+      "request_sha256": "c85b417a7721e17ff81c92a874b5be77e30f503988d345d6651538e3b7cfd02f",
+      "audio_sha256": "a14e600fd389f13f5749eb68f4fc9b35bdcc4929b89d1cf9ed84ddf95f7c105c"
+    },
+    {
+      "id": "halvorsen.hesitate.1",
+      "text": "I'm sure we can come to an arrangement. A calm one.",
+      "audio": "res://assets/audio/voices/halvorsen/halvorsen.hesitate.1.res",
+      "request_sha256": "5422a815d154f0cc1b93aa41e86ea4290df854347d91de06d583c8af7cda294e",
+      "audio_sha256": "085301a0586bc80e1f5edcaad955967f13e823f2348586110c108552c4a4a5bc"
+    },
+    {
+      "id": "halvorsen.comply.0",
+      "text": "The vault. Right. Of course. Mind the step.",
+      "audio": "res://assets/audio/voices/halvorsen/halvorsen.comply.0.res",
+      "request_sha256": "c74f883ee2547d42e4acf64393ed0a7e9624a5c26ee991f7da71d9f9b47c35b0",
+      "audio_sha256": "c5e3b51ce21d0f50efcc57b7e8e375c0d781c711aac7e0f14c70531b5fe3f14f"
+    },
+    {
+      "id": "halvorsen.comply.1",
+      "text": "This is going to be a very awkward meeting with corporate.",
+      "audio": "res://assets/audio/voices/halvorsen/halvorsen.comply.1.res",
+      "request_sha256": "f70bb2dd2753158931d8869ef55573f906ef16647e8a5c141e9eb5ebbcd746a2",
+      "audio_sha256": "c0627cd57891bdd75a1564133fbbebcc8ee17a70389c47700969d8b689bd77c6"
+    },
+    {
+      "id": "halvorsen.cooldown.0",
+      "text": "We're closed for... reflecting.",
+      "audio": "res://assets/audio/voices/halvorsen/halvorsen.cooldown.0.res",
+      "request_sha256": "0aac98f53892e5aed3862551c4903c631bd61c716d2f4ad9749dcf39324b853c",
+      "audio_sha256": "d4f8e4e69d0b3652b3cc465d7bd293c01fb9260cca8aaf996053fcf5b598e677"
+    }
+  ]
+}

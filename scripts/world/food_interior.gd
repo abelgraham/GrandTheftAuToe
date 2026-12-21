@@ -83,6 +83,7 @@ static func build(kind: String) -> Node3D:
 	CharacterBuilder.mesh(root, CharacterBuilder.box(Vector3(0.2, 2.7, 0.14)), Vector3(1.2, 1.35, D * 0.5 - 0.08), frame)
 	CharacterBuilder.mesh(root, CharacterBuilder.box(Vector3(2.6, 0.2, 0.14)), Vector3(0, 2.7, D * 0.5 - 0.08), frame)
 	CharacterBuilder.label(root, "EXIT", Vector3(0, 3.05, D * 0.5 - 0.14), 0.45, Color(0.4, 1.0, 0.5), true)
+	SignFit.apply(root)   # sign text fits its board
 	for pos in [Vector3(-3.2, 3.1, -1.0), Vector3(3.2, 3.1, -1.0), Vector3(0, 3.1, 2.8)]:
 		var l := OmniLight3D.new()
 		l.position = pos

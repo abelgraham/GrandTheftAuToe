@@ -7,15 +7,34 @@ signal contributed(amount: int)
 var cash: int = GameConfig.START_CASH
 var fund: int = 0
 var contributions: Array[int] = []
+# Steel Toe Morning Show (the main goal). Kept out of snapshot(): an arrest rewind never takes back a broadcast.
+var show_earned := 0
+var shows_done := 0
+var show_fresh := 0        # 0..3, from errands; spent by the next show
+var show_cooldown := 0.0   # game seconds
+var chair_quest := false   # optional side quest: Johnny's chair fund
 # Depleted registers refill only during gameplay. An empty dictionary means full stock.
 var tills: Dictionary = {}
+# Credit union heist (BankRobbery): stock refills with game time and is saved, so reloading never restocks it.
+# hot_cash is loot already in `cash` that is lost on a bust and never written to a save.
+var bank_stock := 1.0
+var bank_heists := 0
+var hot_cash := 0
 
 
 func reset() -> void:
 	cash = GameConfig.START_CASH
 	tills.clear()
+	bank_stock = 1.0
+	bank_heists = 0
+	hot_cash = 0
 	fund = 0
 	contributions.clear()
+	show_earned = 0
+	shows_done = 0
+	show_fresh = 0
+	show_cooldown = 0.0
+	chair_quest = false
 	changed.emit()
 
 
@@ -48,12 +67,26 @@ func contribute(amount: int) -> int:
 
 
 ## Arrest takes a percentage of cash (never the fund). Returns the amount lost.
-func apply_arrest_penalty() -> int:
+func apply_arrest_penalty(stars := 1) -> int:
 	var loss := maxi(int(cash * GameConfig.ARREST_PENALTY_PCT), GameConfig.ARREST_PENALTY_MIN)
+	loss = int(loss * (1.0 + GameConfig.ARREST_FINE_PER_STAR * maxi(stars - 1, 0)))
 	loss = mini(loss, cash)
 	cash -= loss
 	changed.emit()
 	return loss
+
+
+## One broadcast's tips: spendable cash, and counted toward the show goal.
+func bank_show(amount: int, complete: bool) -> void:
+	cash += amount
+	show_earned += amount
+	if complete:
+		shows_done += 1
+	changed.emit()
+
+
+func show_ratio() -> float:
+	return clampf(float(show_earned) / float(GameConfig.SHOW_GOAL), 0.0, 1.0)
 
 
 func fund_ratio() -> float:

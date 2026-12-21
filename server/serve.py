@@ -10,6 +10,10 @@ Protocol changes (all additive; old clients ignore unknown fields and message ty
     respawn {id, x, z, hp}                  broadcast when a downed player comes back (INVULN_SECONDS grace)
   client -> server:
     punch   {}                              melee attempt; the server checks cooldown, reach and facing.
+    Newer additions (all optional; details and field meanings in ROAM.md):
+      welcome: interiors, max_heat, cars.   state.cars[i]: style, slip, drift.   players[i].heat: 0..6.
+      hit: kx, kz, speed, knock, car.   events: bump, shove, emote, officer_shot.
+      client -> server: shove {}, emote {kind}.   In a gt/muscle, input.jump is the handbrake.
     look    {look:{skin,hair,hairc,beard,hat,glasses,shirt,pants,build}}
                                             avatar customisation, integers only (see LOOK_FIELDS for the
                                             ranges). Anything but a dict of plain ints in range is rejected
@@ -23,7 +27,8 @@ Protocol changes (all additive; old clients ignore unknown fields and message ty
   looks live for the session only. No other profile field is ever put in a public row.
   Damage values are never read from a client. Rules and numbers are the constants below.
 
-Collision model: static footprints come from map.json (exported from world_builder.gd by map.gd; the
+Collision model: static footprints come from map.json (exported from world_builder.gd by map.gd with
+story_interiors on, so buildings have walls and doorways; the
 test in test_collision.py fails when they drift). Players are circles (PLAYER_R); cars are two circles
 (CAR_R at +-CAR_OFF along the heading). Contacts are swept along each tick's path so fast cars cannot
 tunnel through people or other cars.
@@ -32,6 +37,7 @@ import argparse
 import asyncio
 from collections import deque
 import contextlib
+import heapq
 import json
 import math
 import os
@@ -50,6 +56,7 @@ MAP = json.loads(Path(__file__).with_name("map.json").read_text())
 CLOCK = time.monotonic
 # Admin-grantable perks. Session-only (never saved), applied by the server, so a client cannot
 # give itself one: only a verified admin's "cheat" action changes this set.
+WALK_INS = True   # map.json is the walk-in export (map.gd); clients build matching interiors
 CHEATS = {"sprint": "Super sprint", "jump": "Super jump", "turbo": "Turbo cars"}
 SPRINT_X, JUMP_X, TURBO_X = 1.8, 1.8, 1.6
 
@@ -77,6 +84,41 @@ KNOCK_MAX = 9.0              # m/s ceiling on any knockback velocity
 KNOCK_DECAY = 5.0            # 1/s
 PUNCH_DAMAGE, PUNCH_REACH, PUNCH_ARC, PUNCH_COOLDOWN, PUNCH_KNOCK = 10, 1.7, math.radians(60), .6, 3.0
 SPEED_LIMIT = 40.0
+# Cars: ids in CAR_STYLES get that body and the grip/slip (drift) handling; the rest keep the simple model.
+# The slot numbers mirror SUPER_SLOTS / VehicleBuilder.FREE_ROAM_STYLES in the client.
+CAR_STYLES = {1: "cutlass", 2: "gt", 3: "wagon", 4: "sedan", 5: "muscle", 6: "wagon", 7: "cutlass", 8: "buick"}
+CAR_TOP = 48.0   # absolute ceiling, turbo included
+SUPER = {   # online is a bit tamer than the story (58 / 46 m/s there)
+    "gt": dict(max=38., accel=15., brake=40., reverse=9., drag=1.6, turn=2.25, hst=.3, grip=2.1, rear=2.35,
+               df=.8, hb=.1, traction=1.4),
+    "muscle": dict(max=32., accel=13., brake=34., reverse=9., drag=1.8, turn=2.2, hst=.34, grip=1.8, rear=1.95,
+                   df=.15, hb=.12, traction=1.3),
+}
+# AI traffic and stealable parked cars (ROAM.md). Both are ordinary rows of state.cars with ids above the fleet.
+TRAFFIC_DEFAULT, TRAFFIC_MAX = 5, 8
+TRAFFIC_SPEED, TRAFFIC_CORNER = 9.0, 5.0
+TRAFFIC_STUCK, TRAFFIC_STUN, CAR_RECYCLE = 10., 3., 45.
+TRAFFIC_ID, PARKED_ID = 101, 201
+
+
+def _ring(x0, z0, x1, z1, inset=2.5):
+    return [(x0+inset, z0+inset), (x1-inset, z0+inset), (x1-inset, z1-inset), (x0+inset, z1-inset)]
+
+
+# Right-hand lanes, kept off the join spawn: the St. Cloud ring road, both bridges, Hwy 23, Benton Drive.
+TRAFFIC_LOOPS = [_ring(-60, -60, 60, 60),
+                 [(62.5, -57.5), (183.5, -57.5), (183.5, -2.5), (62.5, -2.5)],
+                 [(-300., 2.5), (-110., 2.5), (-110., -2.5), (-300., -2.5)],
+                 [(183.5, -80.), (188.5, -80.), (188.5, 50.), (183.5, 50.)]]
+PARKED_SPOTS = [(45., -3.4, math.pi/2), (30., 56.6, -math.pi/2), (-45., -56.6, -math.pi/2), (-130., -3.4, math.pi/2),
+                (-20., 56.6, -math.pi/2), (20., -56.6, math.pi/2)]
+PARKED_DEFAULT = 4
+BUMP_MIN_SPEED = 2.0         # m/s; a slower-than-damaging car makes people flinch
+KNOCKDOWN_SPEED = 6.0        # car hits above this are a knock-down (client ragdoll), below a stagger
+SHOVE_REACH, SHOVE_ARC, SHOVE_KNOCK = 1.6, math.radians(70), 4.0
+SHOVE_COOLDOWN, SHOVE_VICTIM_COOLDOWN = 1.0, 2.0
+EMOTES = ("taunt", "wave", "talk")
+EMOTE_LIMIT, EMOTE_RANGE = (3, 5.), 40.
 RESPAWN_POINTS = [(-3, 0), (-1, 0), (1, 0), (3, 0), (-3, 1.25), (-1, 1.25), (1, 1.25), (3, 1.25),
                   (186., 4.), (186., -4.)]   # the last two are on Benton Drive (Sauk Rapids)
 
@@ -84,16 +126,29 @@ RESPAWN_POINTS = [(-3, 0), (-1, 0), (1, 0), (3, 0), (-3, 1.25), (-1, 1.25), (1, 
 # Free-roam rules (ROAM.md): cork pistol, police, crimes, courier deliveries. Everything is decided here.
 AMMO_MAX, SHOT_COOLDOWN, RELOAD_SECONDS, SHOT_RANGE, SHOT_RADIUS, CORK_DAMAGE = 6, .55, 2.5, 18., .45, 12
 AIM_HOLD = .6
-MAX_REWIND, SHOT_FORGIVE, TRAIL_LEN = .3, .015, 20   # lag compensation window (s), extra hit radius per metre, 1 s of 20 Hz history
+TICK_DEFAULT = 30
+MAX_REWIND, SHOT_FORGIVE, TRAIL_LEN = .3, .015, 32   # lag compensation window (s), extra hit radius per metre, ~1 s of history at 30 Hz
 EQUIP_LIMIT = (4, 1.)         # at most 4 equip toggles per second
 ACTIVITY_LIMIT = (4, 2.)      # and 4 activity calls per 2 s
 OFFICERS_BASE, OFFICERS_MAX = 4, 8
-OFFICER_WALK, OFFICER_RUN, OFFICER_RUN3 = 2.2, 6.0, 6.5
+OFFICER_WALK = 2.2
 OFFICER_SIGHT, OFFICER_CALL, OFFICER_DROP = 30., 80., 90.
 ARREST_RANGE, ARREST_SECONDS, ARREST_FINE_PCT, ARREST_FINE_MAX = 1.8, 1.5, .2, 50
 STAGGER_SECONDS = 2.5
-HEAT_MAX, HEAT_DECAY_SECONDS = 3, 25.
-CRIME_POINTS = {"melee": 1., "cork": 1., "car": 2., "officer": 3.}
+HEAT_MAX, HEAT_DECAY_SECONDS = 6, 25.
+HEAT_DECAY_HIGH = 12.        # seconds per level above 3
+CRIME_POINTS = {"melee": 1., "cork": 1., "car": 2., "officer": 3., "theft": 1., "carjack": 2.}
+CRIME_CAP = {"melee": 3, "cork": 3, "car": 4, "officer": 6, "theft": 2, "carjack": 3}
+HEAT_STEP_SECONDS = 6.       # above 3 stars: one level at a time, this far apart
+# Patrol response by stars 0..6 (officers total stay <= OFFICERS_MAX).
+OFFICER_WANT = (0, 0, 2, 3, 3, 4, 4)
+OFFICER_SPEEDS = (0., 6.0, 6.0, 6.5, 6.8, 7.0, 7.2)
+ARREST_TIMES = (1.5, 1.5, 1.5, 1.5, 1.3, 1.2, 1.1)
+REINFORCE_SECONDS = (8., 8., 8., 8., 6., 5., 5.)
+POLICE_FIRE_HEAT = 4         # officers carry corks from here; they never down anyone
+POLICE_FIRE_RANGE, POLICE_FIRE_COOLDOWN, POLICE_DAMAGE = 14., 2.0, 6
+POLICE_FIRE_DODGE = 6.0      # m/s; a sprinting target is missed
+POLICE_HITS, POLICE_HIT_MEMORY = 3, 8.0   # third hit inside the window is an arrest
 MONEY_MAX = 1000000
 WHMH_CURB, CLEARING = (-30., -6.5), (169., -23.5)     # courier endpoints (story cold_vendor for the Clearing)
 ENDPOINT_RADIUS, DELIVERY_PAY = 3.5, 40
@@ -127,6 +182,33 @@ def clean_look(value, base=None):
     return out
 
 
+GRID = 8.0
+
+
+class Grid:
+    """Buckets footprints so a lookup costs a few boxes, not the whole map (walk-ins tripled the count)."""
+    def __init__(self, boxes):
+        self.cells = {}
+        for box in boxes:
+            for key in self.keys(box[0], box[1], box[2], box[3]):
+                self.cells.setdefault(key, []).append(tuple(box))
+
+    @staticmethod
+    def keys(x0, z0, x1, z1):
+        for i in range(int(x0//GRID), int(x1//GRID)+1):
+            for j in range(int(z0//GRID), int(z1//GRID)+1):
+                yield i, j
+
+    def near(self, x0, z0, x1, z1):
+        out = set()
+        for key in self.keys(x0, z0, x1, z1):
+            out.update(self.cells.get(key, ()))
+        return out
+
+
+BOXES = Grid(MAP)
+
+
 def on_bridge(x, z):
     # Mirror of TownLayout.on_bridge.
     return RIVER_X0 - 2 <= x <= RIVER_X1 + 2 and any(abs(z-bz) <= BRIDGE_HALF_W for bz in BRIDGE_Z)
@@ -145,8 +227,12 @@ def clear(x, z, radius=PLAYER_R):
         return False
     if x - radius < WORLD_X0 or x + radius > WORLD_X1 or z - radius < WORLD_Z0 or z + radius > WORLD_Z1:
         return False
-    return not any(a-radius < x < c+radius and b-radius < z < d+radius
-                   for a, b, c, d in MAP)
+    cells = BOXES.cells
+    for key in BOXES.keys(x-radius, z-radius, x+radius, z+radius):
+        for a, b, c, d in cells.get(key, ()):
+            if a-radius < x < c+radius and b-radius < z < d+radius:
+                return False
+    return True
 
 
 def car_circles(x, z, yaw):
@@ -178,7 +264,8 @@ def seg_box_t(ax, az, bx, bz, box, pad=0.):
 
 def seg_clear(ax, az, bx, bz, pad=0.):
     """No footprint (grown by pad) and no water between the two points."""
-    if any(seg_box_t(ax, az, bx, bz, box, pad) is not None for box in MAP):
+    near = BOXES.near(min(ax, bx)-pad, min(az, bz)-pad, max(ax, bx)+pad, max(az, bz)+pad)
+    if any(seg_box_t(ax, az, bx, bz, box, pad) is not None for box in near):
         return False
     if min(ax, bx) < RIVER_X1 and max(ax, bx) > RIVER_X0 or max(az, bz) > SOUTH_RIVER_Z:
         steps = max(1, int(math.hypot(bx-ax, bz-az)/1.5))
@@ -273,6 +360,85 @@ def sweep_steps(*travel):
     return min(12, max(1, math.ceil(max(travel)/.35)))
 
 
+def car_step(car, spec, top, throttle, steer, handbrake, coast, dt):
+    """Grip / slip step for gt and muscle (port of vehicle.gd _integrate_slip). car["slip"] is the body-frame
+    sideways speed (+ = to the car's right), car["drift"] 0/1. Moves through the wall check."""
+    speed, lat = car["speed"], car["slip"]
+    pace = min(1., abs(speed)/top)
+    push = 0.
+    if throttle > .01:
+        if speed < -.5:
+            speed += spec["brake"]*dt
+        else:
+            push = spec["accel"]*throttle*(1.-pace**3)
+            speed += push*dt
+    elif throttle < -.01:
+        if speed > .5:
+            speed -= spec["brake"]*dt
+        else:
+            speed = max(speed + 9.*throttle*dt, -spec["reverse"])
+    else:
+        speed = approach(speed, 0., (coast if coast else spec["drag"] + 1.2*pace*pace)*dt)
+    if handbrake:
+        speed = approach(speed, 0., spec["brake"]*(.08 if abs(steer) > .2 else .3)*dt)
+    speed = max(-spec["reverse"], min(top, speed))
+    scale = min(1., abs(speed)/3.)*(1. + (spec["hst"]-1.)*pace**.8)
+    yaw_cmd = steer*spec["turn"]*scale*(1. if speed >= 0 else -1.)
+    df = 1. + spec["df"]*pace*pace
+    ratio = abs(yaw_cmd*speed)/(spec["grip"]*9.81*df)
+    drifting = bool(car["drift"])
+    rate = yaw_cmd/(1.+ratio**4)**.25
+    if handbrake or drifting:
+        rate = yaw_cmd*(1.35 if handbrake else 1.15)
+    elif ratio > 1.:
+        speed = approach(speed, 0., (ratio-1.)*6.*dt)
+    turn = -rate*dt
+    yaw = (car["yaw"] + turn) % math.tau
+    if clear_car(car["x"], car["z"], yaw):   # never rotate the body into a wall
+        car["yaw"] = yaw
+        lat += turn*speed                     # the body turns under a world-fixed velocity: slip appears
+        speed -= turn*lat
+    g_rear = spec["rear"]*9.81*df
+    g_rear = math.sqrt(max(g_rear*g_rear - (push*spec["traction"])**2, 0.))
+    if handbrake:
+        g_rear = min(g_rear, spec["rear"]*9.81*spec["hb"])
+    angle = math.atan2(abs(lat), abs(speed)+1.)
+    if not drifting and speed > 9. and angle > .22 and (handbrake or throttle > .6):
+        drifting = True
+    elif drifting and (speed < 6. or angle < .1 or (throttle < .2 and not handbrake)):
+        drifting = False
+    if drifting:
+        g_rear *= .42 if throttle > .5 else .75
+    peak = 1. - .3*max(0., min(1., (angle-.17)/.33))
+    before = lat
+    lat = approach(lat, 0., min(14.*abs(lat), g_rear*peak)*dt)
+    speed = approach(speed, 0., abs(before-lat)*(.08 if drifting else .35))
+    if drifting and throttle > .5:
+        speed = min(speed + spec["accel"]*.32*dt, top)
+    limit = max(abs(speed)*1.4, 2.)
+    lat = max(-limit, min(limit, lat))
+    fx, fz = heading(car["yaw"])
+    rx, rz = -fz, fx
+    x, z = car["x"], car["z"]
+    move_car(car, (fx*speed + rx*lat)*dt, (fz*speed + rz*lat)*dt)
+    mx, mz = (car["x"]-x)/dt, (car["z"]-z)/dt      # what the walls let through
+    car["speed"] = max(-CAR_TOP, min(CAR_TOP, mx*fx + mz*fz))
+    car["slip"] = max(-CAR_TOP, min(CAR_TOP, mx*rx + mz*rz))
+    car["drift"] = int(drifting and abs(car["speed"]) >= 6.)
+
+
+CAR_OPTIONAL = ("slip", "drift", "ai", "parked")
+
+
+def wire_car(car):
+    """Snapshot row: the optional fields are left out while zero (absent = 0), which keeps 30 Hz affordable."""
+    return {k: v for k, v in car.items() if k not in CAR_OPTIONAL or (abs(v) >= .005)}
+
+
+def approach(value, goal, step):
+    return value + max(-step, min(step, goal-value))
+
+
 def packet(raw):
     if not isinstance(raw, str):
         raise ValueError
@@ -361,8 +527,8 @@ class Patrol:
         self.east = [i for i, n in enumerate(self.nodes) if n[0] > 165]
 
     def nearest(self, x, z, need_sight=True):
-        order = sorted(range(len(self.nodes)), key=lambda i: (self.nodes[i][0]-x)**2+(self.nodes[i][1]-z)**2)
-        for i in order[:8]:
+        order = heapq.nsmallest(8, range(len(self.nodes)), key=lambda i: (self.nodes[i][0]-x)**2+(self.nodes[i][1]-z)**2)
+        for i in order:
             n = self.nodes[i]
             if not need_sight or seg_clear(x, z, n[0], n[1], .3):
                 return i
@@ -370,7 +536,6 @@ class Patrol:
 
     def route(self, frm, to):
         """Waypoint list (x, z) from a position to a position, or [] when unreachable."""
-        import heapq
         a, b = self.nearest(*frm), self.nearest(*to)
         best, prev, heap = {a: 0.}, {}, [(0., a)]
         while heap:
@@ -438,6 +603,10 @@ class Player:
         # free-roam state (session only except cash): see ROAM.md
         self.armed, self.ammo, self.last_shot, self.reload_at = False, AMMO_MAX, 0., 0.
         self.wanted, self.unseen = 0., 0.      # crime points and seconds without an officer watching
+        self.escalated = -1e9                  # last time the star count rose
+        self.police_hits, self.police_hit_at = 0, -1e9
+        self.steer = 0.                        # eased steering for the supercars
+        self.last_shove, self.shoved_at = 0., -1e9
         self.delivery = None                   # {"from": 0|1, "t0", "dist", "last": (x, z)}
         self.last_payout = -1e9
         self.equips, self.activities = deque(), deque()
@@ -446,7 +615,7 @@ class Player:
         self.control = {}
         self.last_input = self.last_action = 0.
         self.chat, self.frames = deque(), deque()
-        self.out = asyncio.Queue(16)
+        self.out = asyncio.Queue(24)   # about 0.6 s of 30 Hz snapshots plus events
         self.slow = False
 
     def sync_cheats(self):
@@ -502,6 +671,13 @@ class Player:
             if c["driver"] != p["id"]:
                 p["car"] = 0
                 return
+            spec = SUPER.get(c["style"])
+            if spec:
+                top = min(CAR_TOP, spec["max"]*(TURBO_X if "turbo" in self.cheats else 1))
+                self.steer = approach(self.steer, x, (5.5 if x else 8.5)*dt)
+                car_step(c, spec, top, -z, self.steer, bool(cmd.get("jump")), 0. if cmd else 16., dt)
+                p.update({k:c[k] for k in ("x","z","yaw","speed")})
+                return
             target = -z * (23 * (TURBO_X if "turbo" in self.cheats else 1) if z < 0 else 8)
             change = (11 if z else 16)*dt
             v = c["speed"] + max(-change, min(change, target-c["speed"]))
@@ -549,15 +725,109 @@ class Room:
         self.started = CLOCK()
         self.chat_history = {}  # per name, survives reconnects so a rejoin can't reset the limit
         self.look_times = {}  # per name, last accepted look change (survives reconnects)
+        self.emote_times = {}  # per name, emote rate limit (survives reconnects)
         self.chat_all = deque()  # server-wide cap: many accounts can't flood everyone
         # Admin = a verified member (Unix account login) named here. Guests can never match: their
         # nicknames may not equal a local account name (see Identity.login).
         self.admins = set(args.admin)
         self.respawn_seconds = getattr(args, "respawn_delay", RESPAWN_SECONDS)
         self.cooldowns = {}  # ("car"|"crash", a, b) -> time until which that pair cannot damage again
-        self.cars = {i:dict(id=i,x=x,y=.07,z=z,yaw=0.,speed=0.,driver=0)
+        self.cars = {i:dict(id=i,x=x,y=.07,z=z,yaw=0.,speed=0.,driver=0,style=CAR_STYLES[i],slip=0.,drift=0,ai=0,parked=0)
                      for i,(x,z) in enumerate(starts, 1)}
         self.starts = starts
+        self.side = {}   # server-only state of traffic and parked cars, by car id
+        traffic = max(0, min(TRAFFIC_MAX, getattr(args, "traffic", 0)))
+        parked = max(0, min(len(PARKED_SPOTS), getattr(args, "parked", 0)))
+        for n in range(traffic):
+            self.add_side_car(TRAFFIC_ID+n, dict(loop=n % len(TRAFFIC_LOOPS), slot=n//len(TRAFFIC_LOOPS)))
+        for n in range(parked):
+            self.add_side_car(PARKED_ID+n, dict(spot=PARKED_SPOTS[n]))
+
+    def add_side_car(self, cid, side):
+        style = ("sedan", "buick", "cutlass", "wagon")[cid % 4]
+        self.cars[cid] = dict(id=cid, x=0., y=.07, z=0., yaw=0., speed=0., driver=0,
+                              style=style, slip=0., drift=0, ai=0, parked=0)
+        self.side[cid] = side
+        self.park_side_car(cid)
+
+    def park_side_car(self, cid):
+        """(Re)place a traffic car on its lane or a parked car at its curb."""
+        car, side = self.cars[cid], self.side[cid]
+        side.update(idle=0., wait=0., stun=0., taken=False)
+        if "spot" in side:
+            x, z, yaw = side["spot"]
+            car.update(parked=1)
+        else:
+            loop = TRAFFIC_LOOPS[side["loop"]]
+            i = (side["slot"]*2) % len(loop)
+            a, b = loop[i], loop[(i+1) % len(loop)]
+            x, z = (a[0]+b[0])/2, (a[1]+b[1])/2
+            yaw = math.atan2(-(b[0]-a[0]), -(b[1]-a[1]))
+            side["next"] = (i+1) % len(loop)
+            car.update(ai=1)
+        car.update(x=x, z=z, yaw=yaw % math.tau, speed=0., slip=0., drift=0, driver=0)
+
+    def lonely(self, car, reach):
+        return all(distance(car, q.body) > reach for q in self.players.values())
+
+    def step_traffic(self, dt, now):
+        for cid, side in self.side.items():
+            car = self.cars[cid]
+            if car["driver"]:
+                side["idle"] = 0.
+                continue
+            if not car["ai"]:
+                if side["taken"]:     # abandoned: goes back once nobody is around to see it
+                    side["idle"] += dt
+                    if side["idle"] > CAR_RECYCLE and self.lonely(car, 60.):
+                        self.park_side_car(cid)
+                continue
+            if now < side["stun"]:
+                car["speed"] = 0.
+                continue
+            loop = TRAFFIC_LOOPS[side["loop"]]
+            tx, tz = loop[side["next"]]
+            dx, dz = tx-car["x"], tz-car["z"]
+            dist = math.hypot(dx, dz)
+            if dist < 3.:
+                side["next"] = (side["next"]+1) % len(loop)
+                continue
+            fx, fz = heading(car["yaw"])
+            goal = TRAFFIC_CORNER if dist < 8. else TRAFFIC_SPEED
+            things = [o for o in self.cars.values() if o is not car]
+            things += [q.body for q in self.players.values() if not q.body["car"] and not q.down]
+            things += list(self.officers.values())
+            for o in things:
+                ox, oz = o["x"]-car["x"], o["z"]-car["z"]
+                if 0. < ox*fx+oz*fz < 9. and abs(oz*fx-ox*fz) < 2.:
+                    goal = 0.
+                    break
+            v = approach(car["speed"], goal, (6. if goal > car["speed"] else 24.)*dt)
+            want = math.atan2(-dx, -dz)
+            turn = (want-car["yaw"]+math.pi) % math.tau - math.pi
+            yaw = (car["yaw"] + max(-3.5*dt, min(3.5*dt, turn))) % math.tau
+            if clear_car(car["x"], car["z"], yaw):
+                car["yaw"] = yaw
+            move_car(car, -math.sin(car["yaw"])*v*dt, -math.cos(car["yaw"])*v*dt)
+            car["speed"] = v
+            side["wait"] = side["wait"]+dt if v < .5 else 0.
+            if side["wait"] > TRAFFIC_STUCK and self.lonely(car, 30.):
+                self.park_side_car(cid)
+
+    def take_car(self, player, car):
+        """Law side of getting into a traffic or parked car (the eight fleet cars are free to use)."""
+        side = self.side.get(car["id"])
+        if side is None:
+            return
+        kind = "traffic" if car["ai"] else "parked"
+        first = car["ai"] or not side["taken"]
+        side["taken"] = True
+        car.update(ai=0, parked=0)
+        if not first:
+            return
+        self.event(dict(type="carjack", id=player.body["id"], car=car["id"], kind=kind,
+                        x=round(car["x"], 2), z=round(car["z"], 2), yaw=round(car["yaw"], 3)))
+        self.crime(player, "carjack" if kind == "traffic" else "theft")
 
     def interact(self, player):
         if CLOCK()-player.last_action < .35 or player.down:
@@ -566,24 +836,27 @@ class Room:
         p = player.body
         if p["car"]:
             c = self.cars[p["car"]]
-            if c["driver"] != p["id"] or abs(c["speed"]) > 2:
+            if c["driver"] != p["id"] or math.hypot(c["speed"], c["slip"]) > 2:
                 return
             for side in (-2, 2):
                 x, z = c["x"]+side*math.cos(c["yaw"]), c["z"]-side*math.sin(c["yaw"])
                 if clear(x,z):
                     p.update(x=x, z=z, car=0, speed=0)
-                    c.update(driver=0, speed=0)
+                    c.update(driver=0, speed=0, slip=0., drift=0)
                     player.control = {}
                     return
         else:
-            c = min(self.cars.values(), key=lambda item:distance(p,item))
-            if not c["driver"] and distance(p,c) <= 3.8 and p["y"] < .2:
+            c = min((item for item in self.cars.values() if not item["driver"]),
+                    key=lambda item:distance(p,item), default=None)
+            if c and distance(p,c) <= 3.8 and p["y"] < .2 and not (c["ai"] and abs(c["speed"]) > 6):
                 c["driver"] = p["id"]
                 p.update(car=c["id"], x=c["x"], z=c["z"], yaw=c["yaw"], speed=0)
+                player.steer = 0.
                 player.armed = False   # boarding holsters: the pistol never reappears on exit
                 player.sync_roam()
                 player.control = {}
                 player.kick = [0., 0.]
+                self.take_car(player, c)
 
     def say(self, text, sender="Server", only=None):
         payload = json.dumps(dict(type="chat", id=0, sender=sender, text=text, nearby=False))
@@ -625,12 +898,12 @@ class Room:
         if p["car"]:
             c = self.cars.get(p["car"])
             if c and c["driver"] == p["id"]:
-                c.update(driver=0, speed=0.)
+                c.update(driver=0, speed=0., slip=0., drift=0)
             p["car"] = 0
         p["speed"] = 0.
         player.control = {}
 
-    def hurt(self, victim, amount, src, by=0):
+    def hurt(self, victim, amount, src, by=0, extra=None):
         """The only place hp goes down. amount is computed by the server, never by a client."""
         now = CLOCK()
         if victim.down or now < victim.invuln_until:
@@ -643,7 +916,7 @@ class Room:
         if attacker is not None and attacker is not victim and src in CRIME_POINTS and victim.heat == 0:
             self.crime(attacker, src if src != "crash" else "car")   # PvP assault or hit and run on a non-wanted player
         self.event(dict(type="hit", id=b["id"], by=by, src=src, dmg=amount, hp=victim.hp,
-                        x=round(b["x"], 2), z=round(b["z"], 2)))
+                        x=round(b["x"], 2), z=round(b["z"], 2), **(extra or {})))
         self.send_health(victim)
         if victim.down:
             victim.down_until = now + self.respawn_seconds
@@ -695,10 +968,50 @@ class Room:
                 if 1e-6 < d <= best_d and math.acos(max(-1., min(1., (dx*fx+dz*fz)/d))) <= PUNCH_ARC:
                     self.hit_officer(player, off)
                     break
-        if best and self.hurt(best, PUNCH_DAMAGE, "melee", p["id"]):
+        if best:
             dx, dz = best.body["x"]-p["x"], best.body["z"]-p["z"]
             d = math.hypot(dx, dz) or 1.
-            best.kick = [dx/d*PUNCH_KNOCK, dz/d*PUNCH_KNOCK]
+            kx, kz = dx/d*PUNCH_KNOCK, dz/d*PUNCH_KNOCK
+            if self.hurt(best, PUNCH_DAMAGE, "melee", p["id"],
+                         dict(kx=round(kx, 2), kz=round(kz, 2), speed=PUNCH_KNOCK, knock=1)) and not best.down:
+                best.kick = [kx, kz]
+
+    def shove(self, player):
+        """A push with no damage and no crime. Short cooldowns for both sides so it cannot pin anyone."""
+        now, p = CLOCK(), player.body
+        if player.down or p["car"] or now - player.last_shove < SHOVE_COOLDOWN:
+            return
+        player.last_shove = now
+        fx, fz = heading(p["yaw"])
+        for other in self.players.values():
+            o = other.body
+            if other is player or other.down or o["car"] or abs(o["y"]-p["y"]) > 1.2 \
+                    or now < other.invuln_until or now - other.shoved_at < SHOVE_VICTIM_COOLDOWN:
+                continue
+            dx, dz = o["x"]-p["x"], o["z"]-p["z"]
+            d = math.hypot(dx, dz)
+            if 1e-6 < d <= SHOVE_REACH and math.acos(max(-1., min(1., (dx*fx+dz*fz)/d))) <= SHOVE_ARC \
+                    and seg_clear(p["x"], p["z"], o["x"], o["z"]):
+                other.shoved_at = now
+                other.kick = [dx/d*SHOVE_KNOCK, dz/d*SHOVE_KNOCK]
+                self.event(dict(type="shove", id=p["id"], vid=o["id"],
+                                kx=round(other.kick[0], 2), kz=round(other.kick[1], 2)))
+                return
+
+    def emote(self, player, kind):
+        """taunt / wave / talk gesture, relayed to players nearby. kind is from a fixed list only."""
+        if not isinstance(kind, str) or kind not in EMOTES or player.down or player.muted:
+            return
+        if len(self.emote_times) > 512:
+            now = CLOCK()
+            self.emote_times = {k: q for k, q in self.emote_times.items() if q and q[-1] > now-EMOTE_LIMIT[1]}
+        if not allow(self.emote_times.setdefault(player.body["name"].casefold(), deque()), *EMOTE_LIMIT):
+            return
+        p = player.body
+        data = dict(type="emote", id=p["id"], kind=kind)
+        for other in list(self.players.values()):
+            if distance(p, other.body) <= EMOTE_RANGE:
+                self.event(data, only=other)
 
     # ------------------------------------------------------------------ contacts
     def place(self, car, pose):
@@ -720,6 +1033,8 @@ class Room:
         cars = list(self.cars.values())
         for i, a in enumerate(cars):
             for b in cars[i+1:]:
+                if abs(a["x"]-b["x"]) > 16 or abs(a["z"]-b["z"]) > 16:
+                    continue
                 pa, pb = prev[("c", a["id"])], prev[("c", b["id"])]
                 ca, cb = (a["x"], a["z"], a["yaw"]), (b["x"], b["z"], b["yaw"])
                 n = sweep_steps(math.hypot(ca[0]-pa[0], ca[1]-pa[1]), math.hypot(cb[0]-pb[0], cb[1]-pb[1]))
@@ -747,12 +1062,18 @@ class Room:
                         for car, other in ((a, b), (b, a)):
                             driver = self.players.get(car["driver"])
                             if driver:
-                                self.hurt(driver, dmg, "crash", other["driver"])
+                                self.hurt(driver, dmg, "crash", other["driver"],
+                                          dict(speed=round(rel, 2), knock=0, car=car["id"]))
                     sa = .25*va+.35*(ha[0]*hb[0]+ha[1]*hb[1])*vb
                     sb = .25*vb+.35*(ha[0]*hb[0]+ha[1]*hb[1])*va
                     a["speed"], b["speed"] = [max(-SPEED_LIMIT, min(SPEED_LIMIT, v)) for v in (sa, sb)]
                 else:
                     a["speed"], b["speed"] = a["speed"]*.5, b["speed"]*.5
+                for car in (a, b):
+                    if car["ai"] and rel >= CRASH_MIN_SPEED:
+                        self.side[car["id"]]["stun"] = CLOCK() + TRAFFIC_STUN
+                a["slip"] *= .3
+                b["slip"] *= .3
 
     def resolve_car_people(self, prev):
         circ = lambda q: car_circles(*q)
@@ -760,10 +1081,9 @@ class Room:
         for car in self.cars.values():
             pc = prev[("c", car["id"])]
             cc = (car["x"], car["z"], car["yaw"])
-            speed = abs(car["speed"])
             for player in self.players.values():
                 p = player.body
-                if player.down or p["car"] or p["y"] > 1.6:
+                if player.down or p["car"] or p["y"] > 1.6 or abs(p["x"]-car["x"]) > 12 or abs(p["z"]-car["z"]) > 12:
                     continue
                 pp = prev[("p", p["id"])]
                 pcur = (p["x"], p["z"], 0.)
@@ -774,22 +1094,29 @@ class Room:
                     continue
                 fx, fz = heading(car["yaw"])
                 sign = 1. if car["speed"] >= 0 else -1.
+                speed = math.hypot(car["speed"], car["slip"])
                 hit = car["driver"] and speed >= CAR_HIT_MIN_SPEED
+                side = (p["x"]-car["x"])*fz*-1+(p["z"]-car["z"])*fx  # lateral side of the car's path
+                lat = 1. if side >= 0 else -1.
+                kv = min(KNOCK_MAX, .6*speed)
+                kx, kz = fx*sign*kv-fz*lat*2.5, fz*sign*kv+fx*lat*2.5
+                m = math.hypot(kx, kz)
+                if m > KNOCK_MAX:
+                    kx, kz = kx/m*KNOCK_MAX, kz/m*KNOCK_MAX
                 if hit:
                     dmg = CAR_HIT_BASE+(speed-CAR_HIT_MIN_SPEED)*CAR_HIT_PER_MS
                     if self.cooled(("car", car["id"], p["id"]), CAR_HIT_COOLDOWN):
-                        self.hurt(player, dmg, "car", car["driver"])
-                        side = (p["x"]-car["x"])*fz*-1+(p["z"]-car["z"])*fx  # lateral side of the car's path
-                        lat = 1. if side >= 0 else -1.
-                        kv = min(KNOCK_MAX, .6*speed)
-                        kx, kz = fx*sign*kv-fz*lat*2.5, fz*sign*kv+fx*lat*2.5
-                        m = math.hypot(kx, kz)
-                        if m > KNOCK_MAX:
-                            kx, kz = kx/m*KNOCK_MAX, kz/m*KNOCK_MAX
+                        self.hurt(player, dmg, "car", car["driver"], dict(
+                            kx=round(kx, 2), kz=round(kz, 2), speed=round(speed, 2),
+                            knock=2 if speed >= KNOCKDOWN_SPEED else 1, car=car["id"]))
                         player.kick = [kx, kz]
                         car["speed"] *= .9
-                elif k > 0:
-                    p["x"], p["z"] = path_p[k-1][0], path_p[k-1][1]  # walked into it: stop at the edge
+                else:
+                    if car["driver"] and speed >= BUMP_MIN_SPEED and self.cooled(("bump", car["id"], p["id"]), 1.5):
+                        self.event(dict(type="bump", id=p["id"], car=car["id"], speed=round(speed, 2),
+                                        kx=round(kx, 2), kz=round(kz, 2)))
+                    if k > 0:
+                        p["x"], p["z"] = path_p[k-1][0], path_p[k-1][1]  # walked into it: stop at the edge
                 depth, nx, nz = penetration(car_circles(*cc), CAR_R, ((p["x"], p["z"]),), PLAYER_R)
                 if depth > 0:
                     move(p, nx*min(1.5, depth+.02), nz*min(1.5, depth+.02), PLAYER_R)
@@ -800,7 +1127,7 @@ class Room:
         for i, a in enumerate(live):
             for b in live[i+1:]:
                 A, B = a.body, b.body
-                if abs(A["y"]-B["y"]) > 1.2:
+                if abs(A["y"]-B["y"]) > 1.2 or abs(A["x"]-B["x"]) > 6 or abs(A["z"]-B["z"]) > 6:
                     continue
                 pa, pb = prev[("p", A["id"])], prev[("p", B["id"])]
                 ca, cb = (A["x"], A["z"], 0.), (B["x"], B["z"], 0.)
@@ -830,6 +1157,8 @@ class Room:
         prev.update({("p", q.body["id"]): (q.body["x"], q.body["z"], 0.) for q in self.players.values()})
         for player in self.players.values():
             player.step(self.cars, dt)
+        if self.players:
+            self.step_traffic(dt, now)
         self.contacts(prev)
         self.tick_roam(dt, now)
         for player in self.players.values():
@@ -842,21 +1171,30 @@ class Room:
     # ------------------------------------------------ crimes, police, cork pistol, courier (ROAM.md)
     def crime(self, player, kind):
         before = player.heat
-        player.wanted = min(float(HEAT_MAX), player.wanted + CRIME_POINTS[kind])
+        now, points = CLOCK(), CRIME_POINTS[kind]
+        if before < 3:
+            target = min(3., player.wanted + points)
+        else:   # the top three stars come one at a time
+            target = player.wanted + (1. if now - player.escalated >= HEAT_STEP_SECONDS else 0.)
+        player.wanted = max(player.wanted, min(float(CRIME_CAP[kind]), target))
         player.unseen = 0.
         player.sync_roam()
         if player.heat > before:
+            player.escalated = now
+            if player.heat >= POLICE_FIRE_HEAT > before:
+                self.say("Police: corks loaded. Break line of sight or keep sprinting.", "Police", only=player)
             self.say("Police: you are wanted (heat %d). Break line of sight, outrun them, or lie low." % player.heat, "Police", only=player)
 
     def clear_roam(self, player, delivery_too=True):
         player.wanted = player.unseen = 0.
+        player.escalated, player.police_hits = -1e9, 0
         if delivery_too:
             player.delivery = None
         player.sync_roam()
 
     def new_officer(self, x, z, temp=False, target=0):
         o = dict(id=self.next_officer, x=x, z=z, yaw=0., speed=0., target=target,
-                 ai=dict(temp=temp, goal=None, route=[], repath=0., stuck=0., stagger=0., arrest=0., scan=0., idle=0., free=0.))
+                 ai=dict(temp=temp, goal=None, route=[], repath=0., stuck=0., stagger=0., arrest=0., scan=0., idle=0., free=0., fire=0.))
         self.next_officer += 1
         self.officers[o["id"]] = o
         return o
@@ -874,7 +1212,7 @@ class Room:
             if pl.down or pl.heat == 0:
                 continue
             d = distance(o, pl.body)
-            if d > OFFICER_CALL:
+            if d > OFFICER_CALL + (20. if pl.heat >= 5 else 0.):
                 continue
             seen = d <= OFFICER_SIGHT and seg_clear(o["x"], o["z"], pl.body["x"], pl.body["z"], 0.)
             if seen:
@@ -907,22 +1245,24 @@ class Room:
             ai["scan"] = .25
             self.officer_pick_target(o)
         target = self.players.get(o["target"])
-        if target and (target.down or target.heat == 0 or distance(o, target.body) > OFFICER_DROP):
+        if target and (target.down or target.heat == 0 or distance(o, target.body) > OFFICER_DROP + (20. if target.heat >= 5 else 0.)):
             o["target"], target = 0, None
         goal, speed = None, 0.
         if target:
             ai["free"] = 0.
             tb = target.body
             d = distance(o, tb)
-            speed = OFFICER_RUN3 if target.heat >= 3 else OFFICER_RUN
+            speed = OFFICER_SPEEDS[target.heat]
             cornered = d <= ARREST_RANGE and not (tb["car"] and abs(tb["speed"]) > 2)
             if cornered:
                 ai["arrest"] += dt
-                if ai["arrest"] >= ARREST_SECONDS:
+                if ai["arrest"] >= ARREST_TIMES[target.heat]:
                     self.arrest(target)
                     ai["arrest"] = 0.
                 return
             ai["arrest"] = max(0., ai["arrest"]-dt)
+            if self.police_fire(o, target, d, now):
+                return
             if d < 25 and seg_clear(o["x"], o["z"], tb["x"], tb["z"], .3):
                 goal, ai["route"] = (tb["x"], tb["z"]), []
             else:
@@ -969,6 +1309,31 @@ class Room:
             ai["stuck"], ai["route"], ai["goal"] = 0., [], None
             ai["repath"] = 0.
 
+    def police_fire(self, o, target, d, now):
+        """Cork sidearm at POLICE_FIRE_HEAT and above. True when the target was arrested by it."""
+        ai, b = o["ai"], target.body
+        if target.heat < POLICE_FIRE_HEAT or b["car"] or d > POLICE_FIRE_RANGE or now < ai["fire"] \
+                or now < target.invuln_until or not seg_clear(o["x"], o["z"], b["x"], b["z"]):
+            return False
+        ai["fire"] = now + POLICE_FIRE_COOLDOWN
+        o["yaw"] = math.atan2(-(b["x"]-o["x"]), -(b["z"]-o["z"]))
+        hit = b["speed"] < POLICE_FIRE_DODGE
+        self.event(dict(type="officer_shot", officer=o["id"], x=round(o["x"], 2), z=round(o["z"], 2),
+                        tx=round(b["x"], 2), tz=round(b["z"], 2), vid=b["id"], hit=hit))
+        if not hit:
+            return False
+        if now - target.police_hit_at > POLICE_HIT_MEMORY:
+            target.police_hits = 0
+        target.police_hit_at = now
+        target.police_hits += 1
+        if target.police_hits >= POLICE_HITS:
+            self.arrest(target)
+            return True
+        amount = min(POLICE_DAMAGE, target.hp - 1)   # police corks never put anyone down
+        if amount > 0:
+            self.hurt(target, amount, "police")
+        return False
+
     def tick_roam(self, dt, now):
         if not self.players:
             self.officers.clear()
@@ -985,13 +1350,13 @@ class Room:
             self.new_officer(*pt.nodes[random.choice(pt.rockville)])   # the small town has its own deputy while someone is there
         self.reinforce_t -= dt
         if self.reinforce_t <= 0:
-            self.reinforce_t = 8.
+            self.reinforce_t = min([REINFORCE_SECONDS[pl.heat] for pl in self.players.values()] or [8.])
             for pl in self.players.values():
                 if pl.down or pl.heat < 2 or len(self.officers) >= OFFICERS_MAX or not self.officer_count:
                     continue
                 have = sum(1 for o in self.officers.values() if o["target"] == pl.body["id"])
                 spots = [n for n in pt.nodes if 40 <= math.hypot(n[0]-pl.body["x"], n[1]-pl.body["z"]) <= 75]
-                if have < pl.heat and spots:
+                if have < OFFICER_WANT[pl.heat] and spots:
                     self.new_officer(*random.choice(spots), temp=True, target=pl.body["id"])
         for o in list(self.officers.values()):
             self.officer_step(o, pt, dt, now)
@@ -1000,7 +1365,7 @@ class Room:
         for pl in self.players.values():
             if pl.heat:
                 pl.unseen += dt
-                if pl.unseen >= HEAT_DECAY_SECONDS:
+                if pl.unseen >= (HEAT_DECAY_HIGH if pl.heat > 3 else HEAT_DECAY_SECONDS):
                     pl.unseen, pl.wanted = 0., max(0., pl.wanted-1.)
                     if pl.heat == 0:
                         self.say("Police: you lost them. Stay out of trouble.", "Police", only=pl)
@@ -1078,7 +1443,7 @@ class Room:
         ox, oz = p["x"], p["z"]
         ex, ez = ox + fx*SHOT_RANGE, oz + fz*SHOT_RANGE
         reach, cover = SHOT_RANGE, False
-        for box in MAP:   # cover: the first footprint on the ray stops the shot
+        for box in BOXES.near(min(ox, ex), min(oz, ez), max(ox, ex), max(oz, ez)):   # cover: the first footprint on the ray stops the shot
             t = seg_box_t(ox, oz, ex, ez, box)
             if t is not None and t*SHOT_RANGE < reach:
                 reach, cover = t*SHOT_RANGE, True
@@ -1181,7 +1546,13 @@ class Room:
                     rider = self.players[car["driver"]]
                     rider.body.update(car=0, speed=0)
                     rider.control = {}
-                car.update(x=x, z=z, yaw=0., speed=0., driver=0)
+                car.update(x=x, z=z, yaw=0., speed=0., driver=0, slip=0., drift=0)
+            for cid in self.side:
+                if self.cars[cid]["driver"] in self.players:
+                    rider = self.players[self.cars[cid]["driver"]]
+                    rider.body.update(car=0, speed=0)
+                    rider.control = {}
+                self.park_side_car(cid)
             print(f"admin {name}: reset cars", flush=True)
 
     def handle(self, player, msg):
@@ -1196,6 +1567,10 @@ class Room:
             self.interact(player)
         elif kind == "punch":
             self.punch(player)
+        elif kind == "shove":
+            self.shove(player)
+        elif kind == "emote":
+            self.emote(player, msg.get("kind"))
         elif kind == "equip":
             self.equip(player, msg.get("armed"))
         elif kind == "shoot":
@@ -1267,7 +1642,8 @@ class Room:
             self.players[pid] = player
             writer = asyncio.create_task(player.writer(ws))
             welcome = dict(type="welcome", id=pid, profile=player.profile, admin=player.admin,
-                           hp=player.hp, max_hp=MAX_HP)
+                           hp=player.hp, max_hp=MAX_HP, max_heat=HEAT_MAX, interiors=WALK_INS,
+                           tick=self.args.tick)
             if "look" in player.body:
                 welcome["look"] = player.body["look"]
             player.enqueue(json.dumps(welcome))
@@ -1285,7 +1661,7 @@ class Room:
                     self.chat_history = {k: q for k, q in self.chat_history.items() if q and q[-1] > CLOCK()-30}
                 for car in self.cars.values():
                     if car["driver"] == pid:
-                        car.update(driver=0, speed=0.)
+                        car.update(driver=0, speed=0., slip=0., drift=0)
                 self.users.logout(ident, player.save())
                 with contextlib.suppress(asyncio.CancelledError):
                     await writer
@@ -1295,6 +1671,7 @@ class Room:
     async def simulate(self):
         dt = 1/self.args.tick
         last_save = CLOCK()
+        due = CLOCK()
         while True:
             start = CLOCK()
             self.tick(dt)
@@ -1302,17 +1679,20 @@ class Room:
                 bodies = [p.body for p in self.players.values()]
                 cars = list(self.cars.values())
                 def compact(row):
-                    return {k:round(v,3) if isinstance(v,float) else v for k,v in row.items()}
+                    return {k:round(v,2) if isinstance(v,float) else v for k,v in row.items()}
                 officers = [compact({k: o[k] for k in ("id", "x", "z", "yaw", "speed", "target")}) for o in self.officers.values()]
                 payload = json.dumps(dict(type="state", players=list(map(compact,bodies)),
-                                          cars=list(map(compact,cars)), officers=officers), separators=(",",":"))
+                                          cars=[compact(wire_car(c)) for c in cars], officers=officers),
+                                     separators=(",",":"))
                 for player in self.players.values():
                     player.enqueue(payload)
                 if start - last_save > 30:
                     for player in self.players.values():
                         self.users.save(player.identity, player.save())
                     last_save = start
-            await asyncio.sleep(max(0,dt-CLOCK()+start))
+            # fixed schedule: sleeping "dt minus work" drifts low at 30 Hz
+            due = max(due + dt, CLOCK() - dt)
+            await asyncio.sleep(max(0, due-CLOCK()))
 
 
 async def main(args):
@@ -1355,13 +1735,17 @@ if __name__ == "__main__":
     parser.add_argument("--guest-port", type=int, default=0)
     parser.add_argument("--data", type=Path, default=Path.home()/".local/share/autoe/profiles")
     parser.add_argument("--limit", type=int, choices=range(1,33), default=16)
-    parser.add_argument("--tick", type=int, choices=range(10,31), default=20)
+    parser.add_argument("--tick", type=int, choices=range(10,31), default=TICK_DEFAULT)
     parser.add_argument("--admin", action="append", default=["ag"],
                         help="verified member name with admin rights (repeatable; default: ag)")
     parser.add_argument("--respawn-delay", type=float, default=RESPAWN_SECONDS,
                         help="seconds a downed player waits before respawning (0.2-30)")
     parser.add_argument("--officers", type=int, choices=range(0, OFFICERS_BASE+3), default=OFFICERS_BASE,
                         help="roaming foot officers (0 turns the police off)")
+    parser.add_argument("--traffic", type=int, choices=range(0, TRAFFIC_MAX+1), default=TRAFFIC_DEFAULT,
+                        help="AI traffic cars (0 turns traffic off)")
+    parser.add_argument("--parked", type=int, choices=range(0, len(PARKED_SPOTS)+1), default=PARKED_DEFAULT,
+                        help="stealable parked cars")
     parser.add_argument("--cert")
     parser.add_argument("--key")
     parser.add_argument("--origin", action="append", default=[])

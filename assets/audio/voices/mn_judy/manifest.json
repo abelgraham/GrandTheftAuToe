@@ -1,0 +1,99 @@
+{
+  "character": "mn_judy",
+  "voice_id": "EXAVITQu4vr4xnSDxMaL",
+  "model_id": "eleven_multilingual_v2",
+  "test_id": "bump_judy.0",
+  "lines": [
+    {
+      "id": "bump_judy.0",
+      "text": "Oh! Ope, sorry, hon.",
+      "audio": "res://assets/audio/voices/mn_judy/bump_judy.0.res",
+      "request_sha256": "f4b1788e106b4c33536ab48c9ccd0dc1c214183798aa332c3c69e0aecd0a0f9b",
+      "audio_sha256": "070f1edbf87efa70a2e5a5ca0a872064748bd9a99d83426a39a405975b351c88"
+    },
+    {
+      "id": "bump_judy.1",
+      "text": "Oh, I'm fine. I'm fine. You're fine? Good.",
+      "audio": "res://assets/audio/voices/mn_judy/bump_judy.1.res",
+      "request_sha256": "406eadca87fb5ec0285a8bac8d7a221afd90807d3a707d403592ccd2247ece8e",
+      "audio_sha256": "80f1d4f10c670d416dd9a4187d0941461dff25cb6c0698a84d633b2135e9d51a"
+    },
+    {
+      "id": "bump_judy.2",
+      "text": "No, you go. Really. I insist. Go.",
+      "audio": "res://assets/audio/voices/mn_judy/bump_judy.2.res",
+      "request_sha256": "07db72c978617c6b642c1c84fcb845ff49108284ad0cafb5b1df213024903a42",
+      "audio_sha256": "a23948b3515ddb6e813d1a57292bf976ed4551ac58c931aebdb4970d6a2f97a0"
+    },
+    {
+      "id": "bump_judy.3",
+      "text": "Well, that was a surprise.",
+      "audio": "res://assets/audio/voices/mn_judy/bump_judy.3.res",
+      "request_sha256": "f700811050afacddc959edd2dbc9bd7dbcb7253ccd55d5e1789f7af349ee5fe1",
+      "audio_sha256": "26f4fafb1eeea0c9eaf4b742a8e4b33877ac53705579e0606ac214d2b12f60c2"
+    },
+    {
+      "id": "bump_judy.4",
+      "text": "Sorry, sorry. I was in my own little world.",
+      "audio": "res://assets/audio/voices/mn_judy/bump_judy.4.res",
+      "request_sha256": "dd4c1641b1520765ab73579c731a83bb829616d44c5596e4e6dcb531895ae5b5",
+      "audio_sha256": "011ce9b1f8d104e40cf7939f7d3cff789dc16ed10a4fef39fd910840b661b109"
+    },
+    {
+      "id": "bump_judy.5",
+      "text": "Uff da, my heart.",
+      "audio": "res://assets/audio/voices/mn_judy/bump_judy.5.res",
+      "request_sha256": "342b2499a2e045be16b8518ca026989b567c79fba61fa161c9c94140c4198215",
+      "audio_sha256": "8531c9c5a33eb5f46f6a3ba52eaa8ac40c2d5acca7fc13f1472c1183ed73ebfd"
+    },
+    {
+      "id": "bump_apology_judy.0",
+      "text": "Oh, it's no trouble. Truly. I've got a bruise from worse.",
+      "audio": "res://assets/audio/voices/mn_judy/bump_apology_judy.0.res",
+      "request_sha256": "479e7d456833ef0719dd8ef3fef137795300d3484cf81d04738ab7aaa7f0a7bf",
+      "audio_sha256": "adc17caaed16ce420695c44316fe6cd1cd67163deb29bda6ee728e3dbd0994e9"
+    },
+    {
+      "id": "bump_apology_judy.1",
+      "text": "Don't give it a thought, dear.",
+      "audio": "res://assets/audio/voices/mn_judy/bump_apology_judy.1.res",
+      "request_sha256": "d7c04d35a388f3b6b89c23a591c80a5de99cf5ea9c52b5c8df0dcff671f44fca",
+      "audio_sha256": "0ecf8c90bd7ff5fb335c1ebea549127c3b0e96c6ad8bd32e592a95cae7bdf4c2"
+    },
+    {
+      "id": "bump_apology_judy.2",
+      "text": "That's all right. We'll call it even.",
+      "audio": "res://assets/audio/voices/mn_judy/bump_apology_judy.2.res",
+      "request_sha256": "76a91049a6cbec20f267e88ede0af4228ea46c4c4d764e2000ad0755981fca66",
+      "audio_sha256": "89dc044dd59816a894f70d321d375a562cb802b05b7f5fc73bcf12c273496fb2"
+    },
+    {
+      "id": "bump_irritated_judy.0",
+      "text": "I'm sure you didn't mean it. Mostly sure.",
+      "audio": "res://assets/audio/voices/mn_judy/bump_irritated_judy.0.res",
+      "request_sha256": "5b60cbf8ba3f1f01875a7dd56ab11940f3c50de4a183f559f6d80a7f26f8f039",
+      "audio_sha256": "ceef4c19090068478ce724e1520f980aff0b5912d571967d051d15f291c67cf3"
+    },
+    {
+      "id": "bump_irritated_judy.1",
+      "text": "Hm. Well. That's different.",
+      "audio": "res://assets/audio/voices/mn_judy/bump_irritated_judy.1.res",
+      "request_sha256": "9aaa19f37e9abaaed951e67ae05e3a9a7618d44f690d73eb8468244aff8bb8fd",
+      "audio_sha256": "07144a0e62fddae20446706acee5404d53892c2785e3760a4e74d9426bdcd642"
+    },
+    {
+      "id": "bump_irritated_judy.2",
+      "text": "I'm going to take a real deep breath here.",
+      "audio": "res://assets/audio/voices/mn_judy/bump_irritated_judy.2.res",
+      "request_sha256": "166f99187fb644c452c2879e4dfee5717fcbac244b409aa1242590a32d2e49a4",
+      "audio_sha256": "dab893e28ef128907d44ebf08d03c6664a9fba1e4ab3b8d5f0de5276f3f7b9c1"
+    },
+    {
+      "id": "bump_irritated_judy.3",
+      "text": "Some people. I won't say who.",
+      "audio": "res://assets/audio/voices/mn_judy/bump_irritated_judy.3.res",
+      "request_sha256": "cc5da82bd49c941d1fd246c732b1a7b2298bbda45aaf94f9f3749679c757e18f",
+      "audio_sha256": "2ad6c67fc379b57383c01593f6c90cfb13cce277a5305d8d95db7e8d9e5ef638"
+    }
+  ]
+}

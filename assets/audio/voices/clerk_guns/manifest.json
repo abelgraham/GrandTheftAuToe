@@ -1,0 +1,29 @@
+{
+  "character": "clerk_guns",
+  "voice_id": "nPczCjzI2devNBz1zQrb",
+  "model_id": "eleven_multilingual_v2",
+  "test_id": "npc.clerk_greet_guns.0",
+  "lines": [
+    {
+      "id": "npc.clerk_greet_guns.0",
+      "text": "Welcome to Walleye Arms. Corks only, please.",
+      "audio": "res://assets/audio/voices/clerk_guns/npc.clerk_greet_guns.0.res",
+      "request_sha256": "986636a39ce158bc55d1165d5b0056661ca64128e2d6150e3bc089b345f7af46",
+      "audio_sha256": "f9f197d997b77461c04c61dda6e5d4c81247caa5d9973bdfd072b58805e9ca16"
+    },
+    {
+      "id": "npc.clerk_greet_guns.1",
+      "text": "Looking for something loud or something louder?",
+      "audio": "res://assets/audio/voices/clerk_guns/npc.clerk_greet_guns.1.res",
+      "request_sha256": "3216e1c04ebf6f4a679b5b08d308d9bbd674203f0ac543050004696e7c4130a8",
+      "audio_sha256": "bf70d32434353eab0bf0908ba5c07ad094c63c7f32a5c98649a3eaf7750b9c57"
+    },
+    {
+      "id": "npc.clerk_greet_guns.2",
+      "text": "No refunds on regret.",
+      "audio": "res://assets/audio/voices/clerk_guns/npc.clerk_greet_guns.2.res",
+      "request_sha256": "b321f8d9c66ffd968e61a12471702a74ed0b5daa26231fcf1f4fcb91953a996f",
+      "audio_sha256": "d22a6fa6f9268560ea01fdcc26f385dcbcff4d6bf4e1592ce4bdc82c58aaad13"
+    }
+  ]
+}

@@ -36,7 +36,8 @@ static func radio_autostart() -> bool:
 # ---------------------------------------------------------------- economy
 const START_CASH := 40
 const PAYMENT_DUE := 300
-const FUND_GOAL := 1500
+const FUND_GOAL := 1500        # Johnny's chair: optional side quest
+const SHOW_GOAL := 200         # main goal: Steel Toe Morning Show earnings
 const ENVELOPE_CASH := 450
 const MISSION_REWARD := 100
 const QUICK_CONTRIBUTION := 100
@@ -93,16 +94,29 @@ const DOG_STUCK_SECONDS := 3.0
 const DISTRACT_DURATION := 12.0
 
 # ----------------------------------------------------------------- police
-const MAX_HEAT := 3
+const MAX_HEAT := 6
 const WITNESS_RANGE := 25.0
 const WITNESS_REPORT_DELAY := 2.0
 const COP_SIGHT_RANGE := 45.0
 const COP_SIGHT_RANGE_NIGHT_FACTOR := 1.0
 const PURSUIT_LOST_AFTER := 1.5      # seconds without sight before SEARCH
-const HIDE_TIME_TO_CLEAR := [0.0, 14.0, 20.0, 28.0]  # indexed by heat
+const HIDE_TIME_TO_CLEAR := [0.0, 14.0, 20.0, 28.0, 36.0, 44.0, 52.0]  # indexed by heat
 const PURSUIT_ESCALATION_TIME := 45.0  # continuous sight raises heat
-const MAX_CARS := [0, 1, 2, 3]
-const MAX_OFFICERS := [0, 1, 2, 3]
+const MAX_CARS := [0, 1, 2, 3, 4, 4, 5]   # driven units only; parked cruisers/roadblocks do not count
+const MAX_OFFICERS := [0, 1, 2, 3, 4, 5, 6]
+const POLICE_SPEED_STEPS := [0.0, 1.0, 2.0, 3.2, 3.5, 3.8, 4.2]  # x POLICE_CAR_SPEED_PER_HEAT
+const SPAWN_INTERVALS := [3.0, 3.0, 3.0, 2.5, 2.5, 2.0, 1.5]
+const SEARCH_RADIUS := [0.0, 30.0, 40.0, 55.0, 70.0, 85.0, 100.0]  # minimap circle; police search inside it
+const SEARCH_GAP := [1.0, 1.0, 1.0, 0.85, 0.7, 0.55, 0.35]  # multiplies the pause between search moves
+const LEVEL_POINTS := [0.0, 1.0, 3.0, 6.0, 10.0, 15.0, 21.0]  # crime points needed per star
+const MAX_PARKED_CRUISERS := 4
+const ROADBLOCK_HEAT := 4
+const ROADBLOCK_INTERVAL := 25.0
+const ARMED_HEAT := 4       # officers carry cork sidearms without provocation
+const RAM_HEAT := 3
+const AIR_HEAT := 5         # helicopter
+const RAMPAGE_WINDOW := 90.0
+const ARREST_FINE_PER_STAR := 0.25  # extra share of the base fine per star above 1
 const UNIT_SPAWN_INTERVAL := 3.0
 const UNIT_MIN_SPAWN_DISTANCE := 70.0
 const UNIT_DESPAWN_DISTANCE := 150.0
@@ -120,17 +134,20 @@ const OFFICER_DISTRACT_COOLDOWN := 10.0  # the same officer cannot be distracted
 const OFFICER_LURE_DISTANCE := 14.0
 
 # What each crime is and how much heat it carries when reported.
+## heat = stars the first report sets at once; points accumulate toward LEVEL_POINTS;
+## cap = the most this kind of crime can push the level to (mischief stays 1-2).
 const CRIMES := {
-	"car_theft": {"label": "Car theft", "heat": 1},
-	"robbery": {"label": "Robbery", "heat": 1},
-	"theft_job": {"label": "Petty theft", "heat": 1},
-	"assault": {"label": "Assault", "heat": 1},
-	"hit_and_run": {"label": "Hit and run", "heat": 1},
-	"gunfire": {"label": "Gunfire", "heat": 1},
-	"assault_officer": {"label": "Assaulting an officer", "heat": 1},
-	"officer_down": {"label": "Officer down", "heat": 1},
-	"carjacking": {"label": "Carjacking", "heat": 1},
-	"police_car_theft": {"label": "Stealing a police car", "heat": 1},
+	"car_theft": {"label": "Car theft", "heat": 1, "points": 1.0, "cap": 2},
+	"robbery": {"label": "Robbery", "heat": 1, "points": 2.0, "cap": 3},
+	"bank_robbery": {"label": "Bank robbery", "heat": 3, "points": 6.0, "cap": 5},
+	"theft_job": {"label": "Petty theft", "heat": 1, "points": 1.0, "cap": 2},
+	"assault": {"label": "Assault", "heat": 1, "points": 1.0, "cap": 2, "violent": true},
+	"hit_and_run": {"label": "Hit and run", "heat": 1, "points": 1.0, "cap": 2, "violent": true},
+	"gunfire": {"label": "Gunfire", "heat": 1, "points": 1.5, "cap": 3, "violent": true},
+	"assault_officer": {"label": "Assaulting an officer", "heat": 1, "points": 2.0, "cap": 4, "violent": true},
+	"officer_down": {"label": "Officer down", "heat": 2, "points": 3.0, "cap": 6, "violent": true},
+	"carjacking": {"label": "Carjacking", "heat": 1, "points": 1.5, "cap": 3},
+	"police_car_theft": {"label": "Stealing a police car", "heat": 1, "points": 2.0, "cap": 4},
 }
 
 # ------------------------------------------------------------------ world
@@ -151,6 +168,7 @@ const LOC := {
 	"rockville_coop": TownLayout.ROCKVILLE_COOP_DOOR,   # outside the Co-op door on Main Street (Rockville)
 	"garage_fence": Vector3(30, 0, -8.0),
 	"safehouse": Vector3(30, 0.1, -6.5),
+	"aaron_home": Vector3(-50, 0, -12.5),   # outside Aaron's front door
 }
 
 ## Interaction points 1.5 m outside the front doors in WorldBuilder.

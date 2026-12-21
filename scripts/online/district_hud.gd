@@ -1,11 +1,12 @@
 extends Control
 ## North-up overview, driven only by online snapshots and the local camera.
 const District := preload("res://scripts/online/district.gd")
-const BG := Color("#071522e6")
-const ICE := Color("#88daef")
-const GOLD := Color("#ffda79")
-const ALERT := Color("#ff7763")
-const ROAD := Color("#668299")
+const K = preload("res://scripts/ui/ui_kit.gd")   # same palette as the story HUD and menus
+const BG := Color(0.039, 0.051, 0.067, 0.88)     # STEEL_900
+const ICE := Color("#aab5c0")                      # STEEL_200: secondary text
+const GOLD := Color("#f3cb63")                     # GOLD_HI
+const ALERT := Color("#ef6a5c")
+const ROAD := Color("#7f8c9a")
 const SCALE := .73
 var view: Node
 var _base := Vector2.ZERO
@@ -30,7 +31,34 @@ func _road(x: float, z: float, x2: float, z2: float) -> void:
 
 
 func _text(at: Vector2, content: String, tint: Color, height := 15) -> void:
+	draw_string_outline(ThemeDB.fallback_font, at, content, HORIZONTAL_ALIGNMENT_LEFT, -1, height, 3, Color(0, 0, 0, 0.7))
 	draw_string(ThemeDB.fallback_font, at, content, HORIZONTAL_ALIGNMENT_LEFT, -1, height, tint)
+
+
+## Sharp steel plate with a coloured left bar.
+func _plate(r: Rect2, accent: Color) -> void:
+	draw_rect(r, BG)
+	draw_rect(Rect2(r.position, Vector2(3, r.size.y)), accent)
+	draw_rect(r, Color(0, 0, 0, 0.6), false, 1.0)
+
+
+## Text-drawn key cap; returns its width.
+func _cap(at: Vector2, key: String, fs: int) -> float:
+	var f: Font = K.bold_font()
+	var w := maxf(fs + 8.0, f.get_string_size(key, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x + 12.0)
+	var h := fs + 8.0
+	draw_rect(Rect2(at, Vector2(w, h)), K.SNOW)
+	draw_rect(Rect2(at + Vector2(0, h - 3), Vector2(w, 3)), K.STEEL_300)
+	draw_string(f, at + Vector2(0, h * 0.5 + fs * 0.3), key, HORIZONTAL_ALIGNMENT_CENTER, w, fs, K.BANDANA)
+	return w
+
+
+func _help(at: Vector2, items: Array, fs := 13) -> void:
+	var x := at.x
+	for it: Array in items:
+		x += _cap(Vector2(x, at.y), it[0], fs) + 5.0
+		draw_string(ThemeDB.fallback_font, Vector2(x, at.y + fs + 3), it[1], HORIZONTAL_ALIGNMENT_LEFT, -1, fs, ICE)
+		x += ThemeDB.fallback_font.get_string_size(it[1], HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x + 14.0
 
 
 func _draw() -> void:
@@ -43,36 +71,58 @@ func _draw() -> void:
 	var pos: Vector3 = view._local_pos
 	var car: int = view.local_car_id()
 	var armed: bool = city.armed.get(view.my_id, false)
-	var heat := clampi(int(me.get("heat", 0)), 0, 3)
+	var heat := clampi(int(me.get("heat", 0)), 0, 6)
 	var district := "ST. CLOUD" if pos.x < TownLayout.RIVER_X0 else "SAUK RAPIDS"
 	if pos.x >= TownLayout.RIVER_X0 and pos.x <= TownLayout.RIVER_X1:
 		district = "NORTH BRIDGE" if pos.z < -30 else "VETERANS BRIDGE"
-	draw_rect(Rect2(16, 16, 286, 85), BG)
-	_text(Vector2(28, 39), district + "    $" + str(int(me.get("cash", 0))), GOLD, 17)
-	var status := "Clear" if heat == 0 else "Wanted " + str(heat) + "/3"
+	var sr := Rect2(UiKit.safe_margins(size), size - UiKit.safe_margins(size) * 2.0)
+	var o := sr.position
+	_plate(Rect2(o, Vector2(360, 92)), ALERT if heat else GOLD)
+	_text(o + Vector2(14, 25), district, K.SNOW, 16)
+	var cash_txt := "$" + str(int(me.get("cash", 0)))
+	draw_string(K.bold_font(), o + Vector2(0, 25), cash_txt, HORIZONTAL_ALIGNMENT_RIGHT, 346, 20, GOLD)
+	var status := "Clear" if heat == 0 else "WANTED"
 	var ammo := int(me.get("ammo", 0))
-	var item := "Cork pistol  %d/6" % ammo if ammo > 0 else "Reloading…"
+	var item := "Cork pistol  %d/6" % ammo if ammo > 0 else "Reloading..."
 	if not armed:
 		item = "Fists" if car == 0 else "Driving"
-	_text(Vector2(28, 64), status + "     " + item, ALERT if heat else Color.WHITE)
-	var help := "1  Fists    2  Pistol    Click  Attack    R  Reload"
+	_text(o + Vector2(14, 50), status + "     " + item, ALERT if heat else K.SNOW, 15)
+	if heat:   # six-star wanted row, top right
+		for i in 6:
+			var at := Vector2(sr.end.x - 24.0 - (5 - i) * 34.0, sr.position.y + 22.0)
+			var pts := PackedVector2Array()
+			for k in 10:
+				pts.append(at + Vector2.UP.rotated(k * PI / 5.0) * (15.0 if k % 2 == 0 else 6.5))
+			draw_colored_polygon(pts, GOLD if i < heat else Color(0, 0, 0, 0.55))
+	var help: Array = [["Tab", "Weapons"], ["Click", "Attack"], ["R", "Reload"], ["F", "Shove"]]
 	if car:
-		help = "E  Exit vehicle"
+		help = [["E", "Exit vehicle"]]
 	elif city.can_deliver(pos):
-		help = "E  Deliver parcel" if city.destination >= 0 else "E  Take courier job  +$40"
+		help = [["E", "Deliver parcel" if city.destination >= 0 else "Take courier job  +$40"]]
 		if view.nearest_car_id():
-			help += "    Shift+E  Car"
+			help.append(["Shift+E", "Car"])
 	elif view.nearest_car_id():
-		help = "E  Enter vehicle"
-	_text(Vector2(28, 88), help, ICE, 14)
+		var near: Node3D = view.cars[view.nearest_car_id()]
+		var verb := "Enter vehicle"
+		if near.get_meta("ai", false):
+			verb = "Too fast to carjack" if absf(float(near.get_meta("speed", 0.0))) > 6.0 else "Carjack"
+		elif near.get_meta("parked", false):
+			verb = "Steal car"
+		help = [["E", verb]]
+	elif view.fx and view.fx.near_jukebox(pos):
+		help = [["E", "Stop the jukebox" if view.fx.jukebox().playing() else "Play the jukebox"]]
+	_help(o + Vector2(14, 62), help, 12)
+	if view.wheel_open:
+		_wheel()
+		return
 	if armed and not car:
 		var camera: Camera3D = view.cam_rig.cam
 		var aim_point: Vector3 = view.aim.point
 		if camera and not camera.is_position_behind(aim_point):
 			_reticle(camera.unproject_position(aim_point), view.aim.target != 0, city)
 	var dims := Vector2(TownLayout.X_MAX - TownLayout.X_MIN, TownLayout.Z_MAX - TownLayout.Z_MIN) * SCALE
-	_base = size - dims - Vector2(23, 56)
-	draw_rect(Rect2(_base - Vector2(7, 33), dims + Vector2(14, 40)), BG)
+	_base = sr.end - dims - Vector2(7, 7)
+	_plate(Rect2(_base - Vector2(7, 33), dims + Vector2(14, 40)), K.STEEL_500)
 	var stop: int = city.destination if city.destination >= 0 else city.nearest_stop(pos)
 	var heading := "DELIVER" if city.destination >= 0 else "COURIER"
 	_text(_base + Vector2(0, -12), "%s  /  %s   %dm" % [heading, District.NAMES[stop], roundi(pos.distance_to(District.STOPS[stop]))], GOLD, 14)
@@ -100,6 +150,30 @@ func _draw() -> void:
 	draw_circle(origin, 5, BG)
 	draw_colored_polygon(PackedVector2Array([origin + forward * 8, origin + forward.rotated(2.38) * 6, origin + forward.rotated(-2.38) * 6]), Color.WHITE)
 
+
+
+## The story wheel's look, limited to the weapons the server handles.
+func _wheel() -> void:
+	var lay: Dictionary = HudOverlay.wheel_layout(size)
+	var c: Vector2 = lay.center
+	var outer: float = lay.outer
+	var inner: float = lay.inner
+	var fs: int = lay.font
+	draw_rect(Rect2(Vector2.ZERO, size), Color(0, 0, 0, 0.45))
+	for i in 2:
+		var from := -PI + i * PI + 0.02
+		var pts := PackedVector2Array()
+		for s in 25:
+			pts.append(c + Vector2.from_angle(from + (PI - 0.04) * s / 24.0) * outer)
+		for s in 25:
+			pts.append(c + Vector2.from_angle(from + (PI - 0.04) * (1.0 - s / 24.0)) * inner)
+		var hot: bool = i == view.wheel_hover
+		draw_colored_polygon(pts, Color(K.GOLD, 0.95) if hot else Color(K.STEEL_800, 0.9))
+		var id: String = view.WHEEL_ITEMS[i]
+		var at := c + Vector2(0, (inner + outer) * (-0.5 if i == 0 else 0.5))
+		draw_string(ThemeDB.fallback_font, at + Vector2(-outer, fs * 0.4), "%d  %s" % [i + 1, Weapons.label(id)], HORIZONTAL_ALIGNMENT_CENTER, outer * 2.0, fs, K.BANDANA if hot else Color.WHITE)
+	draw_circle(c, inner * 0.96, Color(K.BANDANA, 0.94))
+	draw_string(ThemeDB.fallback_font, c + Vector2(-outer * 1.25, outer + fs * 2.0), "Release Tab: equip      Esc / right mouse: cancel      1-2: quick pick", HORIZONTAL_ALIGNMENT_CENTER, outer * 2.5, int(fs * 0.8), Color(1, 1, 1, 0.75))
 
 
 func _reticle(at: Vector2, on_target: bool, city: Node) -> void:
