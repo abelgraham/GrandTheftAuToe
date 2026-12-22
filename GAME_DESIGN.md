@@ -2,6 +2,26 @@
 
 Living design doc. Owner: project lead (Claude). Status notes live in `PROJECT_STATUS.md`; this file says what the game should feel like and how each system is meant to work. Update it with every system change.
 
+## 0. Current state (2026-12-21) - read this first
+
+**Live:** release `9693dc9` (web) and server `ebf87ec689cff09e` at 30 ticks. The next web publish moves the game to
+`/play/` behind a homepage with Windows and Linux downloads.
+
+**Story:** starts in Aaron's house. Main goal: $200 from the Steel Toe Morning Show. Johnny cohosts; his money errand
+is a side quest (J). Digger is the only person in Johnny's house. Shops are seamless: order at the counter.
+
+**Controls rule:** nobody should need Esc then Resume to get mouse or keyboard back.
+
+**Open problems, in order**
+1. Web performance: about 2,800-3,000 draw calls at the start, slow load; not measured on real hardware.
+2. Voices: about 145 of 546 lines unrecorded (ElevenLabs key quota); Minnesotan Oz not recorded.
+3. Little of the multiplayer port has been seen on screen; bridge online test timed out.
+4. Characters: puffer coat lumpy, Aaron looks young, small gaps at cuffs and waists.
+5. NPCs and Oz stand slightly sunk into pavement slabs; no gamepad movement.
+6. `police_combat_test` scattergun check is intermittent.
+
+Sections below record how each system was specified and built; where they disagree, this section wins.
+
 ## 1. Pillars
 
 1. **Cold, funny, Minnesota.** A satirical crime comedy (Aaron & Oz). Cork pistols, hotdish hoses, lutefisk gags. No graphic violence; hits stagger, down and arrest.

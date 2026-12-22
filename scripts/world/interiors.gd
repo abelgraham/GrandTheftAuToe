@@ -214,6 +214,11 @@ func _build_site(s: Dictionary, allowance: int) -> void:
 		root.add_child(npc)
 		if digger:
 			npc.become_digger()
+		for shop: Dictionary in GameConfig.BUILDINGS.values():
+			if distance_to_site(s, shop["door"]) <= 3.0:
+				var talk: Node = npc.get_node_or_null("Talk")
+				if talk:
+					talk.set("active", false)
 		var w: Vector3 = (s["xf"] as Transform3D).basis * (sp[1] as Vector3)
 		npc.model.rotation.y = atan2(-w.x, -w.z)
 		(s["npcs"] as Array).append(npc)

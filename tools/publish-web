@@ -22,16 +22,29 @@ run_godot() {
 }
 echo "Building Web for $source_commit" | tee "$log"
 run_godot --import
-run_godot --export-release Web "$tmp/site/index.html"
+# layout: / is the homepage, /play/ the browser game, /downloads/ the desktop builds
+mkdir -p "$tmp/site/play" "$tmp/site/downloads" "$tmp/linux" "$tmp/windows"
+run_godot --export-release Web "$tmp/site/play/index.html"
+run_godot --export-release Linux "$tmp/linux/GrandTheftAuToe.x86_64"
+run_godot --export-release Windows "$tmp/windows/GrandTheftAuToe.exe"
 if grep -E '^(SCRIPT ERROR|ERROR):' "$log"; then exit 1; fi
-for ext in html js pck wasm; do test -s "$tmp/site/index.$ext"; done
+for ext in html js pck wasm; do test -s "$tmp/site/play/index.$ext"; done
+chmod +x "$tmp/linux/GrandTheftAuToe.x86_64"
+(cd "$tmp/linux" && zip -q -9 "$tmp/site/downloads/GrandTheftAuToe-linux.zip" GrandTheftAuToe.x86_64)
+(cd "$tmp/windows" && zip -q -9 "$tmp/site/downloads/GrandTheftAuToe-windows.zip" GrandTheftAuToe.exe)
+for os in linux windows; do
+    test "$(stat -c%s "$tmp/site/downloads/GrandTheftAuToe-$os.zip")" -lt 99000000   # GitHub's per-file limit
+done
+size() { echo "$(( $(stat -c%s "$tmp/site/downloads/GrandTheftAuToe-$1.zip") / 1000000 )) MB"; }
+cp "$tmp/src/assets/cover.jpg" "$tmp/site/cover.jpg"
+sed -e "s/__WIN__/$(size windows)/" -e "s/__LINUX__/$(size linux)/" "$tmp/src/tools/site/index.html" > "$tmp/site/index.html"
 touch "$tmp/site/.nojekyll"
 printf '%s\n' play.ergot.xyz > "$tmp/site/CNAME"
 echo "$source_commit" > "$tmp/site/revision.txt"
 cp -a "$tmp/site" "$tmp/output"
 if [[ -e build/web ]]; then mv build/web "$tmp/previous"; fi
 mv "$tmp/output" build/web
-(cd build/web && python3 -m zipfile -c ../GrandTheftAuToe-web.zip index.* revision.txt)
+(cd build/web && cp revision.txt play/ && cd play && python3 -m zipfile -c ../../GrandTheftAuToe-web.zip index.* revision.txt)
 git fetch origin --prune
 parents=()
 if git show-ref --verify --quiet refs/remotes/origin/web; then

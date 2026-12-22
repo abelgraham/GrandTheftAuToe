@@ -27,7 +27,6 @@ void sky() {
 }
 """
 
-var _ring: MeshInstance3D
 
 
 static func make_sky() -> Sky:
@@ -39,40 +38,5 @@ static func make_sky() -> Sky:
 	sky.sky_material = mat
 	return sky
 
-
-func _ready() -> void:
-	_ring = MeshInstance3D.new()
-	_ring.mesh = _tree_ring(190.0, 120)
-	_ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	var m := StandardMaterial3D.new()
-	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	m.albedo_color = Color(0.3, 0.38, 0.45)
-	m.cull_mode = BaseMaterial3D.CULL_DISABLED
-	_ring.material_override = m
-	add_child(_ring)
-
-
-func _process(_d: float) -> void:
-	var cam := get_viewport().get_camera_3d()
-	if cam != null:
-		global_position = Vector3(cam.global_position.x, 0.0, cam.global_position.z)
-
-
-## Ragged conifer line: jagged triangles of varying height, one surface.
-static func _tree_ring(r: float, n: int) -> ArrayMesh:
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 4242
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for i in n:
-		var a0 := TAU * i / n
-		var a1 := TAU * (i + 1) / n
-		var am := (a0 + a1) * 0.5
-		var hgt := rng.randf_range(10.0, 30.0) * (0.6 + 0.4 * sin(am * 3.0))
-		var p0 := Vector3(cos(a0) * r, -2.0, sin(a0) * r)
-		var p1 := Vector3(cos(a1) * r, -2.0, sin(a1) * r)
-		var pt := Vector3(cos(am) * r, hgt, sin(am) * r)
-		st.add_vertex(p0)
-		st.add_vertex(pt)
-		st.add_vertex(p1)
-	return st.commit()
+# The old camera-following tree ring is gone: the world runs far past 190 m, so it stood across the map like a wall
+# between St. Cloud and Rockville. Real forests (Dressing) make the horizon now.

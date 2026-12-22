@@ -1340,6 +1340,27 @@ static func apply_weight(model: Node3D, w: float) -> void:
 		leg.scale = Vector3(lx, 1.0, lx)
 		leg.position.x = float(base["leg_x"][side]) * (1.0 + 0.6 * k)
 	model.set_meta("weight", k)
+	_weigh_skeleton(model, k)
+
+
+## The same gag on the skinned body: belly, hips, thighs and face fill out; chest, arms and shins keep their shape
+## (each child bone is counter-scaled, since bone scale is inherited).
+static func _weigh_skeleton(model: Node3D, k: float) -> void:
+	var skel: Skeleton3D = model.get_meta("skeleton", null)
+	if skel == null:
+		return
+	var wide := {"pelvis": Vector3(1.0 + 0.28 * k, 1.0, 1.0 + 0.4 * k)}
+	wide["spine_01"] = Vector3(1.0 + 0.12 * k, 1.0, 1.0 + 0.3 * k)
+	wide["spine_02"] = Vector3(1.0, 1.0, 1.0 + 0.06 * k)
+	wide["spine_03"] = Vector3(1.0 / (1.0 + 0.1 * k), 1.0, 1.0 / (1.0 + 0.22 * k))
+	wide["Head"] = Vector3(1.0 + 0.1 * k, 1.0, 1.0 + 0.02 * k)
+	for side in ["_l", "_r"]:
+		wide["thigh" + side] = Vector3(1.04, 1.0, 1.0) if k > 0.0 else Vector3.ONE
+		wide["calf" + side] = Vector3(1.0 / (1.0 + 0.12 * k), 1.0, 1.0 / (1.0 + 0.22 * k))
+	for bone: String in wide:
+		var i := skel.find_bone(bone)
+		if i >= 0:
+			skel.set_bone_pose_scale(i, wide[bone])
 
 
 static func animate(model: Node3D, speed: float, t: float, airborne := false) -> void:

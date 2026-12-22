@@ -81,6 +81,7 @@ func open(speaker: String, text: String, options: Array) -> void:
 		_buttons.append(b)
 	visible = true
 	if take_mouse:
+		add_to_group("dialogue_open")   # the input keeper must not grab the mouse back from these choices
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
 
@@ -89,6 +90,7 @@ func close_menu() -> void:
 	if not visible:
 		return
 	visible = false
+	remove_from_group("dialogue_open")
 	if take_mouse:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	closed.emit()

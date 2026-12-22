@@ -634,7 +634,14 @@ func _setup_walk_in_counter(id: String, guns: bool) -> void:
 		var reach := minf(float(site["lat"]), float(site["depth"])) * 0.5
 		var counter := _make_interactable(id + "_walkin_counter", "Browse the guns" if guns else "Order food", centre, maxf(reach, 3.5))
 		var room := site
-		counter.availability_check = func() -> bool: return rooms.inside(room, player.global_position) and not shop_menu.visible
+		var was := [false]
+		counter.availability_check = func() -> bool:
+			# asked every frame: walking in off the street counts as entering the shop (missions listen for it)
+			var here := rooms.inside(room, player.global_position)
+			if here and not was[0]:
+				Missions.notify("entered:" + id)
+			was[0] = here
+			return here and not shop_menu.visible
 		counter.triggered.connect(func(_i: Interactable) -> void: open_shop(id, true))
 		return
 	push_warning("No walk-in room found for " + id)
@@ -948,6 +955,11 @@ func _build_ui() -> void:
 		var lock_watch = PointerLock.new()
 		lock_watch.released.connect(_on_browser_release)
 		add_child(lock_watch)
+	var keeper: Node = load("res://scripts/ui/input_keeper.gd").new()
+	keeper.live = func() -> bool:
+		return not get_tree().paused and not _menu_owns_mouse() and not (aaron_home != null and aaron_home.menu != null \
+			and aaron_home.menu.visible) and player.input_enabled and get_tree().get_nodes_in_group("dialogue_open").is_empty()
+	add_child(keeper)
 	pause_menu.checkpoint_requested.connect(_restart_checkpoint)
 	pause_menu.unstick_requested.connect(_unstick)
 	pause_menu.quit_requested.connect(_quit_to_title)
@@ -1043,9 +1055,11 @@ func _on_browser_release() -> void:
 	# That is not the player pressing Esc: pausing here froze the shop menu so it could not be clicked or closed.
 	if _menu_owns_mouse():
 		return
+	# Never freeze the game on a lost mouse: keep playing, and the next click or key takes it back.
+	# (Esc again, now that the key reaches the game, still opens the pause menu.)
 	if not get_tree().paused:
 		player.cancel_wheel()
-		_toggle_pause()
+		hud.show_hint("Click to look around again")
 
 
 func _toggle_pause() -> void:

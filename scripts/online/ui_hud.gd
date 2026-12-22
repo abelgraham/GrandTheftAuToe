@@ -42,6 +42,9 @@ var _radio_label: Label  # dash readout, shown only while a car radio exists
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var keeper: Node = load("res://scripts/ui/input_keeper.gd").new()
+	keeper.live = func() -> bool: return is_processing() and visible and not _paused and not _chat_open and not _admin_open
+	add_child(keeper)
 	_build()
 	if OS.has_feature("web"):
 		var lock_watch = PointerLock.new()
@@ -350,7 +353,7 @@ func _refresh_scope() -> void:
 
 func _on_browser_release() -> void:
 	if is_processing() and visible and not _paused and not _chat_open and not _admin_open:
-		_open_pause()
+		notice("Click to look around again")   # keep playing; Esc again opens the menu
 
 
 func _open_pause() -> void:

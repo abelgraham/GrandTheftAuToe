@@ -34,12 +34,10 @@ func _tap(action: String, secs := 0.15) -> void:
 
 
 func _enter_diner() -> void:
-	var b: Dictionary = GameConfig.BUILDINGS["diner"]
-	g.player.teleport_to((b["door"] as Vector3) + Vector3(0, 0.1, 0))
-	await create_timer(0.5).timeout
-	await _tap("interact")
-	await _until(func(): return g.interior_id == "diner", 5.0)
-	await create_timer(0.4).timeout
+	# seamless now: walk into the building and you are in the shop
+	var counter: Node3D = g.find_child("diner_walkin_counter", true, false)
+	g.player.teleport_to(counter.global_position + Vector3(0, 0.1, 0))
+	await create_timer(0.8).timeout
 
 
 func _run() -> void:
@@ -87,7 +85,7 @@ func _run() -> void:
 	check(M.is_active() and M.active["id"] == "favor_doris_pie" and not menu.visible, "favor starts")
 	await _enter_diner()
 	check(M.current_step_id() == "pie_buy", "entering the Hotdish Hut advances (step %s)" % M.current_step_id())
-	g.open_shop("diner")
+	g.open_shop("diner", true)
 	var cash0: int = EC.cash
 	g.shop_menu._buttons["pie"].pressed.emit()
 	check(f.carrying_pie and EC.cash == cash0 - 5 and SM.weight == 0.0, "pie is paid for, bagged, not eaten")
@@ -108,10 +106,10 @@ func _run() -> void:
 	EC.cash = 50
 	M.start(MissionData_make("doris_pie"))
 	await _enter_diner()
-	g.open_shop("diner")
+	g.open_shop("diner", true)
 	g.shop_menu._buttons["pie"].pressed.emit()
 	check(f.carrying_pie, "pie bagged again")
-	g.open_shop("diner")
+	g.open_shop("diner", true)
 	var c1: int = EC.cash
 	g.shop_menu._buttons["hotdish"].pressed.emit()
 	check(not M.is_active() and f.angry and not f.carrying_pie, "ordering food while carrying the pie ruins the favor")

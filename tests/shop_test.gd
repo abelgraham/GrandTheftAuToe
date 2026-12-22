@@ -97,20 +97,10 @@ func _run() -> void:
 	q.transform = Transform3D(Basis.IDENTITY, (b["door"] as Vector3) + Vector3(0, 1.0, 0))
 	q.collision_mask = 1
 	check(g.get_world_3d().direct_space_state.intersect_shape(q, 8).is_empty(), "door spot is not inside geometry")
-	check(g.player.prompt.contains("Enter Walleye Arms"), "door prompt: '%s'" % g.player.prompt)
+	# shops are seamless now: no door prompt in free roam (the back room opens only for the hold-up job)
+	check(not g.player.prompt.begins_with("[E] Slip"), "no door prompt: '%s'" % g.player.prompt)
 	await _shot("1_outside_door")
-
-	# --- wanted lock
-	WT._set_heat(1)
-	await create_timer(0.3).timeout
-	await _tap("interact")
-	await create_timer(0.5).timeout
-	check(g.interior_id == "" and g.player.global_position.distance_to(origin) > 100.0, "with heat the clerk keeps the door locked ('%s')" % g.player.prompt)
-	WT.reset()
-	await create_timer(0.3).timeout
-
-	# --- enter
-	await _tap("interact")
+	g._enter_building("gun_store")
 	await create_timer(1.0).timeout
 	check(g.interior_id == "gun_store", "interact at the door enters the shop")
 	var inside: Vector3 = g.player.global_position
@@ -190,7 +180,7 @@ func _run() -> void:
 	await _shot("7_outside_after")
 
 	# --- cops or arrest while inside never strand the player
-	await _tap("interact")
+	g._enter_building("gun_store")
 	await create_timer(1.0).timeout
 	check(g.interior_id == "gun_store", "re-entered")
 	WT._set_heat(1)
@@ -198,7 +188,7 @@ func _run() -> void:
 	check(g.interior_id == "" and g.player.global_position.distance_to(origin) > 100.0, "police heat shoves the player out of the shop")
 	WT.reset()
 	await create_timer(0.3).timeout
-	await _tap("interact")
+	g._enter_building("gun_store")
 	await create_timer(1.0).timeout
 	check(g.interior_id == "gun_store", "entered a third time")
 	g._respawn(GameConfig.loc("safehouse"))

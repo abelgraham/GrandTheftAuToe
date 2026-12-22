@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>St. Cloud: Aaron &amp; Oz</title>
+<style>
+  :root { --ink: #0d1015; --snow: #eef2f7; --gold: #dcad3f; --steel: #8b97a8; }
+  * { box-sizing: border-box; margin: 0 }
+  body { background: var(--ink); color: var(--snow); font: 17px/1.5 "Open Sans", system-ui, sans-serif; min-height: 100vh;
+    display: grid; grid-template-columns: minmax(320px, 480px) 1fr }
+  main { padding: 6vh 48px; display: flex; flex-direction: column; justify-content: center; gap: 14px }
+  .kicker { color: var(--gold); font-weight: 700; letter-spacing: .08em; font-size: 14px }
+  h1 { font-size: clamp(44px, 6vw, 76px); line-height: .98 }
+  h1 span { display: block; color: var(--gold); font-size: .72em }
+  .tag { color: var(--steel); border-top: 2px solid var(--gold); padding-top: 14px; margin-bottom: 10px }
+  a.btn { display: flex; justify-content: space-between; align-items: center; color: var(--snow); text-decoration: none;
+    padding: 16px 22px; border-bottom: 1px solid #2b323d; font-weight: 700; font-size: 20px }
+  a.btn small { color: var(--steel); font-weight: 400; font-size: 14px }
+  a.btn:hover, a.btn:focus-visible { background: #19212b; border-left: 4px solid var(--gold); border-bottom-color: var(--gold); outline: none }
+  a.play { background: #19212b; border-left: 4px solid var(--gold) }
+  .help { color: var(--steel); font-size: 14px; margin-top: 12px }
+  .art { background: url(cover.jpg) center top / cover no-repeat; min-height: 340px; box-shadow: inset 140px 0 120px -60px var(--ink) }
+  @media (max-width: 760px) { body { grid-template-columns: 1fr } .art { order: -1; height: 56vh } main { padding: 28px 22px } }
+</style>
+<main>
+  <p class="kicker">WELCOME TO MINNESOTA</p>
+  <h1>ST. CLOUD <span>AARON &amp; OZ</span></h1>
+  <p class="tag">Cold nights. Hot takes. Zero chill.</p>
+  <a class="btn play" href="play/">Play in your browser <small>no install</small></a>
+  <a class="btn" href="downloads/GrandTheftAuToe-windows.zip" download>Download for Windows <small>__WIN__</small></a>
+  <a class="btn" href="downloads/GrandTheftAuToe-linux.zip" download>Download for Linux <small>__LINUX__</small></a>
+  <p class="help">Downloads run better than the browser. Unzip, then run the game file. Windows may warn about an unsigned app:
+    choose "More info", then "Run anyway". On Linux, mark the file as executable if needed.</p>
+</main>
+<div class="art" role="img" aria-label="Aaron and Oz in front of the Minneapolis skyline"></div>
+</html>
