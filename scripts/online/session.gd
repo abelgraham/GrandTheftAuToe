@@ -48,6 +48,10 @@ var _last_look := -10.0
 var _look_due := false  # a local pick still has to reach the server
 
 
+var _prebuilt: Node3D = null   # the town, built before we open the socket
+var _attempt := 0
+
+
 func connect_to(endpoint: String, guest_name: String, credential: String) -> void:
 	_teardown(true)
 	var url := endpoint.strip_edges()
@@ -63,6 +67,19 @@ func connect_to(endpoint: String, guest_name: String, credential: String) -> voi
 		payload["guest"] = guest_name
 	_join_payload = JSON.stringify(payload)
 	payload.clear()
+	# Build the town first. Doing it after joining froze the game for seconds without reading the socket, and the
+	# server hung up on desktop players as a "slow connection" (browsers buffer for us, native does not).
+	_attempt += 1
+	var mine := _attempt
+	status_changed.emit("Loading St. Cloud")
+	await get_tree().process_frame
+	await get_tree().process_frame
+	if mine != _attempt or not is_inside_tree():
+		return   # cancelled while loading
+	_prebuild_world()
+	await get_tree().process_frame
+	if mine != _attempt:
+		return
 	_peer = WebSocketPeer.new()
 	_peer.inbound_buffer_size = MAX_PACKET * 64  # holds the backlog that arrives while the town builds (30 Hz)
 	_peer.max_queued_packets = 4096
@@ -81,6 +98,18 @@ func connect_to(endpoint: String, guest_name: String, credential: String) -> voi
 	_timer = 0.0
 	status_changed.emit("Connecting")
 	set_process(true)
+
+
+func _prebuild_world() -> void:
+	if _prebuilt != null:
+		return
+	_prebuilt = WorldBuilder.new()
+	_prebuilt.name = "World"
+	add_child(_prebuilt)
+	var was := WorldBuilder.story_interiors
+	WorldBuilder.story_interiors = true   # current servers have walk-in buildings
+	(_prebuilt as WorldBuilder).build(false)
+	WorldBuilder.story_interiors = was
 
 
 func _validate(url: String, use_token: bool) -> String:
@@ -281,6 +310,14 @@ func _on_welcome(msg: Dictionary) -> void:
 	roam = load("res://scripts/online/roam.gd").new()
 	add_child(roam)
 	roam.walk_ins = msg.get("interiors", false) == true   # absent on older servers: solid buildings
+	if _prebuilt != null:
+		if roam.walk_ins:
+			remove_child(_prebuilt)
+			roam.add_child(_prebuilt)
+			roam.world = _prebuilt
+		else:
+			_prebuilt.queue_free()   # old server: setup builds the solid version
+		_prebuilt = null
 	server_look = AvatarLook.clean(msg.get("look", {}))
 	var saved := AvatarLook.load_saved()
 	my_look = saved if not saved.is_empty() else server_look
@@ -348,6 +385,10 @@ func _fail(reason: String) -> void:
 
 
 func _teardown(close_socket: bool) -> void:
+	_attempt += 1
+	if _prebuilt:
+		_prebuilt.queue_free()
+		_prebuilt = null
 	if _peer:
 		if close_socket and _peer.get_ready_state() == WebSocketPeer.STATE_OPEN:
 			_peer.close(1000, "bye")

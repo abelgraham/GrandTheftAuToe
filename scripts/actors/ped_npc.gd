@@ -271,8 +271,9 @@ func say_line(text: String, subtitle := true) -> void:
 	var pl := get_tree().get_first_node_in_group("player") as Node3D
 	if subtitle and pl and pl.global_position.distance_to(global_position) < 10.0:
 		# single subtitle API; the HUD stays silent because the 3D player below speaks it
-		if VoiceDirector.subtitle(get_tree(), display_name, text) and recording:
+		if recording:
 			VoiceBank.mark_spatial(display_name, text, recording.get_length())
+		VoiceDirector.subtitle(get_tree(), display_name, text)
 	VoiceBank.play_at(self, recording, 12.0)
 	if recording:
 		_bark_t = recording.get_length() + 0.15

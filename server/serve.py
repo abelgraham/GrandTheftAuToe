@@ -150,6 +150,8 @@ POLICE_FIRE_RANGE, POLICE_FIRE_COOLDOWN, POLICE_DAMAGE = 14., 2.0, 6
 POLICE_FIRE_DODGE = 6.0      # m/s; a sprinting target is missed
 POLICE_HITS, POLICE_HIT_MEMORY = 3, 8.0   # third hit inside the window is an arrest
 MONEY_MAX = 1000000
+SEND_TIMEOUT = 30      # seconds one send may stall before the client is dropped
+SLOW_DROPS = 600       # consecutive discarded messages that mean a client is really gone
 WHMH_CURB, CLEARING = (-30., -6.5), (169., -23.5)     # courier endpoints (story cold_vendor for the Clearing)
 ENDPOINT_RADIUS, DELIVERY_PAY = 3.5, 40
 DELIVERY_MIN_SECONDS, DELIVERY_EXPIRES, DELIVERY_COOLDOWN = 12., 360., 20.
@@ -617,6 +619,7 @@ class Player:
         self.chat, self.frames = deque(), deque()
         self.out = asyncio.Queue(24)   # about 0.6 s of 30 Hz snapshots plus events
         self.slow = False
+        self.dropped = 0
 
     def sync_cheats(self):
         self.body["cheats"] = sorted(self.cheats)
@@ -643,15 +646,21 @@ class Player:
         return self.profile
 
     def enqueue(self, payload):
+        # A desktop client stops reading for a while as it builds and first draws the town. Keep the newest
+        # messages and drop the oldest; only a client that stays stuck (about 20 s of traffic) is cut off.
         if self.out.full():
-            self.slow = True
+            self.out.get_nowait()
+            self.dropped += 1
+            if self.dropped > SLOW_DROPS:
+                self.slow = True
         else:
-            self.out.put_nowait(payload)
+            self.dropped = 0
+        self.out.put_nowait(payload)
 
     async def writer(self, ws):
         while True:
             try:
-                await asyncio.wait_for(ws.send(await self.out.get()), 3)
+                await asyncio.wait_for(ws.send(await self.out.get()), SEND_TIMEOUT)
                 if self.slow:
                     break
             except (TimeoutError, ConnectionClosed):
@@ -1712,7 +1721,7 @@ async def main(args):
         options = dict(max_size=2048,
                          origins=[None,"https://abelgraham.github.io","https://ergot.xyz","https://play.ergot.xyz",*args.origin],
                          max_queue=8, compression=None, open_timeout=6, close_timeout=2,
-                         ping_interval=15,ping_timeout=15)
+                         ping_interval=15,ping_timeout=45)
         async with contextlib.AsyncExitStack() as stack:
             await stack.enter_async_context(serve(room.connection,args.bind,args.port,ssl=tls,**options))
             if args.guest_port:
