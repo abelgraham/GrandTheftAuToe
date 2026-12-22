@@ -41,22 +41,42 @@ func key(code: int) -> void:
 		await frames(2)
 
 
-## Plays a whole show. `skill`: 1 always the right bit, -1 always the worst.
+## Plays a whole show by stepping the live clock. `skill` 1: does the right thing on time. -1: mashes airhorn late
+## and never dumps, answers or cuts.
 func play(skill: int) -> int:
 	var home: Node = game.aaron_home
 	var m: Node = home.menu
 	var before: int = Economy.show_earned
 	home.start_show()
+	m.set_process(false)
 	m.press(0)
-	while m.state == "pick":
-		var styles: Array = m.STYLES
-		var want: String = styles[(styles.find(m.mood) + (0 if skill > 0 else 2)) % 3]
-		for i in 3:
-			if m.options[i][0] == want:
-				m.pick(i, skill > 0)
-				break
-		m.press(0)
-	check(m.state == "end", "show reaches sign-off")
+	var clock := 0.0
+	while m.state == "live" and clock < 200.0:
+		m.tick(0.05)
+		clock += 0.05
+		var e: Dictionary = m.event
+		if e.is_empty():
+			continue
+		var p: float = e.t / e.dur
+		if skill < 0:
+			if e.kind == "beat" and p > 0.92:
+				m.hit_sound(0)
+			continue
+		match e.kind:
+			"beat":
+				if p >= m.TARGET - 0.02:
+					m.hit_sound(e.cue)
+			"dump":
+				if e.bad and p > 0.4:
+					m.dump()
+			"call":
+				m.pick_line(1)
+			"johnny":
+				if not e.good and p > 0.4:
+					m.cut()
+	m.set_process(true)
+	check(m.state == "end", "show reaches sign-off (%.0fs of air, grade %s)" % [clock, m.grade])
+	check(skill < 0 or (clock >= 55.0 and clock <= 100.0), "show length %.0fs" % clock)
 	m.press(0)
 	await frames(3)
 	return Economy.show_earned - before
@@ -96,11 +116,23 @@ func _run() -> void:
 	check(not game.player.input_enabled, "Aaron is seated at the mic")
 	await shot("3_intro")
 	await key(KEY_1)
-	check(home.menu.state == "pick", "key 1 starts the segment")
-	await shot("4_round")
-	await key(KEY_2)
-	check(home.menu.state == "react" and home.menu.round_no == 1, "key 2 picks a bit")
+	check(home.menu.state == "live", "key 1 goes live")
+	var m: Node = home.menu
+	m.set_process(false)
+	while m.event.is_empty():
+		m.tick(0.05)
+	check(m.event.kind == "beat", "show opens on a beat")
+	m.tick(m.event.dur * m.TARGET - m.event.t)
+	m.set_process(true)
+	await key(KEY_1 + int(m.event.cue))
+	check(m.round_no == 1 and m.combo >= 1 and m.tips > 0, "right sound on the beat pays ($%d)" % m.tips)
+	m.set_process(false)
+	while m.event.is_empty():
+		m.tick(0.05)
+	m.tick(m.event.dur * 0.5)
+	m._process(0.0)
 	await shot("5_reaction")
+	m.set_process(true)
 	var tips: int = home.menu.tips
 	var cash: int = Economy.cash
 	await key(KEY_ESCAPE)
