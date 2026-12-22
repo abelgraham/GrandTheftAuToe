@@ -1,112 +1,176 @@
 {
   "character": "Oz",
-  "voice_id": "zbwJHrQt2l86JeET4PxH",
+  "voice_id": "kCsSdctxeSyWoN8e3Mmw",
   "model_id": "eleven_multilingual_v2",
   "test_id": "job.curds_enter",
   "lines": [
     {
       "id": "mission.walks",
-      "text": "Three hundred? How many walks is that?",
+      "text": "Three hundred? Oh, geez. How many walks is that, then?",
       "audio": "res://assets/audio/voices/oz/mission.walks.res",
-      "request_sha256": "28ea87c63ae4c1ed21c862a1075a40b614e733b5c083951046cb4782c7cc08a3",
-      "audio_sha256": "5e6eec1d5cb8dff4fed222b294cb56384938c8d84ee28235ca3812107dc0fd76",
+      "request_sha256": "5c06e9a7f89ba95a32554c45698fc56a1d68da332c565c3de5b79008646172a7",
+      "audio_sha256": "620235673f150d6269a93037ab9cb427e837f7aa5771a3595ea5ab508912dc52",
       "mix": "speech-18"
     },
     {
       "id": "mission.snow",
-      "text": "I was reading the snow.",
+      "text": "Oh, I was just reading the snow there.",
       "audio": "res://assets/audio/voices/oz/mission.snow.res",
-      "request_sha256": "ee595c854c7915a95dbdc1a67f42ed4901b5d0b69d74412000010ca2dbb8222a",
-      "audio_sha256": "c1c13947482a334156dd0b7c19b50bb79d82afa0b6010faa5727e7ec6c32cd1b",
+      "request_sha256": "6210adab5374e80e091ddd374c711c4725fe6c732e3c94b9b1d932e415523061",
+      "audio_sha256": "7a0126bfd2db5135747effd002c26bcc0ac5211c6427c81b5ccef13db2264308",
       "mix": "speech-18"
     },
     {
       "id": "mission.learned",
-      "text": "I learned from the best.",
+      "text": "Well, I learned from the best, didn't I.",
       "audio": "res://assets/audio/voices/oz/mission.learned.res",
-      "request_sha256": "790e9649a1f73b172be56561ee25734420401c78a9fd8e5c8b4a67591579455c",
-      "audio_sha256": "7fa4823097a11d4ed793ae0e65f694e0ea636a1eb5e2e01f435901a1a66565ba",
+      "request_sha256": "2008eee271308080c39488596e781f4a6866b1bb0a7e6dc849c9520eff8baf6f",
+      "audio_sha256": "ec8d74927ecd6914ed281c03914c2c26201735b9e47717dd1858d96212874025",
       "mix": "speech-18"
     },
     {
       "id": "mission.cut",
-      "text": "Good boy? I want a cut.",
+      "text": "Good boy, huh? I'd take a cut, though.",
       "audio": "res://assets/audio/voices/oz/mission.cut.res",
-      "request_sha256": "e780d1592b3252e32cd885e072766b5d9c926bd454277a0887b40652323a1db9",
-      "audio_sha256": "97c6c5ff1b2f80c28061fa12006272ce725583f89a376ac97ea9bf7787a99c57",
+      "request_sha256": "c6147e4abf34198bb605eca73d115f21b89fbc819c52fece324ccfc280347428",
+      "audio_sha256": "03fc4134d96526d6a1b74cda15cecc661ff4688a6b530ae427918abe1c49b729",
       "mix": "speech-18"
     },
     {
       "id": "mission.curds",
-      "text": "I take payment in cheese curds.",
+      "text": "I take payment in cheese curds, then.",
       "audio": "res://assets/audio/voices/oz/mission.curds.res",
-      "request_sha256": "bf83b6dc06a6e236b6fa2bf85198982735c5edcb8e1af7b2a2dd85e3705f22e8",
-      "audio_sha256": "30d17163abb30be2c231001cbdf9b2a88445383410a3bcec348973fc5b4e9ddd",
+      "request_sha256": "9d69a1250ad52fc978838893f87797e538fa25696b99d1dff4923d68a4e0ab06",
+      "audio_sha256": "1d02136ba6c04c107e13c0488866d573166158323fc84791a1cbebdd0a08c16a",
       "mix": "speech-18"
     },
     {
       "id": "stay",
-      "text": "Fine. I'll guard this exact spot.",
+      "text": "Fine. I'll just guard this exact spot here.",
       "audio": "res://assets/audio/voices/oz/stay.res",
-      "request_sha256": "6fb0902a3d7048a4f25dd7b834dab8b9f0dfce3ceccd50296788cc6fd8b6caca",
-      "audio_sha256": "bf138ffd6a6d5342aaf88dee163a3514a022f84694ec8c443aae9d61fbbacbb1",
+      "request_sha256": "de7f945bb7928ef9c72287731b9243789f1e5da387108b5b4f4c0077db0a37ee",
+      "audio_sha256": "652a492ddfdbd0e9c247605f829bda22653e8882996b5ae30e493f1d92b5807a",
       "mix": "speech-18"
     },
     {
       "id": "follow",
-      "text": "You had me at walk.",
+      "text": "Ope. You had me at walk.",
       "audio": "res://assets/audio/voices/oz/follow.res",
-      "request_sha256": "71a915eef39d848dfee215f7e1e1fbec05fd40b2d38c385e24ad22a2d1dac659",
-      "audio_sha256": "7536a1f86af54edb5576786f4552f6db7ea257df298fc30d8066ea9a898d88b0",
+      "request_sha256": "63a1c8f35860d2a0c778b3a73e2f0e541bfde2cc99028bd5f3cd2c6663e7e40a",
+      "audio_sha256": "94720b7bba06d5a9eda97ddbd32f5bfb769782fffd1b74890e67b86df0ab6ca9",
       "mix": "speech-18"
     },
     {
       "id": "car",
-      "text": "Shotgun. And crack the window.",
+      "text": "Shotgun. And crack the window a smidge, would ya.",
       "audio": "res://assets/audio/voices/oz/car.res",
-      "request_sha256": "cea8526c4fc6c9b9b9a993d4621df7b24ae1fef28e9d770d4bedcac5740c2b3e",
-      "audio_sha256": "186cb1a38d01673e387368919fb5e848d5f6f035ad789aa358ce2d05d1611a86",
+      "request_sha256": "239a46af39d2f7b6ab0117c79c623a7c2fa0aa521cd26dd475530119539d87b8",
+      "audio_sha256": "5a1996980f7c3b5726e8d98fe84c81190680c72922990a9a9ecf1c0f7074810d",
       "mix": "speech-18"
     },
     {
       "id": "job.curds_enter",
-      "text": "He's asking me to lie.",
+      "text": "Oh, now he's asking me to lie.",
       "audio": "res://assets/audio/voices/oz/job.curds_enter.res",
       "mix": "speech-18",
-      "request_sha256": "4d017a6e79d80698bb57189f9994d27a905eda2d1b942c8f98054295e8c356dd",
-      "audio_sha256": "381ba21151fa918ee9c46e0c939737ed79766430d5069bb10fc478d08fa1f46e"
+      "request_sha256": "1391ce3a3393a3e5f421f901a6594f5d1e989450d1ebe0419d99d331101e464d",
+      "audio_sha256": "276bbf311d2335f07489d85fdb37aef938dfcdf271fbc01591a31692269ec3d8"
     },
     {
       "id": "job.curds_deliver",
-      "text": "That was me. I'm excited.",
+      "text": "Ope, that was me. I'm excited.",
       "audio": "res://assets/audio/voices/oz/job.curds_deliver.res",
       "mix": "speech-18",
-      "request_sha256": "614e1390b44e20b9c4b248c8e4c381ad3e3e0024238ca0e0b428e36f6b285b2c",
-      "audio_sha256": "1d57867f0acc42a2ba8fbc0b29f71b767719d0015b5ec596b3fd142b7b8465ab"
+      "request_sha256": "d82a28487e02527d6886fbd634dd1bd0fb6a795622df053b44dfdccc5708275c",
+      "audio_sha256": "ba786b76f0478039d2be22e8b5183e6e1c352f7f93df60bc6c9ce7a5db831a10"
     },
     {
       "id": "job.hold_rob",
-      "text": "Try your indoor voice.",
+      "text": "Maybe try your indoor voice, there.",
       "audio": "res://assets/audio/voices/oz/job.hold_rob.res",
       "mix": "speech-18",
-      "request_sha256": "d80fd880273b0c1304e33c1b1584808aa832cd6beba1d39de5a2d00911290374",
-      "audio_sha256": "ecc146c2bdb38e90db278f660027a84047ba20d7712fd66dc66069eda9aa458f"
+      "request_sha256": "8271c3488f1f27aab72bffb16643b7efc2d0f87ac3d4cf3645e30beeb262214b",
+      "audio_sha256": "b10f70ca559c05b67c47162e104498ae7da8ca617643ab0b4f2b6b68f4a2d56e"
     },
     {
       "id": "job.get_jack",
-      "text": "One without a podcast.",
+      "text": "One without a podcast, ideally. Yah.",
       "audio": "res://assets/audio/voices/oz/job.get_jack.res",
       "mix": "speech-18",
-      "request_sha256": "163e1f77b93cb73f7743391d1b7af559467f75328e99bbad9e1332be2a6fc8f0",
-      "audio_sha256": "b8593713c1757393aae914150d89d6207a67aa0a94d192773e78d7c9802f265e"
+      "request_sha256": "78c752fda8d84353ba0d250d99dc32582ded7d04aac8a5dd4e4da3ee351c0c48",
+      "audio_sha256": "ed312553e9b13ab63de0cf74f816128a4e8e2e8268e0d58898a4435a25c2a39b"
     },
     {
       "id": "job.get_drive",
-      "text": "Somebody left fries. I'm on it.",
+      "text": "Somebody left fries. Uff da. I'm on it.",
       "audio": "res://assets/audio/voices/oz/job.get_drive.res",
       "mix": "speech-18",
-      "request_sha256": "bb75b03752845b8a60fdcc8efd9135533e57b34b70321d16a656b37e10f17d6c",
-      "audio_sha256": "477112d7c6b53fdcc1202f5ba5e44c74da611ef2edb81fba42609f378284f4db"
+      "request_sha256": "9e431b74f3d1ca1b47212938a9c1b1a8d4c825208cbd5dc9c75f28fc130cbe12",
+      "audio_sha256": "0f2a62e47439264dd7ff81b7af777271adf38754d6d998aebba151b4e71a79cb"
+    },
+    {
+      "id": "oz.rockville.0",
+      "text": "Whole new county. Oh, so many new smells.",
+      "audio": "res://assets/audio/voices/oz/oz.rockville.0.res",
+      "request_sha256": "263dbf50ca1e2722502ae0df703e79c1e3a29079a2802d245e5a1390bc92ad1b",
+      "audio_sha256": "f1f8719f7ab2f8f7b119f8c915b3407a092cc997204629858d266fd0d5b72809",
+      "mix": "speech-18"
+    },
+    {
+      "id": "oz.rockville.1",
+      "text": "A bar with a dog-friendly floor. Oh, that's real nice.",
+      "audio": "res://assets/audio/voices/oz/oz.rockville.1.res",
+      "request_sha256": "f1ab8d4837544a7fe0628043cbd202e43d7e0d446fa88aa81cf98dc78f8aac0a",
+      "audio_sha256": "6b3f4b03d91e98af47e946ca6673558e3214ce63ba008bfa94bdcc697efee335",
+      "mix": "speech-18"
+    },
+    {
+      "id": "oz.bump.0",
+      "text": "Ope. That one was on us. Mostly.",
+      "audio": "res://assets/audio/voices/oz/oz.bump.0.res",
+      "request_sha256": "57912a54369a68ad3439bbdafe2196d1261c1ee6bcc804ad0dc575e6d6aaf725",
+      "audio_sha256": "ab96cdcfada12f5eb78a0b9fefbdee50707ac57738076fd3f881d121d4778069",
+      "mix": "speech-18"
+    },
+    {
+      "id": "oz.bump.1",
+      "text": "I'd like it noted that I stayed out of that, there.",
+      "audio": "res://assets/audio/voices/oz/oz.bump.1.res",
+      "request_sha256": "20bc491e9606400a54509adde325e96b82761d4fb3ae1061e302f1cf6daddf4b",
+      "audio_sha256": "fd1319fc6c6a87e9fd216b75f4ef6c96da5d1dabd1efb8060964ac214328f21b",
+      "mix": "speech-18"
+    },
+    {
+      "id": "oz.bump.2",
+      "text": "We could just say it was the ice, then.",
+      "audio": "res://assets/audio/voices/oz/oz.bump.2.res",
+      "request_sha256": "56ef0a3a225c0e1fed38bd1f94cb23b10f459f6132dc9af64c55cf1c46c2fd64",
+      "audio_sha256": "bfc75d2449445382188e9e08af9d1b60c1f45315b032f53631acfb3d26f8aff7",
+      "mix": "speech-18"
+    },
+    {
+      "id": "script.please_tell_me_we_re_takin_the_bridge_th.03f6e2",
+      "text": "Please tell me we're takin' the bridge, then.",
+      "audio": "res://assets/audio/voices/oz/script.please_tell_me_we_re_takin_the_bridge_th.03f6e2.res",
+      "request_sha256": "79e0e48b4b80069ead6a0b7b18cee2e1fd0db899fe1c67d9f5eadcc320983c42",
+      "audio_sha256": "03a7c2366931f548239fbcecc8b36f0747ecd8da9da18408a82df24e3e8d267e",
+      "mix": "speech-18"
+    },
+    {
+      "id": "script.oh_highway_23_window_down_yah_sure.5b8cdd",
+      "text": "Oh, Highway 23. Window down. Yah, sure.",
+      "audio": "res://assets/audio/voices/oz/script.oh_highway_23_window_down_yah_sure.5b8cdd.res",
+      "request_sha256": "045dae3764f8292195be374b2aa11a5fad97851e80f07b7b88a249a587d10564",
+      "audio_sha256": "74a9c28ad2b6767f416c2cb53c90b07d0691c414475cda951372f2184e550e84",
+      "mix": "speech-18"
+    },
+    {
+      "id": "script.i_smelled_curds_back_to_st_cloud_then_or.e8dbbe",
+      "text": "I smelled curds. Back to St. Cloud then, or what?",
+      "audio": "res://assets/audio/voices/oz/script.i_smelled_curds_back_to_st_cloud_then_or.e8dbbe.res",
+      "request_sha256": "9b1f9e7871f57d28ce819fedc6dd39ca19ccfa1a7ec3ea1781b63357fa9919b5",
+      "audio_sha256": "f34ea451cc5b3b9735e35016dc403791f417d0eada90d54efc1d4612dc37f208",
+      "mix": "speech-18"
     }
   ]
 }

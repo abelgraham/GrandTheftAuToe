@@ -143,6 +143,27 @@
       "audio": "res://assets/audio/voices/aaron/aaron.bank.1.res",
       "request_sha256": "34250b712bd23e64a86a0f469515e514a97f80154b85a6e2816d79980524316e",
       "audio_sha256": "3e97162b19c8c6c1bb23006d683cdf805ba245094864caf323a56407cdf50d70"
+    },
+    {
+      "id": "script.across_the_river.469fb8",
+      "text": "Across the river?",
+      "audio": "res://assets/audio/voices/aaron/script.across_the_river.469fb8.res",
+      "request_sha256": "11aa4440c4b29d7f7e8ac20270b83a5ce304b5ea2d1cce63ecb08f2700122480",
+      "audio_sha256": "1d7a921dd6e089e2d599e0a8fb23e6ac67d77f755febcb47e86988c18d14c671"
+    },
+    {
+      "id": "script.rockville_that_s_a_drive.438d51",
+      "text": "Rockville? That's a drive.",
+      "audio": "res://assets/audio/voices/aaron/script.rockville_that_s_a_drive.438d51.res",
+      "request_sha256": "4d20f920e7148342c90647e3b4d7d06e918a433f95a4aea2398f90bfa4aa0309",
+      "audio_sha256": "0bc03ff85f1e677e8045cbb3f29515f8afd4c2f9387151d131c70c0a3121b832"
+    },
+    {
+      "id": "script.it_s_rubber_mostly.02958d",
+      "text": "It's rubber. Mostly.",
+      "audio": "res://assets/audio/voices/aaron/script.it_s_rubber_mostly.02958d.res",
+      "request_sha256": "e8de1771fa7066b1573262be9ef9fe5bb3b5165a604f346213225d94419a3a7f",
+      "audio_sha256": "384dfd07dc745ce95b0ef73bed3ce17df1f35882809b59f3c6cd9f680a52c70a"
     }
   ]
 }

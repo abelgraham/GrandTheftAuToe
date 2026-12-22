@@ -1,0 +1,43 @@
+{
+  "character": "mn_lowell",
+  "voice_id": "pNInz6obpgDQGcFmaJgB",
+  "model_id": "eleven_multilingual_v2",
+  "test_id": "bank_manager_panic.0",
+  "lines": [
+    {
+      "id": "bank_manager_panic.0",
+      "text": "Everybody stay calm. I'm calm. We're all calm.",
+      "audio": "res://assets/audio/voices/mn_lowell/bank_manager_panic.0.res",
+      "request_sha256": "d195b9ce9c854ad5f32ea850854032b36b1c1a67b0b27bab1fd7c5cbaf4f4ce6",
+      "audio_sha256": "c8e53ad131771a37ca80e41a9ff7e5c50cc0584bd2fb24f6d32655e309f0070b"
+    },
+    {
+      "id": "bank_manager_panic.1",
+      "text": "The vault is on a time lock. Which is, uh, great news.",
+      "audio": "res://assets/audio/voices/mn_lowell/bank_manager_panic.1.res",
+      "request_sha256": "ffe929b16227b1fbd336c8489ba15119570035b4793cbc4c10699d9622400874",
+      "audio_sha256": "64aa647c25ce64725001db5ac8efd261ba57e5b71b8a5d4bce95647131b166c3"
+    },
+    {
+      "id": "bank_manager_panic.2",
+      "text": "Please don't hurt the tellers. They're on break soon.",
+      "audio": "res://assets/audio/voices/mn_lowell/bank_manager_panic.2.res",
+      "request_sha256": "15834d5627b99874a89e4fffd5f65a2d01e1327c0098504b82b0037cb50e89d3",
+      "audio_sha256": "0cfc241ccba1c80ec98021c8fa1d04c3d0997985db662f70aecb0f106203ac89"
+    },
+    {
+      "id": "bank_manager_after.0",
+      "text": "I will be filing a report. Three reports.",
+      "audio": "res://assets/audio/voices/mn_lowell/bank_manager_after.0.res",
+      "request_sha256": "32e32c37d3bfc87a43bff669a8eb67b47ee5e0393a7d4ff69b8890a9f25178b1",
+      "audio_sha256": "6c6f23eb98f6e4f7526440267477ba8e9fcd439ace9bb99cf76c89c3b23878af"
+    },
+    {
+      "id": "bank_manager_after.1",
+      "text": "This is gonna be a long afternoon.",
+      "audio": "res://assets/audio/voices/mn_lowell/bank_manager_after.1.res",
+      "request_sha256": "7f12daeb8962bfe58d49f9daa598b4791039e438476bbdb9d416c08e4ca3196a",
+      "audio_sha256": "b1d46ee9be0a2a779cc7641203f4974b4c100a71a63e69ebfc4533bd313a71e6"
+    }
+  ]
+}

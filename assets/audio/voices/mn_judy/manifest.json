@@ -94,6 +94,125 @@
       "audio": "res://assets/audio/voices/mn_judy/bump_irritated_judy.3.res",
       "request_sha256": "cc5da82bd49c941d1fd246c732b1a7b2298bbda45aaf94f9f3749679c757e18f",
       "audio_sha256": "2ad6c67fc379b57383c01593f6c90cfb13cce277a5305d8d95db7e8d9e5ef638"
+    },
+    {
+      "id": "bump_harass_judy_1.0",
+      "text": "Oh, that's, um. Could you not? Thank you, dear.",
+      "audio": "res://assets/audio/voices/mn_judy/bump_harass_judy_1.0.res",
+      "request_sha256": "933c3a697d649eb840d1eb49ad3d02067cbe2076a634661c8080511acd36455b",
+      "audio_sha256": "01bac1188bafb1cda74227d52e2348029907bfe24620710cee6cfe94f33a5775"
+    },
+    {
+      "id": "bump_harass_judy_1.1",
+      "text": "I'd rather you didn't. But thank you for asking. Wait, you didn't ask.",
+      "audio": "res://assets/audio/voices/mn_judy/bump_harass_judy_1.1.res",
+      "request_sha256": "916435275fde2f3c60f7d08a38df747b156769ae1d4f7ca1d7ee8dc34f309841",
+      "audio_sha256": "56fc81a3c5c638a19324548c9bd14a6358a44ec32a059498aab9cd632d4dd57e"
+    },
+    {
+      "id": "bump_harass_judy_2.0",
+      "text": "Now that's enough of that, young man.",
+      "audio": "res://assets/audio/voices/mn_judy/bump_harass_judy_2.0.res",
+      "request_sha256": "3836cfd4f986ed0d9a2d58cd5f1a20647cee7d85c86164d313170b101d58f89a",
+      "audio_sha256": "f66f2957630be48ce0ec616149353f7ba28acd154e6b3bd142b86acc431541dc"
+    },
+    {
+      "id": "bump_harass_judy_2.1",
+      "text": "I will use my purse. Don't think I won't.",
+      "audio": "res://assets/audio/voices/mn_judy/bump_harass_judy_2.1.res",
+      "request_sha256": "3339d59ff4905fec8d50279ad0c5e932303096a9b219929b6ea886e137b26bcf",
+      "audio_sha256": "f10c38d89aafff87eefe68b02f39c8ab8ed45a17e706d932f899093eef9051ab"
+    },
+    {
+      "id": "bump_harass_judy_3.0",
+      "text": "That's it. I know your mother. I know your mother's church.",
+      "audio": "res://assets/audio/voices/mn_judy/bump_harass_judy_3.0.res",
+      "request_sha256": "02389d6914452f33927d7401d78c01efdc49e4e48e90be74041e6d15cd1e0421",
+      "audio_sha256": "bd80693389b469c7827a5b4d87f1daa7cd97685e8e523e667db0bd78cb6f02e8"
+    },
+    {
+      "id": "bump_harass_judy_3.1",
+      "text": "Officer! Officer, over here, please!",
+      "audio": "res://assets/audio/voices/mn_judy/bump_harass_judy_3.1.res",
+      "request_sha256": "915782818b775d22f2c22ad58b0379fcfe925cbf398ac146341e74386f0ed8bc",
+      "audio_sha256": "6689550561d266fa665a4d3f293f4a342c178441b177396bf3691b1504a23bb1"
+    },
+    {
+      "id": "bump_threat_judy.0",
+      "text": "I've got a hotdish and I'm not afraid to use it.",
+      "audio": "res://assets/audio/voices/mn_judy/bump_threat_judy.0.res",
+      "request_sha256": "1ca3bdbd92580bcac1f9781a4b7ef656ce27829a616b05d0211b60a25554df13",
+      "audio_sha256": "0f65ba1d8f2b75fc04f95aca1c43a4aeba2ad3ea4e9cf5a79ef53795014f5d7e"
+    },
+    {
+      "id": "bump_threat_judy.1",
+      "text": "I will write a letter. A strongly worded one.",
+      "audio": "res://assets/audio/voices/mn_judy/bump_threat_judy.1.res",
+      "request_sha256": "a2e8ca65a2001a3206bc465dbf8b16394ddb3e13eedb7acbdc8231b5a5f02146",
+      "audio_sha256": "134ab8db1e21d733071981248154a28d2f930ff9c24f30fdd4d340b85723665a"
+    },
+    {
+      "id": "bump_threat_judy.2",
+      "text": "One more step and I'm telling the whole congregation.",
+      "audio": "res://assets/audio/voices/mn_judy/bump_threat_judy.2.res",
+      "request_sha256": "667b9fe7d469d5b3fae5ff28899ca1f9d8e0034076d94533b9f9976685bb7a10",
+      "audio_sha256": "0c4311835d5e50ad9070303ebdec6a7fb1175afcf6a6d0d983a9fcd902cb23a1"
+    },
+    {
+      "id": "ambient_pair_hotdish_b.0",
+      "text": "I might do something a little different this time.",
+      "audio": "res://assets/audio/voices/mn_judy/ambient_pair_hotdish_b.0.res",
+      "request_sha256": "1681841ccebf2205652168f746a219a8f06a249c5b1b41303b10aa03eddb11d6",
+      "audio_sha256": "1db60ff8d2be78d513bfcc7e50d8a9434578a219e32f39288d1164639691b65d"
+    },
+    {
+      "id": "ambient_pair_hotdish_b.1",
+      "text": "Oh, you bet. Obviously. Wouldn't dare.",
+      "audio": "res://assets/audio/voices/mn_judy/ambient_pair_hotdish_b.1.res",
+      "request_sha256": "3c988b80b92b6b84254b99faf6a5c03defaf638ed39ebad255e403ee7c7cea53",
+      "audio_sha256": "38a4d1a263d86cf5101adce3ae8f3c81e98bd30404bade7ba4a2dd7bdb0993c4"
+    },
+    {
+      "id": "ambient_pair_hotdish_b.2",
+      "text": "Don't tell Karen about the cream of mushroom.",
+      "audio": "res://assets/audio/voices/mn_judy/ambient_pair_hotdish_b.2.res",
+      "request_sha256": "2a407adf4e71b039ee198874112353abbec9a80e5adbccdfba4f5de63b25ffde",
+      "audio_sha256": "b877defd902bc8f907276a098aec0832bf4164b111afc54cefd8d5f4a3922c1a"
+    },
+    {
+      "id": "carjack_driver_judy.0",
+      "text": "Oh! Oh, now, that's my car!",
+      "audio": "res://assets/audio/voices/mn_judy/carjack_driver_judy.0.res",
+      "request_sha256": "d8a2394992a7a76edc5f5f1c490f656976c07e60131216a5c3c8f1f298b4b5f1",
+      "audio_sha256": "2522a3061b9e53982d29dda667c0eaa005f19b16ae72afe52d7f5c1b602c1645"
+    },
+    {
+      "id": "carjack_driver_judy.1",
+      "text": "You'll want to be careful, the heater sticks.",
+      "audio": "res://assets/audio/voices/mn_judy/carjack_driver_judy.1.res",
+      "request_sha256": "b14a184a90c0bce1def9f15f94148c0b7a2d395af62af595679ad311a9eb7f07",
+      "audio_sha256": "49f31c8b937a415cb0dfaf4d939064f911bd43b824b57f01ec8a6a0697399264"
+    },
+    {
+      "id": "carjack_driver_judy.2",
+      "text": "Well, I never. Go on then. Don't scratch it.",
+      "audio": "res://assets/audio/voices/mn_judy/carjack_driver_judy.2.res",
+      "request_sha256": "aa3b15a9c5f7d6f0339d627484da9439dfd6fc6a509d6c0aaa6ba0c0ecdfa169",
+      "audio_sha256": "89976798c9c6bd2983e25aca9e77a6402ad144a824f1de9322299dceeaa4e769"
+    },
+    {
+      "id": "mission_nudge_judy.0",
+      "text": "If you're looking for the bank, it's the big brick one. Can't miss it.",
+      "audio": "res://assets/audio/voices/mn_judy/mission_nudge_judy.0.res",
+      "request_sha256": "790f6f01a859ad3d3137bb8cbb6e37a9d9f6804af5f40c1e052125444314ceb9",
+      "audio_sha256": "786f0915c5dbc3fc2b2c57919681ece4e894ad5104a7744b7f696a939c212b72"
+    },
+    {
+      "id": "mission_nudge_judy.1",
+      "text": "The garage? Oh, that's down by the creek. Careful of the ice.",
+      "audio": "res://assets/audio/voices/mn_judy/mission_nudge_judy.1.res",
+      "request_sha256": "d47c210edcb69673e15fc20677f36c0a0675df3df02f89613da6381a2a44a5a9",
+      "audio_sha256": "96fa8cfc15c648fa2fdd96d5616e66c4869be4e432ce6fb802627330b9a5ba8b"
     }
   ]
 }

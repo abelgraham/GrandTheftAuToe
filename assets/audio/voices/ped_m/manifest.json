@@ -290,6 +290,293 @@
       "audio": "res://assets/audio/voices/ped_m/ped_m.drunk.2.res",
       "request_sha256": "c1143b15a6fd526e6626586ed8712e4b7f9b447dd45cefd528bb6ca97f27c9eb",
       "audio_sha256": "e23c0e731a1214dd495f083fee1426b68a13a181abc2c02190c5a62a5ba314ec"
+    },
+    {
+      "id": "script.ope_sorry_that_was_probably_me.658fe1",
+      "text": "Ope! Sorry, that was probably me.",
+      "audio": "res://assets/audio/voices/ped_m/script.ope_sorry_that_was_probably_me.658fe1.res",
+      "request_sha256": "f2eb32e722a338c556fc0a52a6cbfe41fc11829697203631aa6ce2e5ddd9eda2",
+      "audio_sha256": "cc1ec778ebf51d68c8c4dbefc33524783810d67db26f1114d10dda5448d08f53"
+    },
+    {
+      "id": "script.hey_hey_easy.677751",
+      "text": "Hey, hey! Easy!",
+      "audio": "res://assets/audio/voices/ped_m/script.hey_hey_easy.677751.res",
+      "request_sha256": "bd1495bbd9ae7933cba5cc1ee68651d83a23030edaac6ffb42b41792b69429bf",
+      "audio_sha256": "072990a681b0ae79498f1628ececbbe83d5a3870a1ddd7e81ef69a6e259c1f36"
+    },
+    {
+      "id": "script.watch_it_bud.1dde69",
+      "text": "Watch it, bud.",
+      "audio": "res://assets/audio/voices/ped_m/script.watch_it_bud.1dde69.res",
+      "request_sha256": "3ed899bc9abb65160b1f5f4dfaba7e5e68192fbb39dfe67e91520f4541f3b295",
+      "audio_sha256": "252c4a7a2f8c549f07ad0e49cf28dabe3c57236e5efca93aeb6ec1b21e0e16e0"
+    },
+    {
+      "id": "script.oh_would_you_look_at_that.8927f5",
+      "text": "Oh, would you look at that.",
+      "audio": "res://assets/audio/voices/ped_m/script.oh_would_you_look_at_that.8927f5.res",
+      "request_sha256": "8e5ca012359f0191260a6394297f808259935085bea0ea3425f1d7c92a93752f",
+      "audio_sha256": "9be3cb85a8850cb19e93b33d5e824a0a7b976a4adec831bcb8d0559f84779a93"
+    },
+    {
+      "id": "script.well_that_s_gonna_be_on_the_news.d36c6c",
+      "text": "Well, that's gonna be on the news.",
+      "audio": "res://assets/audio/voices/ped_m/script.well_that_s_gonna_be_on_the_news.d36c6c.res",
+      "request_sha256": "67498808d6a883dba44c999048e8a7bf1bd59fed7d2596a8620d1bffff208db9",
+      "audio_sha256": "18126a22a3a98cce55d153d89205227130f7b7b9e9bf3a0e6a26d2c74525e6c7"
+    },
+    {
+      "id": "script.i_m_just_gonna_stand_over_here.8ee9c6",
+      "text": "I'm just gonna stand over here.",
+      "audio": "res://assets/audio/voices/ped_m/script.i_m_just_gonna_stand_over_here.8ee9c6.res",
+      "request_sha256": "ba1f77289d33465c0b1a566aed5c40a8fa6e03b1608659ac750fbb04e641467b",
+      "audio_sha256": "6df1599c49c682d40960f0637f07353d2bef20721c42d7cd95a3bd3783ad5c00"
+    },
+    {
+      "id": "script.oh_no_oh_no.a7509b",
+      "text": "Oh no, oh no!",
+      "audio": "res://assets/audio/voices/ped_m/script.oh_no_oh_no.a7509b.res",
+      "request_sha256": "a8313d00ce6dfa1277758d643da1cb00c98403b6125d5f7b98fd6f250018d074",
+      "audio_sha256": "347566454b6eac966d08fee9a8b6e6ea32a24d9147734a9e8864e2b9e8fc6fc5"
+    },
+    {
+      "id": "script.i_m_calling_this_in.bd795d",
+      "text": "I'm calling this in!",
+      "audio": "res://assets/audio/voices/ped_m/script.i_m_calling_this_in.bd795d.res",
+      "request_sha256": "9f9080cc4e7b11b78233feae45e2589f89009bdf83c4ab1dae23c97f1b950171",
+      "audio_sha256": "58356378de09200eb095e6f4e71e2291a91588330f4533714115423ca5dcbe43"
+    },
+    {
+      "id": "script.some_people_honestly.151238",
+      "text": "Some people! Honestly!",
+      "audio": "res://assets/audio/voices/ped_m/script.some_people_honestly.151238.res",
+      "request_sha256": "82b6afd1185bf6c7e3c3a89a5055f3e30d3f131ee423d9a89e804e35795ccd02",
+      "audio_sha256": "988637589e23b5c9e2dfd22fccf9aef2ed832aa92d2e910bfc71bb2b1baae1b3"
+    },
+    {
+      "id": "script.well_hey_there_cold_enough_for_ya.b18c59",
+      "text": "Well hey there! Cold enough for ya?",
+      "audio": "res://assets/audio/voices/ped_m/script.well_hey_there_cold_enough_for_ya.b18c59.res",
+      "request_sha256": "4a026379aeac286bc8874c54754b484f80b7e4f3a6c04fd8e1076616c600df4d",
+      "audio_sha256": "a7e136ca8c1af099fcbc2a45372d84bc5b33ffcc429383b74a8bb58a8ac426e3"
+    },
+    {
+      "id": "script.oh_geez_you_startled_me.74f239",
+      "text": "Oh! Geez. You startled me.",
+      "audio": "res://assets/audio/voices/ped_m/script.oh_geez_you_startled_me.74f239.res",
+      "request_sha256": "0cc9d7baaa09f214a87df73e843afd30b1adde216ef45a98369319ec56c204a5",
+      "audio_sha256": "91e60bef5cff1e26375ad51069c70763d4661fd749b7579a8c773863bccc6435"
+    },
+    {
+      "id": "script.you_lost_or_something.02e102",
+      "text": "You lost or something?",
+      "audio": "res://assets/audio/voices/ped_m/script.you_lost_or_something.02e102.res",
+      "request_sha256": "d7d5ae607596c8339af3b62e429f9a9d5f0f9afcfdd0047b4815a434167de86a",
+      "audio_sha256": "1536b06496efbde495e18de5be2b1d0becc75ab2e5b64957122fedd6cb8549a7"
+    },
+    {
+      "id": "script.aw_you_too_drive_safe_out_there.8342c1",
+      "text": "Aw, you too. Drive safe out there.",
+      "audio": "res://assets/audio/voices/ped_m/script.aw_you_too_drive_safe_out_there.8342c1.res",
+      "request_sha256": "92fae058135ff453028e57d10fe1c53580d445572b6a8e25f75a82b03df810b7",
+      "audio_sha256": "1fc7bdd347b39dd5b784c96a60535e05fb2f2540059421247688cfc72dae0af9"
+    },
+    {
+      "id": "script.phew_i_thought_you_wanted_something.36b5cd",
+      "text": "Phew. I thought you wanted something.",
+      "audio": "res://assets/audio/voices/ped_m/script.phew_i_thought_you_wanted_something.36b5cd.res",
+      "request_sha256": "b4c128c923b1fe4a6e1b30198c2bb2edaa931c1ebe141874cf7bdc3d3d4e4283",
+      "audio_sha256": "d44591adb89487791a23d6cfdf8872aeedfbb4d933f8df4fbd0942f6e7e1c008"
+    },
+    {
+      "id": "script.don_t_get_used_to_it_but_yeah_you_too.2acbc8",
+      "text": "Don't get used to it, but yeah. You too.",
+      "audio": "res://assets/audio/voices/ped_m/script.don_t_get_used_to_it_but_yeah_you_too.2acbc8.res",
+      "request_sha256": "252660273c264c214c5ed85ff51a4cdbbc6645531281b79688e7db94f1682580",
+      "audio_sha256": "17acc170a97188a3c3e6f3da24a2541a2003ea018c87d8b9c81702f3d59821a6"
+    },
+    {
+      "id": "script.gosh_somebody_skipped_breakfast.dea345",
+      "text": "Gosh. Somebody skipped breakfast.",
+      "audio": "res://assets/audio/voices/ped_m/script.gosh_somebody_skipped_breakfast.dea345.res",
+      "request_sha256": "c20a5b6fe6cac491d92856a65b45aa70cfab48c804337dfba79b6bf3d11e2154",
+      "audio_sha256": "5230b1935cdcaa1e809d3200165da26bb4d7098ab646313a1099f5c5725b5424"
+    },
+    {
+      "id": "script.don_t_hurt_me_i_m_just_walking.562d50",
+      "text": "Don't hurt me, I'm just walking!",
+      "audio": "res://assets/audio/voices/ped_m/script.don_t_hurt_me_i_m_just_walking.562d50.res",
+      "request_sha256": "55be5e8831b4254cde7db3bee6297e4f6f4345ea798a1afd0159d37a8f7b65ba",
+      "audio_sha256": "dc4c91d66ee9a1a0aa11ac97c3572b0445627a9e3ddf16a3ee49358f19b47f64"
+    },
+    {
+      "id": "script.that_s_it.16fcce",
+      "text": "That's it.",
+      "audio": "res://assets/audio/voices/ped_m/script.that_s_it.16fcce.res",
+      "request_sha256": "df6d11564c22ac8b87fdf72b98c914aa17a76bd6756b060a83d8a0c15d2e8be1",
+      "audio_sha256": "fad75011f36b3d7c35a8c96708d21c43ac27b4e64c99eb9c19e1bf3ce1f602cf"
+    },
+    {
+      "id": "script.cheese_curds_ask_at_the_counter_you_won_.20a15e",
+      "text": "Cheese curds. Ask at the counter, you won't regret it.",
+      "audio": "res://assets/audio/voices/ped_m/script.cheese_curds_ask_at_the_counter_you_won_.20a15e.res",
+      "request_sha256": "f7afc4d8de3d87477bc783aa628f347f3bde39a3db2e844c904cf50b89d53029",
+      "audio_sha256": "eef4371b9139fe41e7c719ce0914589034ca9e5aa8e93045a76e7a916b13a818"
+    },
+    {
+      "id": "script.don_t_go_asking_around_about_the_envelop.dd6e78",
+      "text": "Don't go asking around about the envelope. Not that there is one.",
+      "audio": "res://assets/audio/voices/ped_m/script.don_t_go_asking_around_about_the_envelop.dd6e78.res",
+      "request_sha256": "7865a9d2d09bdb18bd712040c5647fe3a0fe5061259d0ff20b362adce2a5349f",
+      "audio_sha256": "13a1f6b0c013fb319eb8633089dba920659a4da4b5c96bfdf8aa6df37eed00a5"
+    },
+    {
+      "id": "script.bridge_to_sauk_rapids_is_that_way_use_it.f722b1",
+      "text": "Bridge to Sauk Rapids is that way. Use it.",
+      "audio": "res://assets/audio/voices/ped_m/script.bridge_to_sauk_rapids_is_that_way_use_it.f722b1.res",
+      "request_sha256": "648220774e7f8a18e87486ecaedd25939cf9f729cbea34e8431bd0ba01fe7fd3",
+      "audio_sha256": "c686a6934233ec6a008561b5cf5d3a2a18e20c2d41ac6816db9a9d2ffc95b39b"
+    },
+    {
+      "id": "script.you_want_a_bar_i_made_too_many.d6fa9a",
+      "text": "You want a bar? I made too many.",
+      "audio": "res://assets/audio/voices/ped_m/script.you_want_a_bar_i_made_too_many.d6fa9a.res",
+      "request_sha256": "0ad1e314682c7d519e4715ebe73b0f4e30f62655e768a1c8ccef6245d062a8aa",
+      "audio_sha256": "a0e3b2ff3992865312599013144cf40f45c7067553b102de1942146c6e97acf6"
+    },
+    {
+      "id": "script.shut_the_door_we_re_not_heating_the_whol.09bc1b",
+      "text": "Shut the door, we're not heating the whole county.",
+      "audio": "res://assets/audio/voices/ped_m/script.shut_the_door_we_re_not_heating_the_whol.09bc1b.res",
+      "request_sha256": "e64c03e5a961ff272e5b3b3141ad262ac594b37346af819c6adb3ef6ad20e00a",
+      "audio_sha256": "5cc8263e89a075f3ca248cdc897ea989370f3d30ff3f59d0c452ef9ab8ca5796"
+    },
+    {
+      "id": "script.that_s_on_sale_don_tcha_know.11b6fc",
+      "text": "That's on sale, don'tcha know.",
+      "audio": "res://assets/audio/voices/ped_m/script.that_s_on_sale_don_tcha_know.11b6fc.res",
+      "request_sha256": "1d13edc97405fda4f1d8050d5f7dce7f10eeae9099b94be67f8e2f36c45ccb6c",
+      "audio_sha256": "af9719bb0cf3dddd0d2626477c3b94a3011123bf807259b62c8df9fdfb172ee7"
+    },
+    {
+      "id": "script.let_me_know_if_ya_need_anything_then.84248c",
+      "text": "Let me know if ya need anything, then.",
+      "audio": "res://assets/audio/voices/ped_m/script.let_me_know_if_ya_need_anything_then.84248c.res",
+      "request_sha256": "8c230f6e4adfd0da00147e3c9576a50baeda9e3dce9bb71da17a96abcf0db827",
+      "audio_sha256": "a039d5cc870b61b8492c1695767d1e64ac1befbccdc90438985a2ed7637fbed1"
+    },
+    {
+      "id": "script.hotdish_is_the_special_it_s_always_the_s.781be0",
+      "text": "Hotdish is the special. It's always the special.",
+      "audio": "res://assets/audio/voices/ped_m/script.hotdish_is_the_special_it_s_always_the_s.781be0.res",
+      "request_sha256": "635af321519555ba2c1b9f06612102c9b7de26ea603b5807e0b5a4212bb84ea2",
+      "audio_sha256": "1a7621b42128e2a092d96b6ecde164397037f143a3bf1d2edf14cdea8ffe3462"
+    },
+    {
+      "id": "script.uff_da_that_lunch_rush.fc3ef3",
+      "text": "Uff da, that lunch rush.",
+      "audio": "res://assets/audio/voices/ped_m/script.uff_da_that_lunch_rush.fc3ef3.res",
+      "request_sha256": "05ee6142ca61b4716e430e7b4e8a646cbb79514b07df6bf0514811e9f9f0b55e",
+      "audio_sha256": "51a3f2e7bc3e0284cc529373116760d1881f238fd235a9fb7e9d70086b775167"
+    },
+    {
+      "id": "script.meat_raffle_s_at_seven.93ccc7",
+      "text": "Meat raffle's at seven.",
+      "audio": "res://assets/audio/voices/ped_m/script.meat_raffle_s_at_seven.93ccc7.res",
+      "request_sha256": "9579e146bf24c92195a8fbb2061e230e576094629ab2402e87497568a7edca79",
+      "audio_sha256": "105aa1133df9a4732bd2329132db59a9464d441fa39b6cf2fca195d4c3504664"
+    },
+    {
+      "id": "script.you_betcha.93255d",
+      "text": "You betcha.",
+      "audio": "res://assets/audio/voices/ped_m/script.you_betcha.93255d.res",
+      "request_sha256": "2ede54d8f04625a42278dce1e0806fb324d7aff77f7f8958524147d9d862626f",
+      "audio_sha256": "fca294511e47c4e2151b50dc4e541fa12b4d40da54f86c4e9905ed12e93f2b66"
+    },
+    {
+      "id": "script.the_printer_s_doing_that_thing_again.67c28f",
+      "text": "The printer's doing that thing again.",
+      "audio": "res://assets/audio/voices/ped_m/script.the_printer_s_doing_that_thing_again.67c28f.res",
+      "request_sha256": "271074a2aebc2821b12f3199bd89ed650696f8faa683b90c753f198a5c4f88a6",
+      "audio_sha256": "e53d6fa746dc8acbabba3ec75a27e0f4dfd10f36d7355ef9d19bd8f8f6a8c66a"
+    },
+    {
+      "id": "script.take_a_number_then.8a12f2",
+      "text": "Take a number, then.",
+      "audio": "res://assets/audio/voices/ped_m/script.take_a_number_then.8a12f2.res",
+      "request_sha256": "e165c65b0a563dc4406d5956aaa086b6d217a48af558509ae79aeff8cce8bc7b",
+      "audio_sha256": "005188fa7a4e74134bcf2f5ebbb5ae43148e7d2555f158527abac01078e3aa38"
+    },
+    {
+      "id": "script.flu_shots_are_in_the_back.58a089",
+      "text": "Flu shots are in the back.",
+      "audio": "res://assets/audio/voices/ped_m/script.flu_shots_are_in_the_back.58a089.res",
+      "request_sha256": "11fad602a5c0e02051845e3c3af17c7c546151993726541feff0881d44c4d8c3",
+      "audio_sha256": "6121578ca6ebd628a925953e49869527f3afe694f00f02b967dded0e5d5bcfe0"
+    },
+    {
+      "id": "script.that_ice_out_there_keeps_us_busy.6cdcb0",
+      "text": "That ice out there keeps us busy.",
+      "audio": "res://assets/audio/voices/ped_m/script.that_ice_out_there_keeps_us_busy.6cdcb0.res",
+      "request_sha256": "d5d1ae818ad0acf63b25a8a39cd00dc18236d4b705810c0a5aa74a16671b8649",
+      "audio_sha256": "0399c76ddc2cf45590e34af75bf644a49f6aad86c0530d90f922b4187ccfab2e"
+    },
+    {
+      "id": "script.it_s_the_alternator_it_s_always_the_alte.85e5d7",
+      "text": "It's the alternator. It's always the alternator.",
+      "audio": "res://assets/audio/voices/ped_m/script.it_s_the_alternator_it_s_always_the_alte.85e5d7.res",
+      "request_sha256": "a0ee33b56dc11ceede630740be060e062973f14ca45b6f80f563f2a973eaad57",
+      "audio_sha256": "af6f8ea14b1e6306ab57f3d7205eb2c446a2e126973896dcd1d2bdca36427c69"
+    },
+    {
+      "id": "script.could_be_a_week_could_be_spring.8556d3",
+      "text": "Could be a week. Could be spring.",
+      "audio": "res://assets/audio/voices/ped_m/script.could_be_a_week_could_be_spring.8556d3.res",
+      "request_sha256": "3108827de9fca6f83db915f5c1d384f996207b387459bb0f134a70ccf3d01a58",
+      "audio_sha256": "479baac28eaeef1aa2fb00498405c0448a01947ff664137e88488560e9ad8348"
+    },
+    {
+      "id": "script.peace_be_with_ya.0106c4",
+      "text": "Peace be with ya.",
+      "audio": "res://assets/audio/voices/ped_m/script.peace_be_with_ya.0106c4.res",
+      "request_sha256": "d80dc2b75af4bbcab8e144a6c5149c3f5d66ddb1a48f07a97ee1ffe07f5d7e86",
+      "audio_sha256": "f88d1fd4ad2cc06e0583825480c00527f113f5b1e218be790f6d32dc102e3df4"
+    },
+    {
+      "id": "script.quiet_now_i_m_doin_the_bulletin.588704",
+      "text": "Quiet now, I'm doin' the bulletin.",
+      "audio": "res://assets/audio/voices/ped_m/script.quiet_now_i_m_doin_the_bulletin.588704.res",
+      "request_sha256": "0b9d566d90c7a3b2e2e9e085c9bccb4a6aa29f6fb5c6fd5f4a4a4e1a9914334d",
+      "audio_sha256": "a4c27bd41feb5a08cce64998d62bd841a39373e37edc1f5ba68d7a78112fdd0a"
+    },
+    {
+      "id": "script.somebody_keeps_takin_my_parking_spot.2c517e",
+      "text": "Somebody keeps takin' my parking spot.",
+      "audio": "res://assets/audio/voices/ped_m/script.somebody_keeps_takin_my_parking_spot.2c517e.res",
+      "request_sha256": "1b812d7d4708fdd6367bee26e4ae870b002edf70519690fd2af1ca042c114f6e",
+      "audio_sha256": "e444e73f31e23a0fc95a0d18951c487a50121d47e768c63ccd6a9570f0c47ddf"
+    },
+    {
+      "id": "script.radiator_s_been_clankin_all_night.cd971a",
+      "text": "Radiator's been clankin' all night.",
+      "audio": "res://assets/audio/voices/ped_m/script.radiator_s_been_clankin_all_night.cd971a.res",
+      "request_sha256": "ca760d3e1d611cc83a5fc6235c519c4c998df0a2dc059ebeffdcfa3d1c9cc324",
+      "audio_sha256": "4f9bdd10ec883204f82857c46951987233a5fd3d33c011dc55cadff35190e349"
+    },
+    {
+      "id": "script.uff_da_take_whatever_ya_want.660eed",
+      "text": "Uff da! Take whatever ya want!",
+      "audio": "res://assets/audio/voices/ped_m/script.uff_da_take_whatever_ya_want.660eed.res",
+      "request_sha256": "25a19cc3cdcdad4c1c4e8a38b52db272d4ae749d445a5ca3dbc6b7b2a6785a65",
+      "audio_sha256": "189b2d438814d1067939d722367d6ad9dc35f844f956de375006932eee8e18d8"
+    },
+    {
+      "id": "script.oh_geez_oh_geez_oh_geez.292a98",
+      "text": "Oh geez, oh geez, oh geez.",
+      "audio": "res://assets/audio/voices/ped_m/script.oh_geez_oh_geez_oh_geez.292a98.res",
+      "request_sha256": "975638ecd6279af1ff5edf278fa3d9155bb514ff24b3101e0ad0d461e3c780d9",
+      "audio_sha256": "ba8d0804ddb0fea74d870e3afdbed04ac4a4298a5f07d15f590b153776d84b24"
     }
   ]
 }

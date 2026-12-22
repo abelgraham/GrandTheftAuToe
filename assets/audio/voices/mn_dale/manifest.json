@@ -227,6 +227,181 @@
       "audio": "res://assets/audio/voices/mn_dale/bump_harass_dale_1.1.res",
       "request_sha256": "b32f6ce1c9960869e6485131fa583c7c22337871f1193c193c01ff68e8fdba0d",
       "audio_sha256": "486376c6e8ed353b67a2964941b3a6e03409a334a6b0fce620bf3c28b08aa3f8"
+    },
+    {
+      "id": "bump_harass_dale_2.0",
+      "text": "Okay, now I'm asking real nicely.",
+      "audio": "res://assets/audio/voices/mn_dale/bump_harass_dale_2.0.res",
+      "request_sha256": "ef4b1d57081de3da175ac1f6f7fc236b6016ba6fbbda9793effa6a1067ced4d8",
+      "audio_sha256": "7a36da9ca595ccb1cce91d7504ddee48acd001a1406a2e8844e70069c7284940"
+    },
+    {
+      "id": "bump_harass_dale_2.1",
+      "text": "I'm gonna need you to quit that. Real quick.",
+      "audio": "res://assets/audio/voices/mn_dale/bump_harass_dale_2.1.res",
+      "request_sha256": "694118509c3e02c4e67d2bac39dd62d67e0a751b2d633e5ce2a8823db06a0e51",
+      "audio_sha256": "f6eadcb1ed0243def077f5eea50ad758628ae117a31eb29c4ca1f6373043e61b"
+    },
+    {
+      "id": "bump_harass_dale_3.0",
+      "text": "That's it. I'm calling somebody. I mean it this time.",
+      "audio": "res://assets/audio/voices/mn_dale/bump_harass_dale_3.0.res",
+      "request_sha256": "0c4120c0da7c6f9cf79bc3d1b4c52f3bcae2ab0cf8ed31b68a581d709c7a1b38",
+      "audio_sha256": "83c175504f370f2f1dc6351ab6e5fa6aee36d3f67e32745616245970e531ef2c"
+    },
+    {
+      "id": "bump_harass_dale_3.1",
+      "text": "I was raised to be polite, and you are testing that.",
+      "audio": "res://assets/audio/voices/mn_dale/bump_harass_dale_3.1.res",
+      "request_sha256": "8d1282dc4cb94a41ed0f8340aa95321605c67e17e1eb69dc1fec4c1fc1b549ec",
+      "audio_sha256": "fe21c87d218d540e0e9a0cd6b9b92a1a7f88065f6a9fd7636683ac92d52d6c04"
+    },
+    {
+      "id": "bump_threat_dale.0",
+      "text": "I've got a snowblower and nothing to lose. Back off.",
+      "audio": "res://assets/audio/voices/mn_dale/bump_threat_dale.0.res",
+      "request_sha256": "1f6e1054106fea10c6bae50b11703097a43fdf425c8ccf3584c50b25be0a931c",
+      "audio_sha256": "01503783fc0b4150f9d520b83cd1b0a5dde1bb28808bae04fdfe9876e125ea26"
+    },
+    {
+      "id": "bump_threat_dale.1",
+      "text": "Don't make me take my gloves off.",
+      "audio": "res://assets/audio/voices/mn_dale/bump_threat_dale.1.res",
+      "request_sha256": "fde2a02970163a657378ab17f456304411b37f034f30a8acddd5c6df89c34654",
+      "audio_sha256": "fecfca082d23d48c97d8683778f11276288deeabf4c36f3ac22d9bd7a4b242b0"
+    },
+    {
+      "id": "bump_threat_dale.2",
+      "text": "I'll tell you what, I will park behind you and not move.",
+      "audio": "res://assets/audio/voices/mn_dale/bump_threat_dale.2.res",
+      "request_sha256": "5a9e5955beb9b417b13d1f8f20c4324817d7e5c978189d485e40ff1013444c19",
+      "audio_sha256": "05fff4472678fc9befac26f9372fbf064bd8f91c9b8393631a95123974b01a6c"
+    },
+    {
+      "id": "ambient_pair_snow_a.0",
+      "text": "Gonna get some snow tonight, they say.",
+      "audio": "res://assets/audio/voices/mn_dale/ambient_pair_snow_a.0.res",
+      "request_sha256": "69823581659aa53940e0b92c0038f5927a019c7392ed984b08dfbee63240b60e",
+      "audio_sha256": "e0d88d42b85aca2c63c04c7b459c547e1c0d17976a82a0e3bf3fb8fa7f43ae3c"
+    },
+    {
+      "id": "ambient_pair_snow_a.1",
+      "text": "Well, we could use it.",
+      "audio": "res://assets/audio/voices/mn_dale/ambient_pair_snow_a.1.res",
+      "request_sha256": "9cdb5311120bb481804f26bb431628f29ce9f86922f197c336ed12373b318fc3",
+      "audio_sha256": "0fcd08d60637725b7e7a5921d342c5aa4512738c7d63f77ded58f45fc3afe039"
+    },
+    {
+      "id": "ambient_pair_snow_a.2",
+      "text": "Oh, I'd say that's a stretch.",
+      "audio": "res://assets/audio/voices/mn_dale/ambient_pair_snow_a.2.res",
+      "request_sha256": "86aae9430fe2badd72e5a592096f127f3bc94ac71cdf47c2bcbe67c5cd3b5888",
+      "audio_sha256": "84d88d97368d35e3716958955a0594094f739a69467804019740829b94d79c41"
+    },
+    {
+      "id": "ambient_pair_parking_b.0",
+      "text": "I did. I'm choosing not to talk about it.",
+      "audio": "res://assets/audio/voices/mn_dale/ambient_pair_parking_b.0.res",
+      "request_sha256": "75b20b2a9450022f323602dc04711be4f7cf64383f2aa7c4914818e417461f4e",
+      "audio_sha256": "ba6c359b93bab4526043045105c6fd5be265b9b9a2ca72bc6e3af2c983cbc9d1"
+    },
+    {
+      "id": "ambient_pair_parking_b.1",
+      "text": "Well. That's one way to do it.",
+      "audio": "res://assets/audio/voices/mn_dale/ambient_pair_parking_b.1.res",
+      "request_sha256": "4370e7fb5b3ca3651f84e7a81676725bac9117119b575b7494ce26beff8c0c2f",
+      "audio_sha256": "b37e30df8919472abad197b95c32170a6b8a87b1a8734a27ef77f4e6f06114fc"
+    },
+    {
+      "id": "ambient_pair_parking_b.2",
+      "text": "Oh, a real nice one. With a little smiley.",
+      "audio": "res://assets/audio/voices/mn_dale/ambient_pair_parking_b.2.res",
+      "request_sha256": "901ef0d2255b8837f0016b404bcfac8fd4df81d3c76a56f8821dfedee16075e2",
+      "audio_sha256": "e0f5d7ef3894fe0b93d2e3001a01f56b4b6c0924f84b1e600013fd3e48cd7861"
+    },
+    {
+      "id": "ambient_pair_lake_a.0",
+      "text": "Ice is about eighteen inches out at the lake.",
+      "audio": "res://assets/audio/voices/mn_dale/ambient_pair_lake_a.0.res",
+      "request_sha256": "03d289ad8df676dbafee37e8b2d00a6d1cc15f24907f65c487be80ce04f7b441",
+      "audio_sha256": "c0cdaf2c41111ac577a69e996fa02be3106bf3bacbbefef4f7f4d705001c4b63"
+    },
+    {
+      "id": "ambient_pair_lake_a.1",
+      "text": "I only drove out a little. Just to check.",
+      "audio": "res://assets/audio/voices/mn_dale/ambient_pair_lake_a.1.res",
+      "request_sha256": "9d248699e8c712a406f57fa0f091bb5fd10d7b5d39e6e9693deae63199ebb1c3",
+      "audio_sha256": "f95a7fe3116645d4153af6c66d47abf7387b91189bec3010cc55e51f38498d96"
+    },
+    {
+      "id": "ambient_pair_lake_a.2",
+      "text": "Well. I'll keep an eye out. From shore.",
+      "audio": "res://assets/audio/voices/mn_dale/ambient_pair_lake_a.2.res",
+      "request_sha256": "3406f663707e17c00bfd187a602771b7a761c7699b691c9de0a7aabbd10e0486",
+      "audio_sha256": "2e650bbbe03721346e0196d6999d8f3ee4401cf1f057b56e042086698cdf4f19"
+    },
+    {
+      "id": "bank_civ_after.0",
+      "text": "Well. That's different.",
+      "audio": "res://assets/audio/voices/mn_dale/bank_civ_after.0.res",
+      "request_sha256": "b2bd5477881ab6d2a6fa84381afa7c3c1aee47be40f219acf31d5a86adcde857",
+      "audio_sha256": "96f2c5a2b2101f3d89d45eb490d43a5e5c8964c257c2d5c9b264eeaa81d68aa9"
+    },
+    {
+      "id": "bank_civ_after.1",
+      "text": "I'm not telling my wife about this. She'll worry.",
+      "audio": "res://assets/audio/voices/mn_dale/bank_civ_after.1.res",
+      "request_sha256": "88b3d6a2f459422aceed31ef41cb0c292f4f33aec9e0c6b7b5ee451b82b3c3c8",
+      "audio_sha256": "3cac6766e7f020f994e6a1ae92798c9d827f7a6ad119b129dffe1d2e5e7ac4b3"
+    },
+    {
+      "id": "bank_civ_after.2",
+      "text": "Did that really just happen?",
+      "audio": "res://assets/audio/voices/mn_dale/bank_civ_after.2.res",
+      "request_sha256": "3a416baef1e3f72792034c3847e9f7a152daa542bb7dccb53fef0f28359eeed8",
+      "audio_sha256": "28c41975308480e82d7cf1cdbaf64811a045a916596c73423f5694fdb764f9e4"
+    },
+    {
+      "id": "carjack_driver_dale.0",
+      "text": "Hey! That's my Buick! Oh, for cripes' sake.",
+      "audio": "res://assets/audio/voices/mn_dale/carjack_driver_dale.0.res",
+      "request_sha256": "c3035d4b9359af73962c05258d5d25246a4fb17282ca4275f43e55a06a6974cc",
+      "audio_sha256": "277671693b05c291b40086f0e753578de9428e77e35d2001f68a8eb023a952dc"
+    },
+    {
+      "id": "carjack_driver_dale.1",
+      "text": "Take it, take it, just mind the clutch.",
+      "audio": "res://assets/audio/voices/mn_dale/carjack_driver_dale.1.res",
+      "request_sha256": "b7af8b2f38badac664996cd9a44a4daccdbb4ce2c41396398f448f59996d0b2d",
+      "audio_sha256": "5ae584b7fe239919ee4521e4e4ad751d270460b20199fe3297309cb9add1ddd3"
+    },
+    {
+      "id": "carjack_driver_dale.2",
+      "text": "I just got the oil changed!",
+      "audio": "res://assets/audio/voices/mn_dale/carjack_driver_dale.2.res",
+      "request_sha256": "7288b4397818b9a19f8ca2b58c71d373952e03ad07f9d7c61b31722871501c0b",
+      "audio_sha256": "192c40c20aff49515c5e9520725ba4756c61ce9e6a54d4445938b8c727d3f8cb"
+    },
+    {
+      "id": "carjack_driver_dale.3",
+      "text": "There's a casserole in the back. Mind it.",
+      "audio": "res://assets/audio/voices/mn_dale/carjack_driver_dale.3.res",
+      "request_sha256": "c647afb64daabdd5a200890816dec8908b450b17e3930e3d1ae966e7dee56398",
+      "audio_sha256": "9d30ba21849a4641e8552b059a4e5f837cd04713290dde224a3918a29e2af6f6"
+    },
+    {
+      "id": "mission_nudge_dale.0",
+      "text": "You looking for the curd place? Down past the co-op, you bet.",
+      "audio": "res://assets/audio/voices/mn_dale/mission_nudge_dale.0.res",
+      "request_sha256": "d49d5d3cdd56f4953bbb07e56daaf1031b484ad73763967fb2660ba2b1208c9f",
+      "audio_sha256": "9fd5161f4fd98a17cab0c7ff79c87b5d63516d7ba5f1789350305fbab6431a29"
+    },
+    {
+      "id": "mission_nudge_dale.1",
+      "text": "Oh, you're the delivery guy. Over there. Hurry before it gets cold.",
+      "audio": "res://assets/audio/voices/mn_dale/mission_nudge_dale.1.res",
+      "request_sha256": "d99dd6e0c4b9a420c3f7f5afcca023d910da07de86dafc6f25c85d30acf9e35c",
+      "audio_sha256": "71cd8d2c4c5f588359746e5308b0ae8bd9f80ad2f0c21cbb85f191bc8f0a873d"
     }
   ]
 }

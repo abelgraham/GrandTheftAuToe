@@ -87,6 +87,48 @@
       "audio": "res://assets/audio/voices/mn_kyle/bump_kyle.3.res",
       "request_sha256": "bae38068aa32b15a02c1deb36d122572a0f6bc7554bd820e075075de72fe6e72",
       "audio_sha256": "2364f620d2be4fa9f7c3d9b26da325e80ae66b109ace9512940b841cb66f9d84"
+    },
+    {
+      "id": "ambient_pair_parking_a.0",
+      "text": "Did you see how he parked that thing?",
+      "audio": "res://assets/audio/voices/mn_kyle/ambient_pair_parking_a.0.res",
+      "request_sha256": "66433bb7e762dd95d3abe9afed42ce05bd1f8b8362ee002725c47836dce69ee0",
+      "audio_sha256": "0c638fc31876bd343d03fb76a5d0442c270c3d7cd0abeea0fb7fa5dd72b5c792"
+    },
+    {
+      "id": "ambient_pair_parking_a.1",
+      "text": "I'm just saying. Two spots.",
+      "audio": "res://assets/audio/voices/mn_kyle/ambient_pair_parking_a.1.res",
+      "request_sha256": "1726385f84532bedcefe02095f3247d355e4921ce8023f51892205b861e7e538",
+      "audio_sha256": "56e0fd742c9ee3587824269eb3fca5f51cfe4cdc235818de333f68f368cf1388"
+    },
+    {
+      "id": "ambient_pair_parking_a.2",
+      "text": "Should we leave a note? A nice one?",
+      "audio": "res://assets/audio/voices/mn_kyle/ambient_pair_parking_a.2.res",
+      "request_sha256": "184ff49776fa8fe609c7eefb8a51b0a9ef9d8b369ae68b814d07357835f1d19a",
+      "audio_sha256": "41782979fd32793f564015cc0ed400dd668a2e0f76382fa022174a956e436c11"
+    },
+    {
+      "id": "carjack_witness.0",
+      "text": "Somebody call someone. Real quick.",
+      "audio": "res://assets/audio/voices/mn_kyle/carjack_witness.0.res",
+      "request_sha256": "24d50500fdf9679820969a5cb37a8df108c79a9c6df385eb9080fc681ff53c31",
+      "audio_sha256": "0f983db29e98f9069d7d7df10cf81e0d21630789cbdd6a9ffd84673117875fb3"
+    },
+    {
+      "id": "carjack_witness.1",
+      "text": "Ope, that car was moving. Wasn't it?",
+      "audio": "res://assets/audio/voices/mn_kyle/carjack_witness.1.res",
+      "request_sha256": "bcb9ce3adef87bed4303e84d44f715cbb7cd03dadad1b8a1d5b4cc9f82271774",
+      "audio_sha256": "3d2d3fea2a41378293e6cc3d134b1968d8fc099aba01082ad3385870314f01f9"
+    },
+    {
+      "id": "carjack_witness.2",
+      "text": "That's not how you ask to borrow a car.",
+      "audio": "res://assets/audio/voices/mn_kyle/carjack_witness.2.res",
+      "request_sha256": "53439aab3dbd106781a9682e248c7916319d0e9b07a760c290e7f617f615a611",
+      "audio_sha256": "5a8a761eee4ffec40cc35bec40e44c635b625695d77bd9b4dc7f033f12db2962"
     }
   ]
 }

@@ -29,8 +29,8 @@
       "id": "mission.buick",
       "text": "Corey's Buick is out front. He's in Florida. Key's under the bumper.",
       "audio": "res://assets/audio/voices/johnny/mission.buick.res",
-      "request_sha256": "7d0623d2af71f838ec9da3d60ac15dca1c67b7077465e0b603cb0428280d8e52",
-      "audio_sha256": "c5968694a6d4bb02c959e0355a78fcff2e6d47705592e4c5ccc80545e1235adf"
+      "request_sha256": "0c8eb515c06097a36a3c64aee797cb1b1c94e26d3818292fa082e760ef50e117",
+      "audio_sha256": "80dd6a9a77f1d2ac1675f8f22346b53175828c0e5d08436d5508360e48e8c652"
     },
     {
       "id": "mission.escape",
@@ -263,6 +263,41 @@
       "audio": "res://assets/audio/voices/johnny/npc.ped_bump.3.res",
       "request_sha256": "eee14ff766ddc7d2bce4db1310a8ad2da740dd4dfe10d9ed6975691700d29ea5",
       "audio_sha256": "a53116728a98eb0ef31cd2e671c69211a73c9d28b8fbed08d83e8f48cb4ae3b5"
+    },
+    {
+      "id": "script.and_go_home_the_steel_toe_morning_show_n.fe5739",
+      "text": "And go home. The Steel Toe Morning Show needs two hundred dollars, and I'm cohosting.",
+      "audio": "res://assets/audio/voices/johnny/script.and_go_home_the_steel_toe_morning_show_n.fe5739.res",
+      "request_sha256": "8e4713d9d76cf77b57145fecf89f49f162a765716ed2ec714c05a6c009b60822",
+      "audio_sha256": "2f4805d2b6fb5fbb20cbe2af2e608a1c93abd0c663168b49d0c181a038b883b8"
+    },
+    {
+      "id": "script.a_guy_at_the_clearing_wants_hotdish_hot.7776e8",
+      "text": "A guy at The Clearing wants hotdish. Hot.",
+      "audio": "res://assets/audio/voices/johnny/script.a_guy_at_the_clearing_wants_hotdish_hot.7776e8.res",
+      "request_sha256": "c23c27a92ae9fec567a32a838bd46ec83351f41dd6536e7fac0ef76175f4a5d0",
+      "audio_sha256": "32b8c9a16c1eb4d9de034f6388d78b4bea85a4a55ff30571c8000da3ca3e7c5f"
+    },
+    {
+      "id": "script.cheeto_s_out_in_rockville_needs_hotdish_.2abbb7",
+      "text": "Cheeto's out in Rockville. Needs hotdish at Stoney's, hot. Co-op owes him an envelope too.",
+      "audio": "res://assets/audio/voices/johnny/script.cheeto_s_out_in_rockville_needs_hotdish_.2abbb7.res",
+      "request_sha256": "a33b1b406c83cc7c25b50e89d8796d9bbe66e207b036aa779276708844702b7d",
+      "audio_sha256": "32b3b4644ecde2ab590e0683c6d61ecadae0f733d5469a5faf1b654431f0915e"
+    },
+    {
+      "id": "script.another_100_you_re_a_good_friend_a_terri.3a5618",
+      "text": "Another $100. You're a good friend. A terrible criminal, but good friend.",
+      "audio": "res://assets/audio/voices/johnny/script.another_100_you_re_a_good_friend_a_terri.3a5618.res",
+      "request_sha256": "406089c275977fed12d7f8295063fedddf7e7224355bbd5c17774481177f8303",
+      "audio_sha256": "cf36a3e2bc611c53fe3595ab82c93ba29f2e898729d54526fe6a830afba5a5fb"
+    },
+    {
+      "id": "script.cheeto_s_envelope_all_there_rockville_tr.14370b",
+      "text": "Cheeto's envelope, all there. Rockville treats you well.",
+      "audio": "res://assets/audio/voices/johnny/script.cheeto_s_envelope_all_there_rockville_tr.14370b.res",
+      "request_sha256": "b26782c1a0dc85b88bb66785eb0d77358e44136e3fd772c0f8fdd6db403e20e3",
+      "audio_sha256": "eba3175f88b7371905040deed39ff08ff6e65f9e0c358f55fb57f6546d0eeabb"
     }
   ]
 }

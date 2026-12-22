@@ -1,0 +1,106 @@
+{
+  "character": "mn_nygaard",
+  "voice_id": "cjVigY5qzO86Huf0OWal",
+  "model_id": "eleven_multilingual_v2",
+  "test_id": "cop_warn.0",
+  "lines": [
+    {
+      "id": "cop_warn.0",
+      "text": "Now, let's all just take a minute here.",
+      "audio": "res://assets/audio/voices/mn_nygaard/cop_warn.0.res",
+      "request_sha256": "27afa4357f43496ecc0e3a8591641513c1d70ce59aecc7980f7857540da8300d",
+      "audio_sha256": "fc6d1d504eb619145a024609277ed3a7b138d882f97435b9a59ac8e4cc03b79b"
+    },
+    {
+      "id": "cop_warn.1",
+      "text": "I'm gonna ask you to put that down. Please.",
+      "audio": "res://assets/audio/voices/mn_nygaard/cop_warn.1.res",
+      "request_sha256": "549d3830789e3c28ef4bb5e2f4b427bd0fb2ebbba7013d4edefeffab45671563",
+      "audio_sha256": "a00c8c706d82c44acb93547cc09beba25de00e1595dd1e2ca788b1c0b2b36b48"
+    },
+    {
+      "id": "cop_warn.2",
+      "text": "You're making this harder than it needs to be, friend.",
+      "audio": "res://assets/audio/voices/mn_nygaard/cop_warn.2.res",
+      "request_sha256": "12f9547e647c3b770329dfbcf881a73785845eef9fe3368f862534ed86cde2c7",
+      "audio_sha256": "c605443b4de3b6b0cada1fc08a2405d933df65b3ecf8c12ac3b005c85c60a110"
+    },
+    {
+      "id": "cop_pursuit.0",
+      "text": "Pull over there. Real nice and easy.",
+      "audio": "res://assets/audio/voices/mn_nygaard/cop_pursuit.0.res",
+      "request_sha256": "002ba60702f66c8724d270b24046805ef801ebcd4ae0caba3156589a14df6a0f",
+      "audio_sha256": "c97e1765b00c83960d81f06603b60dfd895c99005a9cdbc581ed8ec64d9af7b5"
+    },
+    {
+      "id": "cop_pursuit.1",
+      "text": "Oh, for cripes' sake. All units, he's running.",
+      "audio": "res://assets/audio/voices/mn_nygaard/cop_pursuit.1.res",
+      "request_sha256": "c1b2bfeb51c87d8cb22677516008d1d4fb8d46f500b9537c58a302d8b7fdeb2a",
+      "audio_sha256": "9b9ceab934a769b830e049dfff7b952433161d7a458b98bd3094df45fc70979e"
+    },
+    {
+      "id": "cop_pursuit.2",
+      "text": "I'd hate to have to chase you in this weather.",
+      "audio": "res://assets/audio/voices/mn_nygaard/cop_pursuit.2.res",
+      "request_sha256": "6f95e54f2cd6b51f87ec0a6b3b68d74d945654638472362e4b2676d521114af2",
+      "audio_sha256": "f3a1a8776a611ab00b3d366beacf5c260e0abee8f8e9dd75c3aa6a62692a4db0"
+    },
+    {
+      "id": "cop_pursuit.3",
+      "text": "Dispatch, we've got a runner. East side. Uff da.",
+      "audio": "res://assets/audio/voices/mn_nygaard/cop_pursuit.3.res",
+      "request_sha256": "ba04906fd3dcb7b35ec9841567235b5748156f73da4a7b3bb72085fea1510cc3",
+      "audio_sha256": "b5d3723b544894eb27176ac8c838b90275057bf81b14f2b159a6be01495565d3"
+    },
+    {
+      "id": "cop_arrest.0",
+      "text": "Well, that's about it, friend. Hands behind your back.",
+      "audio": "res://assets/audio/voices/mn_nygaard/cop_arrest.0.res",
+      "request_sha256": "789205ee47c6327504fbe97a34990dbf577379575bf11b772755aa647b71b368",
+      "audio_sha256": "9deedda51a56c40e8402db95097e4e88406a69c826f0c446aa1396e81da8bbde"
+    },
+    {
+      "id": "cop_arrest.1",
+      "text": "I'll make sure the cuffs aren't too cold.",
+      "audio": "res://assets/audio/voices/mn_nygaard/cop_arrest.1.res",
+      "request_sha256": "3195a694cfd493e3b6f723641b0481a0eb984b3e799d817a14b7e7bec3b06c5d",
+      "audio_sha256": "52777024d347c3fb9f906c3b72af03960aa993e506be26fa4b0c94e19dcce155"
+    },
+    {
+      "id": "cop_arrest.2",
+      "text": "You have the right to remain silent. I'd use it.",
+      "audio": "res://assets/audio/voices/mn_nygaard/cop_arrest.2.res",
+      "request_sha256": "758b49bb2d0b1cae12ae4adc4758e1b2daf1cba1756105d3a3f962f55c46f5f7",
+      "audio_sha256": "98c728a8d9fafebef26e18d5a49f67341263b78ef733acda3e14e44f5dbf4270"
+    },
+    {
+      "id": "cop_lost.0",
+      "text": "Lost him. Don't tell the sergeant. Please.",
+      "audio": "res://assets/audio/voices/mn_nygaard/cop_lost.0.res",
+      "request_sha256": "43719b5d13a7bd64fdaedee8f52d0dbe276be588007714484e2fd75e003d3557",
+      "audio_sha256": "685d978a1d63a1f9051c46e9fea6fc0fbc53d369ce1b89b126283d7961dd220c"
+    },
+    {
+      "id": "cop_lost.1",
+      "text": "Well. That's different.",
+      "audio": "res://assets/audio/voices/mn_nygaard/cop_lost.1.res",
+      "request_sha256": "3d763cdd857d3a5e29659db8159bf329bcdb50a5dcbc24e02ba33f56177100bb",
+      "audio_sha256": "1d73e32c2e14e216f789ab32477f36811c1fd1faa5fcb06ef3efbdfb8c61eaa8"
+    },
+    {
+      "id": "cop_witness.0",
+      "text": "Folks, I'll need a statement. No rush. Well, some rush.",
+      "audio": "res://assets/audio/voices/mn_nygaard/cop_witness.0.res",
+      "request_sha256": "1f1213c7ade4eb46ec3cf4777c8bf38795a360ce6c45a2aa4e35a423fd49467c",
+      "audio_sha256": "184e992b8cb90dcca3d4791d4f20f6db0710e35b6c5ca46907156d95e3110d5c"
+    },
+    {
+      "id": "cop_witness.1",
+      "text": "Did anybody see which way they went? Anybody?",
+      "audio": "res://assets/audio/voices/mn_nygaard/cop_witness.1.res",
+      "request_sha256": "3b9213fc396323977d89a20cfae9b558d83f3a6f5363e5230df6d954a1806113",
+      "audio_sha256": "83be69baed2880c88d42fea64611df0b157af0ac497ac740fd0bd0be1d61699f"
+    }
+  ]
+}

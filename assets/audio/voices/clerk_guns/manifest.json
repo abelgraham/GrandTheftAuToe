@@ -24,6 +24,20 @@
       "audio": "res://assets/audio/voices/clerk_guns/npc.clerk_greet_guns.2.res",
       "request_sha256": "b321f8d9c66ffd968e61a12471702a74ed0b5daa26231fcf1f4fcb91953a996f",
       "audio_sha256": "d22a6fa6f9268560ea01fdcc26f385dcbcff4d6bf4e1592ce4bdc82c58aaad13"
+    },
+    {
+      "id": "script.whoa_easy_it_s_all_insured_take_it.f9302f",
+      "text": "Whoa, easy! It's all insured! Take it!",
+      "audio": "res://assets/audio/voices/clerk_guns/script.whoa_easy_it_s_all_insured_take_it.f9302f.res",
+      "request_sha256": "e18c5dabefe8ae56373804b5f5a008073f15650c763abb3ab4a8cadb27b6af77",
+      "audio_sha256": "2f21bba43c18a9dbd4daef44f58f28fb48271376ae8de3a2e0cfe5a198b5f53e"
+    },
+    {
+      "id": "script.take_it_take_it_just_don_t_pop_anyone.ca78d8",
+      "text": "Take it, take it! Just don't pop anyone!",
+      "audio": "res://assets/audio/voices/clerk_guns/script.take_it_take_it_just_don_t_pop_anyone.ca78d8.res",
+      "request_sha256": "7bdc53c6bb5479b3063bb2a43bc1b225f99aed5f56bedbcade73083d07d05a1b",
+      "audio_sha256": "69b2718f2ca4af08087279fd74d7ead59447942ad3d328b8257ba592f5a37357"
     }
   ]
 }

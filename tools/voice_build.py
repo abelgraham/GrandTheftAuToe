@@ -25,7 +25,7 @@ CAST = {
     "mn_lowell": "pNInz6obpgDQGcFmaJgB", "mn_nygaard": "cjVigY5qzO86Huf0OWal", "cop": "cjVigY5qzO86Huf0OWal",
     "bartender": "FGY2WhTYpPnrIDTdsKH5", "patron": "N2lVS1w4EtoT3dr4eOWO", "vendor": "CwhRBWXzGAHq8TQ4Fs17",
     "cheeto": "pqHfZKP75CvOlQylNhV4", "doris": "XrExE9yKIg1WjnnlVkGX", "ped_m": "bIHbv24MWmeRgasZH58o",
-    "ped_f": "cgSgspJ2msm6clMCkdW9",
+    "ped_f": "cgSgspJ2msm6clMCkdW9", "digger": "FGY2WhTYpPnrIDTdsKH5",
 }
 # directory that borrows another character's casting
 ALIAS = {"brenda": "mn_marge", "kayla": "ped_f", "gordy": "cheeto", "randy": "mn_gary",
@@ -93,6 +93,27 @@ def inventory():
     for kind, body in re.findall(r'"(\w+)":\s*\[(.*?)\],?\n', block, re.S):
         for t in re.findall(STR, body):
             add("clerk_guns" if kind == "guns" else "clerk", t)
+    # lines spoken in the open world that the first pass never queued (last, so they are recorded after the rest)
+    npc = read("scripts/actors/interior_npc.gd")
+    for t in re.findall(STR, re.search(r"const DIGGER_LINES := \[(.*?)\]", npc, re.S).group(1)):
+        add("digger", t)
+    social = read("scripts/actors/ped_social.gd")
+    rooms = read("scripts/world/interiors.gd")
+    chatter = []
+    for name in ("SHOVED", "REACT_LINES", "CHAT", "REPLY"):
+        m = re.search(r"const %s := \{(.*?)\n\}" % name, social, re.S)
+        if m:
+            chatter += [t for t in re.findall(STR, m.group(1)) if " " in t]
+    for name in ("LINES",):
+        m = re.search(r"const %s := \{(.*?)\n\}" % name, rooms, re.S)
+        chatter += [t for t in re.findall(STR, m.group(1)) if " " in t]
+    chatter += re.findall(STR, re.search(r"const SCARED := \[(.*?)\]", rooms, re.S).group(1))
+    done = set()
+    for t in chatter:
+        t = json.loads(f'"{t}"')
+        if t not in done and "%" not in t:
+            add("ped_m" if len(done) % 2 == 0 else "ped_f", t)
+            done.add(t)
     seen, uniq = set(), []
     for d, lid, t in out:
         if (d, t) not in seen or not lid.startswith("script."):

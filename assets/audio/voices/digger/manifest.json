@@ -1,0 +1,50 @@
+{
+  "character": "digger",
+  "voice_id": "FGY2WhTYpPnrIDTdsKH5",
+  "model_id": "eleven_multilingual_v2",
+  "test_id": "script.oh_hiya_johnny_s_out_eh_i_m_digger.c84748",
+  "lines": [
+    {
+      "id": "script.oh_hiya_johnny_s_out_eh_i_m_digger.c84748",
+      "text": "Oh, hiya! Johnny's out, eh? I'm Digger.",
+      "audio": "res://assets/audio/voices/digger/script.oh_hiya_johnny_s_out_eh_i_m_digger.c84748.res",
+      "request_sha256": "d49932135829d4bde0bd5a68af622a1ba7429339e5565667aa5e8a9a05264400",
+      "audio_sha256": "031b09be7d4746760a4472f831878f8a8146a1cf9d5856ab564d5d7d16b8b8eb"
+    },
+    {
+      "id": "script.sorry_sorry_boots_off_if_you_re_stayin_b.addccf",
+      "text": "Sorry, sorry. Boots off if you're stayin', bud.",
+      "audio": "res://assets/audio/voices/digger/script.sorry_sorry_boots_off_if_you_re_stayin_b.addccf.res",
+      "request_sha256": "884db5841cb965bdf6393454102752c2b9443f843a845b0cb484890148387d7b",
+      "audio_sha256": "59357ed293106dec4d0a276c3a28e33c77b7bd2b204d60ba0f3f32afbbf78034"
+    },
+    {
+      "id": "script.i_made_a_poutine_it_was_for_two_it_was_f.6b2c1b",
+      "text": "I made a poutine. It was for two. It was for me.",
+      "audio": "res://assets/audio/voices/digger/script.i_made_a_poutine_it_was_for_two_it_was_f.6b2c1b.res",
+      "request_sha256": "883b71a122b8e8d17e016bca8ea784d4548e6bc5276d6a6405b164f9e8a3da43",
+      "audio_sha256": "6a07d677b3c8fb051501483394645834982166259de99511bde4894816ad8387"
+    },
+    {
+      "id": "script.back_home_we_call_this_a_mild_one_eh.9c034f",
+      "text": "Back home we call this a mild one, eh.",
+      "audio": "res://assets/audio/voices/digger/script.back_home_we_call_this_a_mild_one_eh.9c034f.res",
+      "request_sha256": "1076934c7dfb65238b1f712d8b2668714d3d0b09320dead0e99eff7d8b6c83b0",
+      "audio_sha256": "3b80e7ba7aae89de298115d3783c3a2eb94a4f29bd26ee07d9d104340d953206"
+    },
+    {
+      "id": "script.you_want_a_double_double_i_got_the_good_.f66bc7",
+      "text": "You want a double-double? I got the good kettle on.",
+      "audio": "res://assets/audio/voices/digger/script.you_want_a_double_double_i_got_the_good_.f66bc7.res",
+      "request_sha256": "e7aa599ad273f8de5edc9dd3ef6f66c696aa335a5b43930586dbae9fe34f5d87",
+      "audio_sha256": "1108b76b70e73a1f6a26996c157c9d69e24281956fba01aaba09d25767be07c6"
+    },
+    {
+      "id": "script.johnny_says_you_do_a_radio_show_that_s_r.8d28bd",
+      "text": "Johnny says you do a radio show. That's real nice, eh.",
+      "audio": "res://assets/audio/voices/digger/script.johnny_says_you_do_a_radio_show_that_s_r.8d28bd.res",
+      "request_sha256": "dc3f7b7ac2d3ba8b1d79281adfd1e90e4ec69287ee38d504ebf6e24431b57fc6",
+      "audio_sha256": "d5ff61af83d355c18d910227ab2f3d67f1cdfd407e9f22d67429232a0b76ea49"
+    }
+  ]
+}

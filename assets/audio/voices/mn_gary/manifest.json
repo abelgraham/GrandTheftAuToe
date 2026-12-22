@@ -1,0 +1,64 @@
+{
+  "character": "mn_gary",
+  "voice_id": "nPczCjzI2devNBz1zQrb",
+  "model_id": "eleven_multilingual_v2",
+  "test_id": "bank_guard_challenge.0",
+  "lines": [
+    {
+      "id": "bank_guard_challenge.0",
+      "text": "Hold on there, friend. Real quick.",
+      "audio": "res://assets/audio/voices/mn_gary/bank_guard_challenge.0.res",
+      "request_sha256": "0c579b709cda472b0119b65098efdb1aabaae6213eee4e24ba1876cffc49288a",
+      "audio_sha256": "9d2ac6eb505182df8fde6f7d6052165723cc0e75788f8fbf8804c006423a6da6"
+    },
+    {
+      "id": "bank_guard_challenge.1",
+      "text": "Now, let's not do anything silly.",
+      "audio": "res://assets/audio/voices/mn_gary/bank_guard_challenge.1.res",
+      "request_sha256": "b0028b2ad8b95d7f3b5c18677f66268b867e503b7f8a5a959d0390fca2e3792e",
+      "audio_sha256": "9a3d2fce1fe3c2e686ff424fd3c0f917f98f5254cbb0fe725b1039d4ac0f3a88"
+    },
+    {
+      "id": "bank_guard_challenge.2",
+      "text": "Sir. Ma'am. Whoever you are. Put it down.",
+      "audio": "res://assets/audio/voices/mn_gary/bank_guard_challenge.2.res",
+      "request_sha256": "08b45b1640ce990da1c72a47a36f4f5d10e1d9a8cc999c4d58c00d1db3335c70",
+      "audio_sha256": "31f389d6469c9b71751bf2344f67d979c7ec97f6255ba5cc33c3e694b14aae74"
+    },
+    {
+      "id": "bank_guard_hurt.0",
+      "text": "Ope. Okay. That's not great.",
+      "audio": "res://assets/audio/voices/mn_gary/bank_guard_hurt.0.res",
+      "request_sha256": "245a61622ad049fdf22035ed81618a109f769e2130a485f61309fd85d163b3c2",
+      "audio_sha256": "e251fc1337e22368cbf0436bc8f3747b2ef693d2d017ae8cbd40ea5ed5845ffc"
+    },
+    {
+      "id": "bank_guard_hurt.1",
+      "text": "Nobody told me about this part.",
+      "audio": "res://assets/audio/voices/mn_gary/bank_guard_hurt.1.res",
+      "request_sha256": "debcc332db28e01acf9857121bbc6128b5ca972916bc700e7f58a993280addb8",
+      "audio_sha256": "6e38d20d33475b5afa4553ea31043d551cedb57307311afef947b88342f84b4d"
+    },
+    {
+      "id": "bank_guard_hurt.2",
+      "text": "Oh, for cripes' sake, I'm two years from retirement.",
+      "audio": "res://assets/audio/voices/mn_gary/bank_guard_hurt.2.res",
+      "request_sha256": "1c0f920649cae6fa666006c44cef71a746c8f00724fcc402476d84c6c94c25f1",
+      "audio_sha256": "9bdfb9f419f35936b59b9a8723570e2e84b31dec81ebc27be7077a16698c7f66"
+    },
+    {
+      "id": "bank_guard_flee.0",
+      "text": "I'm gonna go check on something outside. Be right back.",
+      "audio": "res://assets/audio/voices/mn_gary/bank_guard_flee.0.res",
+      "request_sha256": "76af993143021b45ce539742f745f9114f023455544099a5d05030a101d2b243",
+      "audio_sha256": "b405142efda41d3579707d0dbc4946454e50702a6806200b60e0a45c8179e899"
+    },
+    {
+      "id": "bank_guard_flee.1",
+      "text": "That's above my pay grade, to be honest.",
+      "audio": "res://assets/audio/voices/mn_gary/bank_guard_flee.1.res",
+      "request_sha256": "cae558eacacccac5ae360f38c614f3e07ac6a3d893120316c02e0948ad3a4dce",
+      "audio_sha256": "60d54a4ca49ffbdc14578d8c6cbf2efb03d3d165aac0e36919004036429c478d"
+    }
+  ]
+}

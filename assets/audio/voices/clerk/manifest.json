@@ -129,6 +129,34 @@
       "audio": "res://assets/audio/voices/clerk/npc.clerk_robbed.2.res",
       "request_sha256": "244e38f849e77c6c9ec9f4a197eb77ae2fbb95ab2f65508608f2b155a7fbc23b",
       "audio_sha256": "124bf64bbf4742d8ec6bfcdd8ebc5ca672076d0031aa22158a4a791582fdc7e6"
+    },
+    {
+      "id": "script.not_the_curds_okay_the_register_take_the.e20858",
+      "text": "Not the curds! ...Okay, the register. TAKE THE REGISTER.",
+      "audio": "res://assets/audio/voices/clerk/script.not_the_curds_okay_the_register_take_the.e20858.res",
+      "request_sha256": "883ece0fe5e9c3d16c4c35d68ccb928bdecc3ab37343b4692d303eac220c5987",
+      "audio_sha256": "62a2ee81d86543883423e18fb22b857110b69243bd3f736fe6f33ba6e91df80a"
+    },
+    {
+      "id": "script.oh_geez_oh_geez_oh_geez_it_s_in_the_draw.dd8ade",
+      "text": "Oh geez. Oh geez oh geez. It's in the drawer!",
+      "audio": "res://assets/audio/voices/clerk/script.oh_geez_oh_geez_oh_geez_it_s_in_the_draw.dd8ade.res",
+      "request_sha256": "6d557483fc556df4ed62b4f0ea72244b0ad9e5d610760395abef32a93a7eb4c7",
+      "audio_sha256": "db6fd8481c4864871e8943be546e4ee7f66145dffb0540c276cfb1a2c4065dbb"
+    },
+    {
+      "id": "script.hon_there_s_mostly_tips_in_there.9d596a",
+      "text": "Hon, there's mostly tips in there!",
+      "audio": "res://assets/audio/voices/clerk/script.hon_there_s_mostly_tips_in_there.9d596a.res",
+      "request_sha256": "5626b813b1310cda6cd7de5a7f54d48f3f52b30a0887ffaed74944db4de14303",
+      "audio_sha256": "4b5513db95519e4e26c33cbf6125838d7fcb87dba842be92ab355ce9a22208ee"
+    },
+    {
+      "id": "script.easy_sweetheart_i_ve_got_a_spatula_and_i.157078",
+      "text": "Easy, sweetheart. I've got a spatula and I'm not afraid to ask.",
+      "audio": "res://assets/audio/voices/clerk/script.easy_sweetheart_i_ve_got_a_spatula_and_i.157078.res",
+      "request_sha256": "5457f2b7760a33ebe0fdab01f3b80894f624933c42066ff8e3ae91d873cff61e",
+      "audio_sha256": "796b9a677ab91bf084870f3b3b4bdb43aa61c33998341caec96382806ae910d9"
     }
   ]
 }

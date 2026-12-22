@@ -94,6 +94,90 @@
       "audio": "res://assets/audio/voices/mn_marge/npc.ped_bump.3.res",
       "request_sha256": "ba9b2ac80bbb89ba7f27a6b483192419c20c469bf7f9f5499d49c940eedb0441",
       "audio_sha256": "2c764da693ffc012365c2ab9fd40f3f502249b0342a03978543423b80dac451a"
+    },
+    {
+      "id": "bank_teller_greet.0",
+      "text": "Welcome in. Be right with ya.",
+      "audio": "res://assets/audio/voices/mn_marge/bank_teller_greet.0.res",
+      "request_sha256": "ab95082c1fef13b09fcf22b7cf1e8a8d5e2873a9a1efb997fd36151627fc7a31",
+      "audio_sha256": "4965915587bd8e26ad93c2f4f0a022f6b508cada351f6634f9b5d14df0389c53"
+    },
+    {
+      "id": "bank_teller_greet.1",
+      "text": "Hi there. Just fill out the slip, hon.",
+      "audio": "res://assets/audio/voices/mn_marge/bank_teller_greet.1.res",
+      "request_sha256": "bb68c8369fb10ecf14b6aeb1a1b651a877a317a739a5665e7d45a437e34e5ad7",
+      "audio_sha256": "6b804f4c85ded1defa6fbd743143892ca35936af8cd668ca7de008af2c1f8b2e"
+    },
+    {
+      "id": "bank_teller_robbed.0",
+      "text": "Oh. Oh my. Well. Here you go.",
+      "audio": "res://assets/audio/voices/mn_marge/bank_teller_robbed.0.res",
+      "request_sha256": "64a1077b748675f077fe7fdf0d25ac69d2f60bb40a6b67252fc0c8145e101faf",
+      "audio_sha256": "a02e4a29592374662d259e00b71eb001ee5b65a2120cc8fca5bbd96f72703bd8"
+    },
+    {
+      "id": "bank_teller_robbed.1",
+      "text": "I'll just, um. Get the drawer. Okay.",
+      "audio": "res://assets/audio/voices/mn_marge/bank_teller_robbed.1.res",
+      "request_sha256": "29be9e8239dcd488d670f6b5562afb6e5d21109a106943d5d4b196613bbd7e57",
+      "audio_sha256": "1c3e95cab3cd79aa53e7a196fae48b811e066d558908474d41f7f30df1a4b5d6"
+    },
+    {
+      "id": "bank_teller_robbed.2",
+      "text": "I'm gonna need you to be real careful with that.",
+      "audio": "res://assets/audio/voices/mn_marge/bank_teller_robbed.2.res",
+      "request_sha256": "ccbe4870fd2d4a0dabfee92d99181206c9a5af6f2b0d4423da3ddeddda58976e",
+      "audio_sha256": "98027e3a18b73bf9ffe3df968e2e7b951553bf52d4c79851262335204b49f602"
+    },
+    {
+      "id": "bank_teller_robbed.3",
+      "text": "The dye packs are in there. I'm just saying.",
+      "audio": "res://assets/audio/voices/mn_marge/bank_teller_robbed.3.res",
+      "request_sha256": "eeed46fdb8116a1b9168f056ae854974cf6898a1dba53edd811368a0b2f6890b",
+      "audio_sha256": "3b42dd0a035f85822b3885cbe28ab09cab657fb24a63e56a2fc1f8c41634696c"
+    },
+    {
+      "id": "bank_teller_robbed.4",
+      "text": "Please don't. I've got a hot dish in the oven. At home.",
+      "audio": "res://assets/audio/voices/mn_marge/bank_teller_robbed.4.res",
+      "request_sha256": "218e5c0d0c89553d30634106c036bad8bf2966ae4f74a163a2ab4e14665858ae",
+      "audio_sha256": "776ea695472ff55a9a2359c2bd162a6ff26c8cba9c02855d73ec642ee86bc212"
+    },
+    {
+      "id": "bank_teller_alarm.0",
+      "text": "I'm pressing the button, now. Just so you know.",
+      "audio": "res://assets/audio/voices/mn_marge/bank_teller_alarm.0.res",
+      "request_sha256": "bb055a4409a712ec7098f351d447fd5f92957502ff53583288ba6ce9ffdc97f6",
+      "audio_sha256": "fa58cacc5adbcfe7aa301596bc36b14386786ff56970b4c9c817dbd839759cdd"
+    },
+    {
+      "id": "bank_teller_alarm.1",
+      "text": "I didn't touch anything. That's the alarm doing that.",
+      "audio": "res://assets/audio/voices/mn_marge/bank_teller_alarm.1.res",
+      "request_sha256": "0b613d58d2c1e735d643172c098c771d0eadab4f1c11319fea7fe23e8037fc5c",
+      "audio_sha256": "754cfc2a6fa11501fbd32f9f858d5e60e562b01844a94a717775cd8ca8a7816e"
+    },
+    {
+      "id": "bank_teller_after.0",
+      "text": "Well, that was something.",
+      "audio": "res://assets/audio/voices/mn_marge/bank_teller_after.0.res",
+      "request_sha256": "9f17c4c0e5bf0855ab906ba92cf857337259e959cdf68f4a5b6741a8cd87e689",
+      "audio_sha256": "eaaa40a8e26af6a4f6c95574bbd38704ff00ff98076444ba3e94e413c5298e31"
+    },
+    {
+      "id": "bank_teller_after.1",
+      "text": "I'm gonna sit down here for a second.",
+      "audio": "res://assets/audio/voices/mn_marge/bank_teller_after.1.res",
+      "request_sha256": "f86576a3f3da46c0af9d5561c577b37b6c45149f9c24e0a4a57cdfd75d0f1094",
+      "audio_sha256": "8e1b0a81196cf00b988ad7ec5132db662c97946b64a68e1bf6024bb48e17fa5e"
+    },
+    {
+      "id": "bank_teller_after.2",
+      "text": "Don't worry, dear, I'll fill out the incident form. Again.",
+      "audio": "res://assets/audio/voices/mn_marge/bank_teller_after.2.res",
+      "request_sha256": "b5cf9b5bda8d0805b13f60871865ad53b2cb0074111880c1581e118074757523",
+      "audio_sha256": "83eef96dbae312cd6433ae29117ace29d4b4d33cb0832ae23b48333f07adb30b"
     }
   ]
 }

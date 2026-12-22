@@ -9,7 +9,7 @@ const ROOT := "res://assets/audio/voices/"
 const SPEAKERS := {
 	"Aaron": ["aaron"], "Johnny": ["johnny"], "Oz": ["oz"], "Doris": ["doris"],
 	"Vendor": ["vendor"], "Cheeto": ["cheeto"], "Cop": ["cop", "mn_nygaard"],
-	"Clerk": ["clerk", "clerk_guns"], "Bartender": ["bartender"], "Patron": ["patron"],
+	"Clerk": ["clerk", "clerk_guns"], "Digger": ["digger"], "Bartender": ["bartender"], "Patron": ["patron"],
 	"Dale": ["mn_dale"], "Marge": ["mn_marge"], "Gladys": ["mn_arlene"], "Lars": ["ped_m"],
 	"Rick (lookout)": ["mn_kyle"], "Shaken driver": ["ped_m"],
 	"Brenda": ["brenda"], "Kayla": ["kayla"], "Gordy": ["gordy"], "Randy": ["randy"],
@@ -46,7 +46,8 @@ static func clip(dir: String, text: String) -> AudioStream:
 
 ## `speaker` is a display name ("Doris") or a voice directory ("ped_f").
 static func find(speaker: String, text: String) -> AudioStream:
-	for dir: String in SPEAKERS.get(speaker, [speaker]):
+	# named townsfolk without their own voice share the two pedestrian voices
+	for dir: String in SPEAKERS.get(speaker, [speaker, "ped_m", "ped_f"]):
 		var stream := clip(dir, text)
 		if stream:
 			return stream

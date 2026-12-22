@@ -66,6 +66,20 @@
       "audio": "res://assets/audio/voices/vendor/vendor.cold.2.res",
       "request_sha256": "05b91b8705806ea0640c1d3ecd9712dbb3d6d71b0715bde2430f129ac01dd75e",
       "audio_sha256": "a5fccee78a1e96eb8dba820cecb167c4313f632f4726660fd8c8de39f0afa7d2"
+    },
+    {
+      "id": "script.north_bridge_scenic_it_d_better_still_be.56652e",
+      "text": "North bridge? Scenic. It'd better still be hot.",
+      "audio": "res://assets/audio/voices/vendor/script.north_bridge_scenic_it_d_better_still_be.56652e.res",
+      "request_sha256": "52e1b2acd9b1b72a8e6627e28be4a67b1e61d0376e0b8d7cde25863fa47bd4d7",
+      "audio_sha256": "91ac73d09e014fb714bb1e4ec3198e4529eaf55b3ad3bcb9e6dbdd2b87137b64"
+    },
+    {
+      "id": "script.veterans_bridge_the_sensible_way_mind_th.fca9d0",
+      "text": "Veterans bridge, the sensible way. Mind the ice.",
+      "audio": "res://assets/audio/voices/vendor/script.veterans_bridge_the_sensible_way_mind_th.fca9d0.res",
+      "request_sha256": "31f29453705942c605588178b57d107fd5f8435335cbfef08153b1efddd926cf",
+      "audio_sha256": "4d9e88d7edfea8c19238b13995c7e6f91f5d379c6cf5449f3a192bc5dff160e4"
     }
   ]
 }

@@ -319,7 +319,7 @@ func _register_hooks() -> void:
 	Missions.register_hook("hot_at_bar", _hot_at_bar)
 	Missions.register_hook("hot_got_envelope", func() -> void:
 		hud.show_hint("Co-op cash envelope in hand. Take it back to Johnny.")
-		Missions.say_if_quiet("Oz", "I smelled curds. Back to St. Cloud?"))
+		Missions.say_if_quiet("Oz", "I smelled curds. Back to St. Cloud then, or what?"))
 	Missions.mission_failed.connect(func(_id: String, _r: String) -> void: _carrying_order = false)
 	Missions.mission_completed.connect(func(id: String) -> void:
 		_carrying_order = false

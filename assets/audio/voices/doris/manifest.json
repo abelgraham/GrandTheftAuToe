@@ -192,6 +192,76 @@
       "audio": "res://assets/audio/voices/doris/doris.gun.1.res",
       "request_sha256": "2a89b3ff781dcccb4f073ec5b73a47f09132c9b016bbd066c20f9cde53e308f6",
       "audio_sha256": "d22cfb8e4888154f3a700cba5602e9d4092e89dc30db52a82da31fbb2fe18f74"
+    },
+    {
+      "id": "script.hello_911_a_man_in_a_bandana_just_robbed.68ec8e",
+      "text": "Hello, 911? A man in a bandana just robbed the pawn shop!",
+      "audio": "res://assets/audio/voices/doris/script.hello_911_a_man_in_a_bandana_just_robbed.68ec8e.res",
+      "request_sha256": "954bb6ad409269ff4d6a23dd676723c48646081e8b36e5c84cb4c7c81335a84b",
+      "audio_sha256": "e2efe902ad44e026245a1ee21dc453be6242c25804d25e674c3cd502be01b4e1"
+    },
+    {
+      "id": "script.oh_it_s_you_i_know_what_you_did_to_that_.b0a526",
+      "text": "Oh. It's YOU. I know what you did to that pie.",
+      "audio": "res://assets/audio/voices/doris/script.oh_it_s_you_i_know_what_you_did_to_that_.b0a526.res",
+      "request_sha256": "b8dc268338750be9a312cf106c73ee67d5a844c78f9dbc2822c731b6433dc8f6",
+      "audio_sha256": "cae7d7b911ea7f9435bee318aeae6bbd1f59ed1ce9fe72bf2df12877e186832c"
+    },
+    {
+      "id": "script.my_hero_come_in_any_time_dear.25cbf0",
+      "text": "My hero! Come in any time, dear.",
+      "audio": "res://assets/audio/voices/doris/script.my_hero_come_in_any_time_dear.25cbf0.res",
+      "request_sha256": "0c73815cd3787e9a4117cb48ef22b3ed4bca1a24aed477cbde626530e1c85778",
+      "audio_sha256": "08567bf107a7e8b02d833e6b000bb5be0af3156150d2ef6646166ee1a159209b"
+    },
+    {
+      "id": "script.oh_it_s_you_changed_your_mind_about_the_.e4abd0",
+      "text": "Oh, it's you. Changed your mind about the pie?",
+      "audio": "res://assets/audio/voices/doris/script.oh_it_s_you_changed_your_mind_about_the_.e4abd0.res",
+      "request_sha256": "d008743da38ec3e20191b81ce7ca2bd6d02083145bada1dcf87a0629c274a5c3",
+      "audio_sha256": "089c678965aa719ee4a92e1385c6397999fd0a1426bb819697d0b2ab0c2eae93"
+    },
+    {
+      "id": "script.dear_you_re_looking_well_fed_the_curds_i.1f061d",
+      "text": "Dear, you're looking... well-fed. The curds, I assume?",
+      "audio": "res://assets/audio/voices/doris/script.dear_you_re_looking_well_fed_the_curds_i.1f061d.res",
+      "request_sha256": "12c649df736fe2accb8682a6a5d9c5460eb976e1365e987dc8d2501b9aac82fc",
+      "audio_sha256": "0aaf50894747fe2213d8fc28dd395514768dcd751e2539f499eabd88e21f556d"
+    },
+    {
+      "id": "script.hmph_young_people_never_a_minute_for_the.c33010",
+      "text": "Hmph. Young people. Never a minute for the elderly.",
+      "audio": "res://assets/audio/voices/doris/script.hmph_young_people_never_a_minute_for_the.c33010.res",
+      "request_sha256": "ea7e939afff566a5a2a13e128ead5090e0b83acff30e219fac26f1b257978bbe",
+      "audio_sha256": "b32535782412a18b30e2d930d0916c4fddf7c7ece6a61bb399b0fef6081333d6"
+    },
+    {
+      "id": "script.not_after_the_pie_incident_go_ask_the_do.e5a6fd",
+      "text": "Not after the pie incident. Go ask the dog.",
+      "audio": "res://assets/audio/voices/doris/script.not_after_the_pie_incident_go_ask_the_do.e5a6fd.res",
+      "request_sha256": "82ed5c97cf7569105a2d5e6b200c1881a2ad6c1511d3b8ec0254804ae3ab5048",
+      "audio_sha256": "ac3affa63bd197a5470451f77a03923288bd960bbdd46de5e5e32b9963263486"
+    },
+    {
+      "id": "script.nothing_dear_you_ve_done_plenty.2ebb0f",
+      "text": "Nothing, dear. You've done plenty.",
+      "audio": "res://assets/audio/voices/doris/script.nothing_dear_you_ve_done_plenty.2ebb0f.res",
+      "request_sha256": "077a5ad10053e6ad1457047a092dc563cbd4120bfb2bb6985e562728431c0656",
+      "audio_sha256": "245fd45a5217769e87cc30d2d97888cd78be7b66f0eb9de1bddf73587b01beb1"
+    },
+    {
+      "id": "script.you_look_busy_dear_finish_what_you_re_do.102087",
+      "text": "You look busy, dear. Finish what you're doing first.",
+      "audio": "res://assets/audio/voices/doris/script.you_look_busy_dear_finish_what_you_re_do.102087.res",
+      "request_sha256": "48f845a71686a6bda4235ba18020ec78afbd365a994ec7046511fee1b23a2006",
+      "audio_sha256": "a8ad9414e5da37a35d8d73af15c60bdfe8f7612521b7591135a45832c9866980"
+    },
+    {
+      "id": "script.i_d_do_anything_for_a_slice_of_sour_crea.4889f0",
+      "text": "I'd do anything for a slice of sour cream raisin from the Hotdish Hut. I'll pay you $35, and it costs you $5.",
+      "audio": "res://assets/audio/voices/doris/script.i_d_do_anything_for_a_slice_of_sour_crea.4889f0.res",
+      "request_sha256": "5811c3f76c16e5a2be5f0f7bcc84d738feb8e6f66fe374fb5bdac90535d32c8a",
+      "audio_sha256": "525efe911a7f756cfe8e363611d69ba1ebc62b9e4055987c4e3a9b9efdcddef6"
     }
   ]
 }

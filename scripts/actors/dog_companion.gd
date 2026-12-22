@@ -84,12 +84,12 @@ func toggle_stay() -> void:
 	if mode == Mode.STAY:
 		mode = Mode.FOLLOW
 		player.hint.emit("Oz: following")
-		_comment("You had me at walk.", "oz.walk")
+		_comment("Ope. You had me at walk.", "oz.walk")
 	else:
 		mode = Mode.STAY
 		_stay_pos = global_position
 		player.hint.emit("Oz: waiting here (Q to call)")
-		_comment("Fine. I'll guard this exact spot.")
+		_comment("Fine. I'll just guard this exact spot here.")
 
 
 func distract_nearest() -> void:
@@ -159,7 +159,7 @@ func board_vehicle(v: Vehicle) -> bool:
 		return false
 	vehicle = v
 	mode = Mode.IN_CAR
-	_comment("Shotgun. And crack the window.", "oz.window")
+	_comment("Shotgun. And crack the window a smidge, would ya.", "oz.window")
 	_col.disabled = true
 	velocity = Vector3.ZERO
 	reparent(v.passenger_seat, false)

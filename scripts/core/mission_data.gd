@@ -16,7 +16,7 @@ const PAST_DUE := {
 		{"id": "call", "type": "dialogue", "text": "Johnny is calling...", "say": [
 			["Johnny", "Aaron. Chair payment's due. Three hundred."],
 			["Aaron", "I'm a broadcaster, Johnny. Rockin' 101, WHMH. I deal in content."],
-			["Johnny", "You deal in unemployment. Go get the money."], ["Oz", "Three hundred? How many walks is that?"],
+			["Johnny", "You deal in unemployment. Go get the money."], ["Oz", "Three hundred? Oh, geez. How many walks is that, then?"],
 		]},
 		{"id": "move", "type": "event", "event": "moved", "checkpoint": true, "spawn": "start",
 			"text": "Walk 10 m: WASD to move, Shift to sprint, Space to jump"},
@@ -24,7 +24,7 @@ const PAST_DUE := {
 			"text": "Look around with the mouse"},
 		{"id": "oz", "type": "event", "event": "oz_called", "on_enter": "oz_wander", "pos": "oz_wander",
 			"text": "Oz is sulking at a snowbank. Press Q to call him",
-			"say": [["Aaron", "Oz. Oz! Come on, buddy."], ["Oz", "I was reading the snow."]]},
+			"say": [["Aaron", "Oz. Oz! Come on, buddy."], ["Oz", "Oh, I was just reading the snow there."]]},
 		{"id": "door", "type": "event", "event": "interact:station_door", "pos": "station_door",
 			"text": "Check the old station door (E)",
 			"say": [["Aaron", "Let's see if my key still works."]]},
@@ -39,11 +39,11 @@ const PAST_DUE := {
 		{"id": "distract", "type": "event", "event": "distracted:lookout", "pos": "lookout",
 			"checkpoint": true, "spawn": "pawn_approach", "on_enter": "reset_pawn",
 			"text": "A lookout guards the envelope. Press F to send Oz at him",
-			"say": [["Aaron", "Oz. Do the thing. Be annoying."], ["Oz", "I learned from the best."]]},
+			"say": [["Aaron", "Oz. Do the thing. Be annoying."], ["Oz", "Well, I learned from the best, didn't I."]]},
 		{"id": "grab", "type": "event", "event": "interact:envelope", "pos": "envelope",
 			"on_exit": "envelope_taken",
 			"text": "Grab the envelope (E) while Oz keeps him busy. Press F to re-distract",
-			"say": [["Aaron", "Good boy."], ["Oz", "Good boy? I want a cut."]]},
+			"say": [["Aaron", "Good boy."], ["Oz", "Good boy, huh? I'd take a cut, though."]]},
 		{"id": "escape", "type": "clear_heat",
 			"text": "Lose the cops: break line of sight and stay hidden",
 			"say": [
@@ -56,7 +56,7 @@ const PAST_DUE := {
 			"say": [["Johnny", "I'm home. Come on over, and don't get followed."]]},
 		{"id": "epilogue", "type": "dialogue", "text": "Johnny is talking...", "say": [
 			["Johnny", "Three hundred. Exactly. I'm... genuinely impressed."],
-			["Aaron", "Oz did most of the work."], ["Oz", "I take payment in cheese curds."],
+			["Aaron", "Oz did most of the work."], ["Oz", "I take payment in cheese curds, then."],
 			["Johnny", "Don't let it go to his head. Ring me (J) when you want more work."],
 			["Johnny", "And go home. The Steel Toe Morning Show needs two hundred dollars, and I'm cohosting."],
 		]},
@@ -108,7 +108,7 @@ static func make_favor(kind: String) -> Dictionary:
 			"steps": [
 				{"id": "cold_enter", "type": "event", "event": "entered:diner",
 					"text": "A vendor at The Clearing wants a hot order: go into the Hotdish Hut",
-					"say": [["Johnny", "A guy at The Clearing wants hotdish. Hot."], ["Aaron", "Across the river?"], ["Oz", "Please say we're taking the bridge."]]},
+					"say": [["Johnny", "A guy at The Clearing wants hotdish. Hot."], ["Aaron", "Across the river?"], ["Oz", "Please tell me we're takin' the bridge, then."]]},
 				{"id": "cold_buy", "type": "event", "event": "bagged:hotdish",
 					"text": "Buy a Tater Tot Hotdish (it gets bagged, don't eat it)"},
 				{"id": "cold_deliver", "type": "reach", "pos": "cold_vendor", "radius": 3.5, "vehicle_ok": false,
@@ -121,7 +121,7 @@ static func make_favor(kind: String) -> Dictionary:
 			"steps": [
 				{"id": "hot_enter", "type": "event", "event": "entered:diner",
 					"text": "Cheeto at Stoney's in Rockville wants hotdish: go into the Hotdish Hut",
-					"say": [["Johnny", "Cheeto's out in Rockville. Needs hotdish at Stoney's, hot. Co-op owes him an envelope too."], ["Aaron", "Rockville? That's a drive."], ["Oz", "Highway 23. Window down. Yes."]]},
+					"say": [["Johnny", "Cheeto's out in Rockville. Needs hotdish at Stoney's, hot. Co-op owes him an envelope too."], ["Aaron", "Rockville? That's a drive."], ["Oz", "Oh, Highway 23. Window down. Yah, sure."]]},
 				{"id": "hot_buy", "type": "event", "event": "bagged:hotdish",
 					"text": "Buy a Tater Tot Hotdish (it gets bagged, don't eat it)"},
 				{"id": "hot_bar", "type": "event", "event": "entered:stoneys", "on_exit": "hot_at_bar",
@@ -148,13 +148,13 @@ static func make_side_job(kind: String) -> Dictionary:
 				"steps": [
 					{"id": "curds_enter", "type": "event", "event": "entered:curd_shop",
 						"text": "Johnny's hungry: go into the Cheese Curd Emporium",
-						"say": [["Johnny", "Get my curds. No drive-by snacking."], ["Aaron", "You think I'd eat your curds?"], ["Oz", "He's asking me to lie."]]},
+						"say": [["Johnny", "Get my curds. No drive-by snacking."], ["Aaron", "You think I'd eat your curds?"], ["Oz", "Oh, now he's asking me to lie."]]},
 					{"id": "curds_buy", "type": "event", "event": "bagged:curds",
 						"text": "Buy a Basket of Squeaky Curds at the counter"},
 					{"id": "curds_deliver", "type": "reach", "pos": "johnny_home", "radius": 4.0, "vehicle_ok": false,
 						"text": "Deliver the curds to Johnny. Don't eat anything on the way!",
 						"on_exit": "curds_delivered",
-						"say": [["Johnny", "Can I hear the bag squeak?"], ["Aaron", "That's my seat belt."], ["Oz", "That was me. I'm excited."]]},
+						"say": [["Johnny", "Can I hear the bag squeak?"], ["Aaron", "That's my seat belt."], ["Oz", "Ope, that was me. I'm excited."]]},
 				],
 			}
 		"hold_up":
@@ -163,7 +163,7 @@ static func make_side_job(kind: String) -> Dictionary:
 				"steps": [
 					{"id": "hold_rob", "type": "event", "event": "robbed:curd_shop",
 						"text": "Rob the Cheese Curd Emporium: aim (hold right mouse) at the clerk, then empty the register (hold E)",
-						"say": [["Johnny", "The Emporium's till is full."], ["Aaron", "They'll know my voice."], ["Oz", "Try your indoor voice."]]},
+						"say": [["Johnny", "The Emporium's till is full."], ["Aaron", "They'll know my voice."], ["Oz", "Maybe try your indoor voice, there."]]},
 					{"id": "hold_escape", "type": "clear_heat", "text": "Lose the cops"},
 					{"id": "hold_home", "type": "reach", "pos": "safehouse", "radius": 6.0, "vehicle_ok": true,
 						"text": "Get back to the safehouse"},
@@ -175,10 +175,10 @@ static func make_side_job(kind: String) -> Dictionary:
 				"steps": [
 					{"id": "get_jack", "type": "event", "event": "carjacked",
 						"text": "Carjack a car off the road (E on a stopped car)",
-						"say": [["Johnny", "Steal me something quiet."], ["Aaron", "How quiet?"], ["Oz", "One without a podcast."]]},
+						"say": [["Johnny", "Steal me something quiet."], ["Aaron", "How quiet?"], ["Oz", "One without a podcast, ideally. Yah."]]},
 					{"id": "get_drive", "type": "reach", "pos": "garage_fence", "radius": 7.0, "vehicle_ok": true, "need_jacked": true,
 						"text": "Drive the stolen car to the garage (it has to be that car)",
-						"say": [["Johnny", "Bring it to the garage."], ["Aaron", "What's that smell?"], ["Oz", "Somebody left fries. I'm on it."]]},
+						"say": [["Johnny", "Bring it to the garage."], ["Aaron", "What's that smell?"], ["Oz", "Somebody left fries. Uff da. I'm on it."]]},
 					{"id": "get_cool", "type": "clear_heat", "text": "Shake the cops"},
 				],
 			}
@@ -187,14 +187,14 @@ static func make_side_job(kind: String) -> Dictionary:
 
 # Pre-rendered Piper dialogue. Unvoiced lines retain the subtitle cue.
 const VOICES := {
-	"Three hundred? How many walks is that?": preload("res://audio/dialogue/oz0.res"),
-	"I was reading the snow.": preload("res://audio/dialogue/oz1.res"),
-	"I learned from the best.": preload("res://audio/dialogue/oz2.res"),
-	"Good boy? I want a cut.": preload("res://audio/dialogue/oz3.res"),
-	"I take payment in cheese curds.": preload("res://audio/dialogue/oz4.res"),
-	"Fine. I'll guard this exact spot.": preload("res://audio/dialogue/oz5.res"),
-	"You had me at walk.": preload("res://audio/dialogue/oz6.res"),
-	"Shotgun. And crack the window.": preload("res://audio/dialogue/oz7.res"),
+	"Three hundred? Oh, geez. How many walks is that, then?": preload("res://audio/dialogue/oz0.res"),
+	"Oh, I was just reading the snow there.": preload("res://audio/dialogue/oz1.res"),
+	"Well, I learned from the best, didn't I.": preload("res://audio/dialogue/oz2.res"),
+	"Good boy, huh? I'd take a cut, though.": preload("res://audio/dialogue/oz3.res"),
+	"I take payment in cheese curds, then.": preload("res://audio/dialogue/oz4.res"),
+	"Fine. I'll just guard this exact spot here.": preload("res://audio/dialogue/oz5.res"),
+	"Ope. You had me at walk.": preload("res://audio/dialogue/oz6.res"),
+	"Shotgun. And crack the window a smidge, would ya.": preload("res://audio/dialogue/oz7.res"),
 
 	"Aaron. Chair payment's due. Three hundred.": preload("res://audio/dialogue/johnny0.res"),
 	"You deal in unemployment. Go get the money.": preload("res://audio/dialogue/johnny1.res"),

@@ -262,6 +262,286 @@
       "audio": "res://assets/audio/voices/ped_f/ped_f.drunk.2.res",
       "request_sha256": "78a7f530345ca3c34d45f41413351cc3e6d283a3d4bf0b8778b3ba29c54b1ceb",
       "audio_sha256": "5c6683db7ffc047bbba37e22281f7166a17cf147cac4ff2a58b6a2f2b7517567"
+    },
+    {
+      "id": "script.whoops_a_daisy_you_okay_there.6bbcec",
+      "text": "Whoops-a-daisy. You okay there?",
+      "audio": "res://assets/audio/voices/ped_f/script.whoops_a_daisy_you_okay_there.6bbcec.res",
+      "request_sha256": "65172635041697c648059d1cc6d1fd076953d8284779fa10774edb71c71e14a3",
+      "audio_sha256": "2a4afefe528662c0184c7c265d8ef6c82842453d8cf8e119a7031ae391b865b7"
+    },
+    {
+      "id": "script.uff_da_don_t_do_that.059e8b",
+      "text": "Uff da! Don't do that!",
+      "audio": "res://assets/audio/voices/ped_f/script.uff_da_don_t_do_that.059e8b.res",
+      "request_sha256": "b5d60829fa0a7ae604924de1d186bbe5096b60e40db40174f0d955853e8bd3b5",
+      "audio_sha256": "a85bec732856510406de312869bb65e3637e9b317d15a990f8d92cabf1922992"
+    },
+    {
+      "id": "script.you_wanna_try_that_again.235a1d",
+      "text": "You wanna try that again?",
+      "audio": "res://assets/audio/voices/ped_f/script.you_wanna_try_that_again.235a1d.res",
+      "request_sha256": "8490c669a0837fc440aa17fe9508537d1dcfaf7150260a2689b0a3e4303b2055",
+      "audio_sha256": "cfd3f4397e5fa25d00f1060013c45aed7eddbbaa1b15d303ee7f44978fb842e2"
+    },
+    {
+      "id": "script.everybody_okay_over_there.884120",
+      "text": "Everybody okay over there?",
+      "audio": "res://assets/audio/voices/ped_f/script.everybody_okay_over_there.884120.res",
+      "request_sha256": "006c9e434a2b72b94b85e07dac7f9111171e7d90071043b394a2f92cd2f63c46",
+      "audio_sha256": "07a3a1f01bb7cbd62a2bbba57d8c50bd89fab1cdef97e37bc667ddac0126e285"
+    },
+    {
+      "id": "script.nope_nope_nope.aadd8a",
+      "text": "Nope. Nope, nope.",
+      "audio": "res://assets/audio/voices/ped_f/script.nope_nope_nope.aadd8a.res",
+      "request_sha256": "30faedcec33574d9ea2d3e9be14447821e4f6c0c0b1b4aff62026bcff34ff642",
+      "audio_sha256": "31b9eafd76768a1bec4c052203f6b857d25264d7033e3728ee2d2e2c22fba820"
+    },
+    {
+      "id": "script.don_t_look_at_me_i_didn_t_see_it.579405",
+      "text": "Don't look at me! I didn't see it!",
+      "audio": "res://assets/audio/voices/ped_f/script.don_t_look_at_me_i_didn_t_see_it.579405.res",
+      "request_sha256": "b52bb4d9c4de212dfba6fdc47cf9722140908305e18d93ac71d423a0ce2e1329",
+      "audio_sha256": "bb4343443c405650c40291b7372a41466dabd2c2f455ea75abd56cf5f17a8ef3"
+    },
+    {
+      "id": "script.yeah_hi_police_you_re_gonna_want_to_hear.f61fe0",
+      "text": "Yeah, hi, police? You're gonna want to hear this.",
+      "audio": "res://assets/audio/voices/ped_f/script.yeah_hi_police_you_re_gonna_want_to_hear.f61fe0.res",
+      "request_sha256": "2d2b8efe44a4ebcbd530ac2dd10ffc5f165afbc687ec38090b24b8b1f7ffd3d8",
+      "audio_sha256": "f0e071cc21d8a169101a3ef45fa69ff6ff89368d8b70c19f687993f2ca21d50a"
+    },
+    {
+      "id": "script.hey_knock_it_off.293e3d",
+      "text": "Hey! Knock it off!",
+      "audio": "res://assets/audio/voices/ped_f/script.hey_knock_it_off.293e3d.res",
+      "request_sha256": "e9b69adbbb2ae17570737b6052cb32bfc47ad90a5c6e329e17fdb238a6089342",
+      "audio_sha256": "82b35efdb48c9692c2d84614b47ecfc7c4c7f56f7b14b486d0d572bbb5c07e05"
+    },
+    {
+      "id": "script.take_it_to_wisconsin.1c4a43",
+      "text": "Take it to Wisconsin!",
+      "audio": "res://assets/audio/voices/ped_f/script.take_it_to_wisconsin.1c4a43.res",
+      "request_sha256": "bbce2fd28e6e98e6b6bb586ae13d2e317bfb60ec0848b6d76c00ee7f39bf2ed2",
+      "audio_sha256": "4ff6b67c6eaf97691bebaf6da12b6f3f32219b6c43db525823a916f3f843d2f8"
+    },
+    {
+      "id": "script.say_what_can_i_do_ya_for.ec88b5",
+      "text": "Say, what can I do ya for?",
+      "audio": "res://assets/audio/voices/ped_f/script.say_what_can_i_do_ya_for.ec88b5.res",
+      "request_sha256": "98bbd20c377aa6be26c05b8dc62df741156553515b3492aaada1ab7eb990d950",
+      "audio_sha256": "178823f9ab14b0a2720ace3cae58fff357e95d30c238698817832110d7539814"
+    },
+    {
+      "id": "script.is_this_about_the_parking.b18fb3",
+      "text": "Is this about the parking?",
+      "audio": "res://assets/audio/voices/ped_f/script.is_this_about_the_parking.b18fb3.res",
+      "request_sha256": "2d6466a98751969ac75aabba3906b9a4858aa3bdc4360e259f25fc2a6f862b4f",
+      "audio_sha256": "1ce3838f5d0c331df080d783ef0adc025a30aa3913f160a7d31e81d076a956f9"
+    },
+    {
+      "id": "script.oh_stop_it_you_re_gonna_make_me_blush.8e8696",
+      "text": "Oh, stop it, you're gonna make me blush.",
+      "audio": "res://assets/audio/voices/ped_f/script.oh_stop_it_you_re_gonna_make_me_blush.8e8696.res",
+      "request_sha256": "b6117768d92def38cd419dc642b9cbc0a61a8514e76c2640f580f432f5081d6f",
+      "audio_sha256": "5e41b6a8c59e05a46dbe9189c4c2e31d8e9293f17a640489350d920d74fc6476"
+    },
+    {
+      "id": "script.oh_okay_that_s_nice_thank_you.009822",
+      "text": "Oh. Okay. That's... nice. Thank you.",
+      "audio": "res://assets/audio/voices/ped_f/script.oh_okay_that_s_nice_thank_you.009822.res",
+      "request_sha256": "9a7784a54af9442caf38bff8de73142f7fa39da167e247ad9e6c94874acef44c",
+      "audio_sha256": "41c18e80b9641d77cc5d7e87600a78bac74adbf98af96b9b0fd9b75e0bbccd50"
+    },
+    {
+      "id": "script.hm_fine_nice_coat.108fb4",
+      "text": "Hm. Fine. Nice coat.",
+      "audio": "res://assets/audio/voices/ped_f/script.hm_fine_nice_coat.108fb4.res",
+      "request_sha256": "6fe9f11f26e023890b26f68a3c94ab92687141b7cbd30cdbc7876f294e3a6dbf",
+      "audio_sha256": "7d44234b68b7a70002f4af26587e468708bbe61309c8592de47626a44460d7e2"
+    },
+    {
+      "id": "script.well_that_s_different.609a3d",
+      "text": "Well. That's different.",
+      "audio": "res://assets/audio/voices/ped_f/script.well_that_s_different.609a3d.res",
+      "request_sha256": "b2238064c7bfdd5319873a4b898da8eace6ddddd694d146b31470dab98e24e74",
+      "audio_sha256": "55ed96ef21f5718de17231ea32adf582ecc05cfff6d208a17d895af0358920bc"
+    },
+    {
+      "id": "script.okay_okay_i_m_going.eeba3f",
+      "text": "Okay! Okay, I'm going!",
+      "audio": "res://assets/audio/voices/ped_f/script.okay_okay_i_m_going.eeba3f.res",
+      "request_sha256": "91c56f9eecabd90b2c462630433de0484e43ff2a76191805e03764b07303e539",
+      "audio_sha256": "74c8bbfc1bc889f8765e1929161cc0e5f30d26b1f71cd6523d283be88664a576"
+    },
+    {
+      "id": "script.say_that_again_bud_slower.029ad4",
+      "text": "Say that again, bud. Slower.",
+      "audio": "res://assets/audio/voices/ped_f/script.say_that_again_bud_slower.029ad4.res",
+      "request_sha256": "50497edff92a657d90a8d84d160dbfd137b9757b29b3dd7cdd05b09228e52826",
+      "audio_sha256": "6c661b74f1250cbefbbc7e2ce1ea3bf4d8e2fadc268bef1a8668cdc68a380400"
+    },
+    {
+      "id": "script.stoney_s_out_in_rockville_has_the_good_j.70b781",
+      "text": "Stoney's out in Rockville has the good jukebox.",
+      "audio": "res://assets/audio/voices/ped_f/script.stoney_s_out_in_rockville_has_the_good_j.70b781.res",
+      "request_sha256": "0bf450b3bb2afe7b172b004ad6cc96e4df224d44ad02f0ed1b25d5b96cd3a168",
+      "audio_sha256": "e88b866628d09917ddcd31ae51ddc8715bd2c384839c693e256bef17f82bcf57"
+    },
+    {
+      "id": "script.i_heard_the_bank_s_got_real_nervous_tell.9904bc",
+      "text": "I heard the bank's got real nervous tellers.",
+      "audio": "res://assets/audio/voices/ped_f/script.i_heard_the_bank_s_got_real_nervous_tell.9904bc.res",
+      "request_sha256": "f647422bbd47a515d9485cd91446b45bc92a187f74935d8bb5f934770eca23f5",
+      "audio_sha256": "9351272c76eb3f10014e82e7a9f6fef2031f3352fcb8ce5d0563847bc0841393"
+    },
+    {
+      "id": "script.road_goes_both_ways_pick_one.a2928e",
+      "text": "Road goes both ways. Pick one.",
+      "audio": "res://assets/audio/voices/ped_f/script.road_goes_both_ways_pick_one.a2928e.res",
+      "request_sha256": "95ed8bfa33ae305761d27f12d8b27acd40465a476f4c21fb97ac32c5381926e7",
+      "audio_sha256": "92e15611f4e0de950e856e3f4da51743593b5eff76751b76086a1b5be830ba41"
+    },
+    {
+      "id": "script.oh_hey_there_boots_off_please.d548ae",
+      "text": "Oh hey there. Boots off, please.",
+      "audio": "res://assets/audio/voices/ped_f/script.oh_hey_there_boots_off_please.d548ae.res",
+      "request_sha256": "29083ad8c244528a5962f6c9e227b1561705f8f5422577206661ca282c062f9c",
+      "audio_sha256": "ff4de6997c32cd0dc35b53da9c3d2659b761876ba83857356f71b53875cefebb"
+    },
+    {
+      "id": "script.cold_enough_for_ya.9fd714",
+      "text": "Cold enough for ya?",
+      "audio": "res://assets/audio/voices/ped_f/script.cold_enough_for_ya.9fd714.res",
+      "request_sha256": "50eb148106106191dfe171e7a66dcfc4d2ea4038f6256c9a506aaa26d5564c11",
+      "audio_sha256": "371ae6102765dd6c559d4aaf5707d5f8b27289fff49b97b065371b687d0c4ee8"
+    },
+    {
+      "id": "script.just_lookin_or_lookin_to_buy.b63c80",
+      "text": "Just lookin', or lookin' to buy?",
+      "audio": "res://assets/audio/voices/ped_f/script.just_lookin_or_lookin_to_buy.b63c80.res",
+      "request_sha256": "b09881926235e457388206aada949ffbf2039b67559ef435107a8b55934fa38f",
+      "audio_sha256": "1881648a060564286a3a242b7c21a2cbe0a467fff6337fda19eaf6b983058368"
+    },
+    {
+      "id": "script.we_close_at_five_ish.1f913a",
+      "text": "We close at five. Ish.",
+      "audio": "res://assets/audio/voices/ped_f/script.we_close_at_five_ish.1f913a.res",
+      "request_sha256": "8aff5e0c6dfe14ae8fca453721ba6cb297b2851c7d8dbfe52d7fe192c2e018f1",
+      "audio_sha256": "f742ee0f8b0b4c358ce1c38aa302c8e4e5239e99b07024c5fd774dda3e49c2ee"
+    },
+    {
+      "id": "script.coffee_s_fresh_fresh_ish.32d207",
+      "text": "Coffee's fresh. Fresh-ish.",
+      "audio": "res://assets/audio/voices/ped_f/script.coffee_s_fresh_fresh_ish.32d207.res",
+      "request_sha256": "61f32f79398e1740072e9cd741fb1c00284f9d37a9afd9f1d95800e8deed055d",
+      "audio_sha256": "1adcd75b156152b0d5ba09431bd4ef67b345dc76432795f69c523acd064bfcb4"
+    },
+    {
+      "id": "script.sit_anywhere_hon.8e6bfe",
+      "text": "Sit anywhere, hon.",
+      "audio": "res://assets/audio/voices/ped_f/script.sit_anywhere_hon.8e6bfe.res",
+      "request_sha256": "c5adab053441d0587956e7db8d26e0739164b518c44e49388e16ba3b02b04021",
+      "audio_sha256": "24f6447daba0f7ef659e5182c39d7e0ab7fd92090d8f3a4a50543f2edffd3497"
+    },
+    {
+      "id": "script.vikings_are_gonna_break_my_heart_again.41f259",
+      "text": "Vikings are gonna break my heart again.",
+      "audio": "res://assets/audio/voices/ped_f/script.vikings_are_gonna_break_my_heart_again.41f259.res",
+      "request_sha256": "1bbf3982fbf5d743b947c01de4eb9d0908824152a3a6efbd6038f8393353f9d8",
+      "audio_sha256": "294a748af4d250ba4d6d5324a61dab52f37f088a2b0f93af196be0b20d2f8413"
+    },
+    {
+      "id": "script.one_more_and_then_i_m_headed_out_probabl.39ce33",
+      "text": "One more and then I'm headed out. Probably.",
+      "audio": "res://assets/audio/voices/ped_f/script.one_more_and_then_i_m_headed_out_probabl.39ce33.res",
+      "request_sha256": "5e1a0d926a7be755cb0c5a92eb1ef468e1df2bf77e9af99117260108bb3c4d56",
+      "audio_sha256": "a26679210cc888ddd1287ee92e8ba931c43d459610997331e61ffdc440fbf73c"
+    },
+    {
+      "id": "script.do_you_have_an_appointment.703d60",
+      "text": "Do you have an appointment?",
+      "audio": "res://assets/audio/voices/ped_f/script.do_you_have_an_appointment.703d60.res",
+      "request_sha256": "15cd10813f3c91b7e4f13b37b6d6362e27c2c2a86838a76a872bbf620843e7ec",
+      "audio_sha256": "6e9ad0b599185e048d2896a9c3d1c4084b49a74657fc356c648807f8d6132ae0"
+    },
+    {
+      "id": "script.i_ll_have_to_circle_back_on_that.0a8c69",
+      "text": "I'll have to circle back on that.",
+      "audio": "res://assets/audio/voices/ped_f/script.i_ll_have_to_circle_back_on_that.0a8c69.res",
+      "request_sha256": "160edb6b255ac38d6c2dbc3446a9191c917520e46446b11f111094ac8963146f",
+      "audio_sha256": "8003cce0e29e2ebfc6ac76c0fd5d6d45d090a4773f98fbb8c43d04328e093568"
+    },
+    {
+      "id": "script.sign_in_and_have_a_seat.bf479f",
+      "text": "Sign in and have a seat.",
+      "audio": "res://assets/audio/voices/ped_f/script.sign_in_and_have_a_seat.bf479f.res",
+      "request_sha256": "1e26c8bea1fdeac7f811ab6b297de1a05788656557328b51a02fe7ae20b3c03c",
+      "audio_sha256": "39275d367a6097fdeb7ff2c305ce8fb25ec9efd71972266def062399596ec35a"
+    },
+    {
+      "id": "script.doctor_s_running_a_smidge_behind.a9af7c",
+      "text": "Doctor's running a smidge behind.",
+      "audio": "res://assets/audio/voices/ped_f/script.doctor_s_running_a_smidge_behind.a9af7c.res",
+      "request_sha256": "8cff036ab50621b413e938a2712d8f7746ffc9010d3a02cd4e7dce060970fbbd",
+      "audio_sha256": "4e3ba5312aff6bd5dde1b0369be21df7cd1b21646807b7b18c31c1a9a6d49901"
+    },
+    {
+      "id": "script.heard_your_car_from_here_belts.769b3c",
+      "text": "Heard your car from here. Belts.",
+      "audio": "res://assets/audio/voices/ped_f/script.heard_your_car_from_here_belts.769b3c.res",
+      "request_sha256": "e654d1397f51ad135c36dfeaff32d283164d3063b841633abd02f72189df8b1a",
+      "audio_sha256": "8d65b7f7252c6a09026ee91821e4590f2e6b117a1b3826639db0f9f1ad0a233d"
+    },
+    {
+      "id": "script.watch_the_oil_spot.b66f34",
+      "text": "Watch the oil spot.",
+      "audio": "res://assets/audio/voices/ped_f/script.watch_the_oil_spot.b66f34.res",
+      "request_sha256": "c4c4b1e022d9aaebb969177403fe1cc51b742f814d3066cae654d503a8a0bf17",
+      "audio_sha256": "e842d64f3395cf61bc6287ed7846bb897bf96dd45db04b81302c9b1e0a4f043d"
+    },
+    {
+      "id": "script.lunch_in_the_basement_after.ed7fae",
+      "text": "Lunch in the basement after.",
+      "audio": "res://assets/audio/voices/ped_f/script.lunch_in_the_basement_after.ed7fae.res",
+      "request_sha256": "366b5c5a1e395bc075b83a1070e98759a61a6b490ef62df6496cd8e97db34dad",
+      "audio_sha256": "34076e0b088d2a1d34bbe58f58074d0ac5a336e472369519787d43253833e9b9"
+    },
+    {
+      "id": "script.we_could_use_a_tenor_ya_know.625ea5",
+      "text": "We could use a tenor, ya know.",
+      "audio": "res://assets/audio/voices/ped_f/script.we_could_use_a_tenor_ya_know.625ea5.res",
+      "request_sha256": "0d8c12a9653461d77005eaa3636b3cc5a661c375f00973fc455fbe65618d50f9",
+      "audio_sha256": "0e57f78ce10825d77a8a2087b9ac87dd094cd52d91578c61040f5cc496074ef3"
+    },
+    {
+      "id": "script.buzzer_s_broke_come_on_in.c9bdf6",
+      "text": "Buzzer's broke, come on in.",
+      "audio": "res://assets/audio/voices/ped_f/script.buzzer_s_broke_come_on_in.c9bdf6.res",
+      "request_sha256": "4f958ec85d330ca35425adc5dc0ed860dd1c64bc5d3415e81376bd6e01dd2fb8",
+      "audio_sha256": "9b0aa1f88fcf66d083266c8b81506dc78afec1a6d1f00e7e60962b98a51dc2a5"
+    },
+    {
+      "id": "script.you_the_new_fella_in_2b.947818",
+      "text": "You the new fella in 2B?",
+      "audio": "res://assets/audio/voices/ped_f/script.you_the_new_fella_in_2b.947818.res",
+      "request_sha256": "4e9b7fbbde1bee4de68071ab87eba2a525aa9d36d1d5e72aa70463fd458afdee",
+      "audio_sha256": "2ca3eca21caf44996fe5b081ab1c20ecc14b8624702c8ffcee88398d5aa445f1"
+    },
+    {
+      "id": "script.whoa_there_no_need_for_that.12c659",
+      "text": "Whoa there! No need for that!",
+      "audio": "res://assets/audio/voices/ped_f/script.whoa_there_no_need_for_that.12c659.res",
+      "request_sha256": "7c6deab69a95a5b2793549bbe2c8648616ef42eaff1bd6674b11e81260184806",
+      "audio_sha256": "88a55bff80bf189576b74dd8981848057a120fe37edd197ea478c03898ca1db1"
+    },
+    {
+      "id": "script.okay_okay_easy_now.6e763e",
+      "text": "Okay, okay! Easy now!",
+      "audio": "res://assets/audio/voices/ped_f/script.okay_okay_easy_now.6e763e.res",
+      "request_sha256": "6f1c40f1493aa010170c21e2c10e1379694b4f8dbb2124f665d60d8441932a41",
+      "audio_sha256": "681077f35df14be6fd5d042dd2026b8a2b1ea583121e739147f38826d9cd13ff"
     }
   ]
 }

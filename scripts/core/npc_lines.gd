@@ -341,8 +341,8 @@ const BANK := {
 		"That's the good tater tot. Tell Johnny we're square. Co-op has the rest.",
 	],
 	"oz.rockville": [
-		"Whole new county. So many new smells.",
-		"A bar with a dog-friendly floor. I approve.",
+		"Whole new county. Oh, so many new smells.",
+		"A bar with a dog-friendly floor. Oh, that's real nice.",
 	],
 	"vendor.cold": [
 		"This is cold! I said hot. Hot!",
@@ -452,8 +452,8 @@ const BANK := {
 	# Understated, polite, dry. Append only. ----
 	"oz.bump": [
 		"Ope. That one was on us. Mostly.",
-		"I'd like it noted that I stayed out of that.",
-		"We could just say it was the ice.",
+		"I'd like it noted that I stayed out of that, there.",
+		"We could just say it was the ice, then.",
 	],
 	# Bumps and near misses (pedestrian voices)
 	"bump_dale": [

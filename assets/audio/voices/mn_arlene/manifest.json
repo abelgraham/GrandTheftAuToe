@@ -108,6 +108,104 @@
       "audio": "res://assets/audio/voices/mn_arlene/npc.bystander_alarm.1.res",
       "request_sha256": "b52c838857b95be5c714caa9be9a4c84e3bbb7c5afc0dedc7ee2d61b34386da6",
       "audio_sha256": "9c6a740f55b9bf0bd85ba9ad03b274d7dc9fa64182bb212ee7fd591643415e06"
+    },
+    {
+      "id": "ambient_pair_snow_b.0",
+      "text": "Oh, is that right.",
+      "audio": "res://assets/audio/voices/mn_arlene/ambient_pair_snow_b.0.res",
+      "request_sha256": "3226c7859ade3e0446a083a24d5f4c7fb7a029311b6a5e0f5d0236a43425ecb7",
+      "audio_sha256": "f98c2650faa5189f80c5e8e2ea14dab5ca7c4b0ec6caedb892d8c944d17c4205"
+    },
+    {
+      "id": "ambient_pair_snow_b.1",
+      "text": "We could not. But I'll take it.",
+      "audio": "res://assets/audio/voices/mn_arlene/ambient_pair_snow_b.1.res",
+      "request_sha256": "13e4674d065da2e49d136ecaa953c2b2510832b88dd7f2e099e9d345f7944810",
+      "audio_sha256": "1b41efdfc1b34fffe898b526441442176c5ae09301409db44bfbd622525db76b"
+    },
+    {
+      "id": "ambient_pair_snow_b.2",
+      "text": "Yeah, well. It's not the worst.",
+      "audio": "res://assets/audio/voices/mn_arlene/ambient_pair_snow_b.2.res",
+      "request_sha256": "e2aa2738fa4687cb663698f06f8b3f612e9133726a4368d56e69f069af5c3264",
+      "audio_sha256": "7d4f014ed69a6dbcb4381584a430c4c2db52c2be9adeb3654cb535ea1722be1f"
+    },
+    {
+      "id": "ambient_pair_hotdish_a.0",
+      "text": "You bringing the hotdish Sunday?",
+      "audio": "res://assets/audio/voices/mn_arlene/ambient_pair_hotdish_a.0.res",
+      "request_sha256": "94896411d9d0cc6e7441d6dedbd0dda67fa367b6db7dc6502052446b64234da1",
+      "audio_sha256": "20623002ed5798caeab1b9b456dfa304cf1523d779956a2d7f5fe4fce6364f01"
+    },
+    {
+      "id": "ambient_pair_hotdish_a.1",
+      "text": "The tater tot one. Not the other one.",
+      "audio": "res://assets/audio/voices/mn_arlene/ambient_pair_hotdish_a.1.res",
+      "request_sha256": "dccd7ac663bba71822cf2a8d5bc707da87351c772288d5025652b14ea1cbfd30",
+      "audio_sha256": "66165351d3a589d2061687c2cd3d22cbe50d0c53211c7502ebcbf9b2c68f687c"
+    },
+    {
+      "id": "ambient_pair_hotdish_a.2",
+      "text": "Okay. That's different but fine.",
+      "audio": "res://assets/audio/voices/mn_arlene/ambient_pair_hotdish_a.2.res",
+      "request_sha256": "a9bb24efaa53ce9dc8d84900f803529d03b39d22ada97db0d0fc83df50e5db09",
+      "audio_sha256": "090e938a651938e0fa23afd9a04411d3e48547da754d97cc5e9932a357ed43d9"
+    },
+    {
+      "id": "ambient_pair_lake_b.0",
+      "text": "You didn't drive out on it again.",
+      "audio": "res://assets/audio/voices/mn_arlene/ambient_pair_lake_b.0.res",
+      "request_sha256": "a29ee12e36ce48c66da0e82047f7e3b2c465900cc1e20b70cf879aa2a7eafe1e",
+      "audio_sha256": "6f60b053cae9a9c1c1b9847d501f393a9ed94a676f1236d845e2c8b48c918a75"
+    },
+    {
+      "id": "ambient_pair_lake_b.1",
+      "text": "A little is how it starts.",
+      "audio": "res://assets/audio/voices/mn_arlene/ambient_pair_lake_b.1.res",
+      "request_sha256": "a25b55189660e0fa339f26f4216d5211c6d7b4a9a3f667b3445310029a6a1a13",
+      "audio_sha256": "bf5df439c1c9c6864a9950f1a683bca21b5871268516a3d333fb2f760878736c"
+    },
+    {
+      "id": "ambient_pair_lake_b.2",
+      "text": "That's what we're all doing. Out of respect.",
+      "audio": "res://assets/audio/voices/mn_arlene/ambient_pair_lake_b.2.res",
+      "request_sha256": "7843cd8f8ca752d0f9db341cefff007834120c5cae8e4ff7ab97186c16ebc8ad",
+      "audio_sha256": "f2091a7c58d507a09c1f5d7d97b90f5d05703401c7980ba94efee6d1d42d6256"
+    },
+    {
+      "id": "bank_civ_panic.0",
+      "text": "Oh geez. Oh geez, oh geez.",
+      "audio": "res://assets/audio/voices/mn_arlene/bank_civ_panic.0.res",
+      "request_sha256": "d614ea922c2f6377b21b7634b88c56feac90a3e1b469400e510ad06e2827b9e0",
+      "audio_sha256": "d31645b23415c2c40aa38d647e7513f88db7ab55759aa2c2fb520d056ec63ad1"
+    },
+    {
+      "id": "bank_civ_panic.1",
+      "text": "I only came in to deposit a check!",
+      "audio": "res://assets/audio/voices/mn_arlene/bank_civ_panic.1.res",
+      "request_sha256": "a9d44981a7083f3ac9f4759a37c7065441245145b813f4fa56e31f943058e19d",
+      "audio_sha256": "8ac01b2de99cdc1595b73ca0ed56e15e8c37e4ca507fa0f203ab76a9e47f2a75"
+    },
+    {
+      "id": "bank_civ_panic.2",
+      "text": "Everybody just stay where you are. Real quiet.",
+      "audio": "res://assets/audio/voices/mn_arlene/bank_civ_panic.2.res",
+      "request_sha256": "6738d6972d891a7458ddbf2fa2c49f45a7d6081a961696e7f964c36577c51734",
+      "audio_sha256": "f45c386108c68ee9f221d83e065ca2dccac6e434b85080f0d8369b83d9ef372e"
+    },
+    {
+      "id": "bank_civ_panic.3",
+      "text": "I knew I should've used the drive-up.",
+      "audio": "res://assets/audio/voices/mn_arlene/bank_civ_panic.3.res",
+      "request_sha256": "c167c4b2fa5c48a99d7fee5e87c0ac82eb54f3e76f786d26668397d759462b55",
+      "audio_sha256": "ec14dfd1d61ea3571baf3cded4f8ae76523ee424c257b9f00a2c0a472d25e1bf"
+    },
+    {
+      "id": "bank_civ_panic.4",
+      "text": "Uff da. Uff da. Uff da.",
+      "audio": "res://assets/audio/voices/mn_arlene/bank_civ_panic.4.res",
+      "request_sha256": "8bc4bb0b75eb3ea337eab27633db599b3fa34360fa0f841194e91f375bc85e83",
+      "audio_sha256": "984e5221c99cf9f1c77c8482a7301f4f6396601bb1fc882e006c5ad269efb48e"
     }
   ]
 }

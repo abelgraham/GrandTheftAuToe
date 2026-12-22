@@ -2,7 +2,8 @@ class_name GameSettings
 extends RefCounted
 ## Player settings: one place that loads/saves user://settings.cfg and applies it to the engine.
 ## Sections: [audio] [graphics] [display] [input] [subtitles] [ui] (+ [graphics] retro_look shared with RetroLook).
-## Audio: master/music/sfx/voice are linear 0..1. Music/SFX/Voice buses are created at runtime (project has no bus layout)
+## Audio: master/music/sfx/voice are linear 0..1. Music/SFX/Voice buses live in default_bus_layout.tres (web playback needs
+## them to exist from the start; ensure_buses only fills gaps)
 ## and players are routed by GameSettings.route_audio (node_added hook) or an explicit `bus` set by the owner.
 ##   GameSettings.load_all()  GameSettings.apply_all(tree)  GameSettings.save_all()
 
