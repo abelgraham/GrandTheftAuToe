@@ -244,6 +244,7 @@ func _coop_interior(b: WalkInBuilding) -> void:
 	clerk.position = Vector3(3.3, 0, -0.1)
 	clerk.rotation.y = 0.0   # facing +Z (the shop floor and door)
 	b.add_child(clerk)
+	preload("res://scripts/gfx/anim_life.gd").give(clerk, "clerk")
 	CharacterBuilder.label(b, "CO-OP MEMBERS SAVE\nEggs  Milk  Hotdish fixings", Vector3(-w * 0.5 + 0.1, 2.2, 1.8), 0.2, Color(1, 0.95, 0.7)).rotation.y = PI / 2.0
 	b.anchors["counter"] = Vector3(3.3, 0, 2.4)
 	b.anchors["clerk"] = clerk.position

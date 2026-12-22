@@ -69,6 +69,7 @@ func _ready() -> void:
 	aaron_home.name = "AaronHome"
 	add_child(aaron_home)
 	aaron_home.setup(self)
+	add_child(preload("res://scripts/core/banter.gd").new())   # flavour chatter
 	var ambient := Timer.new()
 	ambient.wait_time = 100.0
 	ambient.timeout.connect(_ambient_comment)
@@ -213,6 +214,7 @@ func _setup_vendor() -> void:
 	var body := CharacterBuilder.build_person(Color(0.8, 0.25, 0.2), Color(0.2, 0.22, 0.3), Color(0.15, 0.3, 0.2), Color(0.9, 0.72, 0.6), 4242, "ped")
 	body.rotation.y = PI   # faces the road
 	vendor_it.add_child(body)
+	preload("res://scripts/gfx/anim_life.gd").give(body, "vendor")
 	CharacterBuilder.label(vendor_it, "VENDOR", Vector3(0, 2.4, 0), 0.4, Color(1, 0.9, 0.5)).billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	vendor_it.availability_check = func() -> bool:
 		return Missions.completed.has("past_due") and not Missions.completed.has("cold_arrival") and not Missions.is_active()
@@ -249,11 +251,18 @@ func _cold_route_comment() -> void:
 
 
 func _spawn_interactables() -> void:
+	if not has_node("AmbientMotion"):
+		var motion: Node3D = preload("res://scripts/world/ambient_motion.gd").new()
+		motion.name = "AmbientMotion"
+		motion.set("rooms", world.interiors)
+		add_child(motion)
 	_setup_vendor()
 	_setup_hot_hands()
 	var door := _make_interactable("station_door", "Try the Rockin' 101 studio door", GameConfig.loc("station_door"), 3.0)
 	door.availability_check = func() -> bool: return Missions.current_step_id() == "door"
-	door.triggered.connect(func(_i: Interactable) -> void: hud.show_hint("Locked. Somebody changed the locks."))
+	door.triggered.connect(func(_i: Interactable) -> void:
+		UbcDriver.play(player.model, "Interact")   # rattles the handle
+		hud.show_hint("Locked. Somebody changed the locks."))
 	# envelope on a crate in the pawn-shop alley
 	envelope_it = _make_interactable("envelope", "Take the envelope", GameConfig.loc("envelope"), 2.4)
 	envelope_vis = CharacterBuilder.mesh(envelope_it, CharacterBuilder.box(Vector3(0.45, 0.04, 0.3)), Vector3(0, 0.85, 0), CharacterBuilder.mat(Color(0.95, 0.92, 0.75)))
@@ -607,9 +616,13 @@ func _setup_building(id: String) -> void:
 	# you just walk in and order; the old back room opens only while Johnny's hold-up job needs it
 	var door := _make_interactable(id + "_door", "Slip into %s's back room" % b["name"], b["door"], 2.6)
 	door.availability_check = func() -> bool: return interior_id == "" and Wanted.heat == 0 and Missions.current_step_id() == "hold_rob"
-	door.triggered.connect(func(_i: Interactable) -> void: _enter_building(id))
+	door.triggered.connect(func(_i: Interactable) -> void:
+		UbcDriver.play(player.model, "Interact")
+		_enter_building(id))
 	var leave := _make_interactable(id + "_exit", "Leave %s" % b["name"], origin + exit_local, 1.7)
-	leave.triggered.connect(func(_i: Interactable) -> void: _leave_building())
+	leave.triggered.connect(func(_i: Interactable) -> void:
+		UbcDriver.play(player.model, "Interact")
+		_leave_building())
 	if not guns:
 		for j in FoodInterior.STOOLS.size():
 			var stool := _make_interactable("%s_stool_%d" % [id, j], "Sit at the counter", origin + (FoodInterior.STOOLS[j] as Vector3) + Vector3(0, 0, 0.8), 0.9)
@@ -929,6 +942,7 @@ func _on_purchased(result: Dictionary) -> void:
 		player.start_eating(str(result["name"]), float(result["gain"]))
 		hud.show_hint("%s. Nom." % result["name"])
 		return
+	UbcDriver.play(player.model, "Interact")   # hands the cash over
 	var weapon := str(result.get("weapon", ""))
 	var kind := str(result.get("kind", ""))
 	hud.show_hint("%s bought. %s" % [Weapons.label(weapon), "Hold Tab to switch weapons." if kind == "gun" else "Ammo: %d" % player.ammo_of(weapon)])

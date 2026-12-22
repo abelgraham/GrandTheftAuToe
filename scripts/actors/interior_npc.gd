@@ -20,6 +20,7 @@ func _ready() -> void:
 	_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	_label.visible = false
 	_phase = float(look_seed % 100) * 0.13
+	preload("res://scripts/gfx/anim_life.gd").give(model, pose)
 
 
 ## A round, cheerful Canadian who has the run of Johnny's house.
@@ -34,6 +35,7 @@ func become_digger() -> void:
 		Color(0.93, 0.74, 0.64), 2868, "digger")
 	model.position = at
 	add_child(model)
+	preload("res://scripts/gfx/anim_life.gd").give(model, pose)
 	old.queue_free()
 	var talk := get_node_or_null("Talk")
 	if talk:
@@ -73,8 +75,6 @@ func _physics_process(delta: float) -> void:
 	# talk, head turns and the odd bit of work
 	if not cowering:
 		PedSocial.tick(self, delta)
-		if pose in ["work", "cook"] and fposmod(_anim_t + _phase, 7.0) < delta:
-			UbcDriver.play(model, "Interact")
 	(_part("head")).rotation.y = float(model.get_meta("look_yaw", 0.0))
 
 

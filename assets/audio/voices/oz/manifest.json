@@ -171,6 +171,238 @@
       "request_sha256": "9b1f9e7871f57d28ce819fedc6dd39ca19ccfa1a7ec3ea1781b63357fa9919b5",
       "audio_sha256": "f34ea451cc5b3b9735e35016dc403791f417d0eada90d54efc1d4612dc37f208",
       "mix": "speech-18"
+    },
+    {
+      "id": "show3.trick",
+      "text": "Watch this one, there. Woof!",
+      "audio": "res://assets/audio/voices/oz/show3.trick.res",
+      "request_sha256": "1e62189f906c2e1d3fe7df1d7111c87ef268b14ac1d99c90f4a6160909647a50",
+      "audio_sha256": "f3badf5c036e0b4319c3b7ef8bb9b6392ad6ee20a362651fe56a08ee4726213d",
+      "mix": "speech-18"
+    },
+    {
+      "id": "show3.ope",
+      "text": "Ope! Woof woof!",
+      "audio": "res://assets/audio/voices/oz/show3.ope.res",
+      "request_sha256": "9349cba08b3b7d4f8dfd97a0eb769aaa4dd12321a047f2303a7eddaee6f12487",
+      "audio_sha256": "e541602c15140a067f4fe68e5796bd143d3909b94a99e23b2972f0fe24236ff9",
+      "mix": "speech-18"
+    },
+    {
+      "id": "show3.bad",
+      "text": "Oh, geez. That's not good.",
+      "audio": "res://assets/audio/voices/oz/show3.bad.res",
+      "request_sha256": "0ddb1cbf19d7e5dfccb43509e5308b0782683dcc0f4b33b6aa60070f938b919f",
+      "audio_sha256": "a5c501e2c4505eb70d1e4dea32321fce306a34dc8b6d7901b02007bdec597369",
+      "mix": "speech-18"
+    },
+    {
+      "id": "show3.food",
+      "text": "Hotdish on the floor? Mine.",
+      "audio": "res://assets/audio/voices/oz/show3.food.res",
+      "request_sha256": "3b31315d6e4b4ac52adfbafd1f192c3b01189bb2bd9564c7ff5f1c7deea0bfdc",
+      "audio_sha256": "3b5385394c7b7124c1a04dc20ebdf1c78c523a76bd60f6d1415cbede31b0bacf",
+      "mix": "speech-18"
+    },
+    {
+      "id": "oz.crash.0",
+      "text": "Oh geez! My whole life flashed. Mostly snacks.",
+      "audio": "res://assets/audio/voices/oz/oz.crash.0.res",
+      "request_sha256": "975f7c9e8b775d6917e2c62299f79ec3bb5ab2d5abe48412d84ea0f20eb77318",
+      "audio_sha256": "db61dd84f849a5eb031b58291c9d029a0c375bd04421c9182c469ba73eb055b4",
+      "mix": "speech-18"
+    },
+    {
+      "id": "oz.crash.1",
+      "text": "I'd like to get out and walk now.",
+      "audio": "res://assets/audio/voices/oz/oz.crash.1.res",
+      "request_sha256": "bf5f9ffcc300ca405f6cfd9ce7ce74f6058172f8c0a775854095ebb3e1061e61",
+      "audio_sha256": "24e79cd14d3671270ac2a429ba405076899604b698f13ec9d776b99a71d91901",
+      "mix": "speech-18"
+    },
+    {
+      "id": "oz.crash.2",
+      "text": "Was that the mailman? Please say yes.",
+      "audio": "res://assets/audio/voices/oz/oz.crash.2.res",
+      "request_sha256": "43d99e6f31abc0a038caf0a9e9e5a5d7185379c7fbd13e5742d73964d9aafd97",
+      "audio_sha256": "d95783e1213ecfe732909c1b52f40ccc9a09c4fa89f02ecde1a93f817b724a3f",
+      "mix": "speech-18"
+    },
+    {
+      "id": "oz.crash.3",
+      "text": "I'm okay! Are you okay? Are snacks okay?",
+      "audio": "res://assets/audio/voices/oz/oz.crash.3.res",
+      "request_sha256": "930aa719fc17fbb770550839aa8534f89b3bea3830db6735393dda963df475ae",
+      "audio_sha256": "24f484bd404c18bb00121415c2b4b50f6e7c9b6d5701db936f61cc339683c2d5",
+      "mix": "speech-18"
+    },
+    {
+      "id": "oz.jump.0",
+      "text": "My ears are flying! Look at my ears!",
+      "audio": "res://assets/audio/voices/oz/oz.jump.0.res",
+      "request_sha256": "0a823d437039bf393298e87a1121b8a380af5878f66c7a1d43dd929a449fb624",
+      "audio_sha256": "bee2729cedad0440f7f27c56c9e26374e3719e01fd0416e80f481a8adbfcea90",
+      "mix": "speech-18"
+    },
+    {
+      "id": "oz.jump.1",
+      "text": "Again! No. Wait. Yes, again!",
+      "audio": "res://assets/audio/voices/oz/oz.jump.1.res",
+      "request_sha256": "415a14e24026dd0a9d925fa8fdb87360b725fd91766b2db0051ef6f390ebf90c",
+      "audio_sha256": "8305655a7d36d22663fe33b0b1f229e70d8cdc28705b636cdf19b6eb5ee24639",
+      "mix": "speech-18"
+    },
+    {
+      "id": "oz.drift.0",
+      "text": "Slidey! I don't care for slidey.",
+      "audio": "res://assets/audio/voices/oz/oz.drift.0.res",
+      "request_sha256": "132aa778d2412871aa178df369caef2cee63377e341e42c794a1aca67c1c1cb4",
+      "audio_sha256": "ebf3010817212df6be0101cee693f52a3acd5b83b79312821b1a68e2ea1659af",
+      "mix": "speech-18"
+    },
+    {
+      "id": "oz.steal.0",
+      "text": "New car smell! Somebody else's, but still.",
+      "audio": "res://assets/audio/voices/oz/oz.steal.0.res",
+      "request_sha256": "0fab4dfea34db0f32a909af08b7ac8e1de5719b9a61913695baa916ab2b89257",
+      "audio_sha256": "116bdb5b2fdcec90d0b5a19628d7d82256a8382da04567b2716c910ef50b6822",
+      "mix": "speech-18"
+    },
+    {
+      "id": "oz.hit.0",
+      "text": "Hey! Quit it! That's my guy!",
+      "audio": "res://assets/audio/voices/oz/oz.hit.0.res",
+      "request_sha256": "9b819ff4352c1cf97ada248b48d231527469874e6247dd6caff898a819025784",
+      "audio_sha256": "fada068ddba7a58bd79051eececbd6bbe963181dfeadcb235697a936683d526d",
+      "mix": "speech-18"
+    },
+    {
+      "id": "oz.wanted.0",
+      "text": "The loud cars are coming. I didn't do it.",
+      "audio": "res://assets/audio/voices/oz/oz.wanted.0.res",
+      "request_sha256": "51b5ed918e6881a540b231abf89cf4e2ff4ff1a020799fa6bef40344da017101",
+      "audio_sha256": "3fedc37e61b27adf4901197da29040b962300bb1809cbd034d843d49b4a099cc",
+      "mix": "speech-18"
+    },
+    {
+      "id": "oz.lost.0",
+      "text": "We're good dogs again, then.",
+      "audio": "res://assets/audio/voices/oz/oz.lost.0.res",
+      "request_sha256": "cf746d635fa1f3fb1ee944419c937a3f4e5091f315fe5f762042330ae3edde06",
+      "audio_sha256": "cf1ffab08be26e0658b1318607c23c2296c7e0f9d8abbbe7a9a74f46b684242c",
+      "mix": "speech-18"
+    },
+    {
+      "id": "oz.food.0",
+      "text": "You gonna finish that? Asking for me.",
+      "audio": "res://assets/audio/voices/oz/oz.food.0.res",
+      "request_sha256": "0189c7243d9b9b31361e01df6da33b3f170a01e2b4c5203dd307bd3acf7120bb",
+      "audio_sha256": "7d3d3f661842d915c0b04db6a110c9b331f005f89838de292830dbba80355797",
+      "mix": "speech-18"
+    },
+    {
+      "id": "oz.ride.0",
+      "text": "Are we there yet? Where's there?",
+      "audio": "res://assets/audio/voices/oz/oz.ride.0.res",
+      "request_sha256": "549faa6482642af6e5752241d33613b442f9540e5227338d24ecc1980e18812e",
+      "audio_sha256": "2ef0a43484c97ebfb729a76da3a8357c07c88bc21589ee60f57a69eda422515c",
+      "mix": "speech-18"
+    },
+    {
+      "id": "oz.ride.1",
+      "text": "Crack the window. I got sniffin' to do.",
+      "audio": "res://assets/audio/voices/oz/oz.ride.1.res",
+      "request_sha256": "8567856bf6da66102c1d8dc538569bb2cbcbb0ab86154765a4060c2c7b4d88ef",
+      "audio_sha256": "570c7836435dbdc3fe8477fc50e2adbeb71e5b72d31ebb2a53c74f32c9da9cc7",
+      "mix": "speech-18"
+    },
+    {
+      "id": "oz.ride.2",
+      "text": "I'd drive, but I got no thumbs.",
+      "audio": "res://assets/audio/voices/oz/oz.ride.2.res",
+      "request_sha256": "1eca4c34b4d3cfc58f00b599149e93abd8a62d1e74fdd56191aecb853a16a5a6",
+      "audio_sha256": "290097adb39288665fd75a63a8d42a5046cc965080810fc89e9c972b2660ce86",
+      "mix": "speech-18"
+    },
+    {
+      "id": "oz.ride.3",
+      "text": "This is the best day. Since yesterday.",
+      "audio": "res://assets/audio/voices/oz/oz.ride.3.res",
+      "request_sha256": "d4a82627b5d32828e87727dc9c784f0ecd5da6cbb6ddf8ec7c5be26dd9084764",
+      "audio_sha256": "3f3e43aaa308ca884d3c509470a5fba22a714ee707031774e7270b44a309a494",
+      "mix": "speech-18"
+    },
+    {
+      "id": "oz.ride.4",
+      "text": "You missed a squirrel. Go back.",
+      "audio": "res://assets/audio/voices/oz/oz.ride.4.res",
+      "request_sha256": "296ff3fa1f6ef94bfbc2c9fbe160f2fadb1acc7558c00fd61e646f6052645772",
+      "audio_sha256": "c2754307c30aa28c61704e8079cfdfbf970c588ed7ba577b0d6f43d3bdb2eff8",
+      "mix": "speech-18"
+    },
+    {
+      "id": "oz.ride.5",
+      "text": "This seat warmer and me are in love.",
+      "audio": "res://assets/audio/voices/oz/oz.ride.5.res",
+      "request_sha256": "1d4b89fee11f32cd1c980faca4e520072daedb57abc27b2631b421805098b152",
+      "audio_sha256": "2b874408fe09688a76d51dd61cd3dc0d2878fbcf9f00c6cf2158c9beb72caafc",
+      "mix": "speech-18"
+    },
+    {
+      "id": "oz.door.0",
+      "text": "New floor! Smells like old mittens.",
+      "audio": "res://assets/audio/voices/oz/oz.door.0.res",
+      "request_sha256": "056ba8a50869f97a9fe4201ba247f76b47bfa7f6ae008583c86bf1751f8465fa",
+      "audio_sha256": "fc508182f13d0790ef6b0265c8910567de7dd805861de160959577ab21522a88",
+      "mix": "speech-18"
+    },
+    {
+      "id": "oz.door.1",
+      "text": "Wipe your paws. I never do.",
+      "audio": "res://assets/audio/voices/oz/oz.door.1.res",
+      "request_sha256": "87833047ef0d6ca4cf696c298ca53775f2b7ae1566db6c94155cd2a9fa185ac8",
+      "audio_sha256": "f5666f1f255fd38fa9cb72ba57cef8d4f3229c24c9639da49cd96325a9a952fc",
+      "mix": "speech-18"
+    },
+    {
+      "id": "oz.snow.0",
+      "text": "Snow! I'm gonna put my whole face in it.",
+      "audio": "res://assets/audio/voices/oz/oz.snow.0.res",
+      "request_sha256": "d1c9de82cb34cae2871029e1b3c1f6ef549dd4ede885a4b5de135f8ed1cb8e5b",
+      "audio_sha256": "6119ddeac1bbc6503f3c955c8c32502b36e23d96df99dd65d78e30db2bca9a8c",
+      "mix": "speech-18"
+    },
+    {
+      "id": "oz.snow.1",
+      "text": "Some of this snow is yellow. Not mine. Some.",
+      "audio": "res://assets/audio/voices/oz/oz.snow.1.res",
+      "request_sha256": "5e32a84e80ed939a669f1151a86c800fb48a0aca0dd0a2283f8c15c4192af537",
+      "audio_sha256": "4bfa81ebd8bbcc4ef622c7b0f82af896dc5ddd7f2c74e5bab149fc8c5f4a3f2e",
+      "mix": "speech-18"
+    },
+    {
+      "id": "oz.idle.0",
+      "text": "We just standin'? I'm good at this.",
+      "audio": "res://assets/audio/voices/oz/oz.idle.0.res",
+      "request_sha256": "b4cbeea3f8e17fa82db5228bba983335251ad84819a6fe5009b10f4b0802cf04",
+      "audio_sha256": "bc52b163a19d38ac604cf628ee63dcdee3cf751b120d79fc0652e3d00533c700",
+      "mix": "speech-18"
+    },
+    {
+      "id": "oz.idle.1",
+      "text": "Ya know, my belly's right here. Unrubbed.",
+      "audio": "res://assets/audio/voices/oz/oz.idle.1.res",
+      "request_sha256": "e93745775aa90c264fda1180939f5fdb47bff0dc9314220b9407f12ae3e97d2c",
+      "audio_sha256": "2de649fcb41d2bee7e985af553e3cdd0420ebbaa343f6f9920810a6a5baeda96",
+      "mix": "speech-18"
+    },
+    {
+      "id": "oz.idle.2",
+      "text": "I smelled a thing. Big news. Huge.",
+      "audio": "res://assets/audio/voices/oz/oz.idle.2.res",
+      "request_sha256": "198b84b32c2ce13f1b12c1380497629b1d5622f63d2fadeaf42eb55889ab17a1",
+      "audio_sha256": "a9a5dba613e1a5de85a3a9e1591ab8d1a5b77f11b0460283b7643b2f8e5e7929",
+      "mix": "speech-18"
     }
   ]
 }

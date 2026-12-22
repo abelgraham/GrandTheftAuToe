@@ -90,9 +90,47 @@ func _ready() -> void:
 	model = CharacterBuilder.build_aaron()
 	add_child(model)
 	add_to_group("player")
+	_last_cash = Economy.cash
+	Economy.changed.connect(_on_cash_changed)
 	feel = FeelFx.new()
 	feel.name = "Feel"
 	add_child(feel)
+
+
+# ------------------------------------------------------------ small animations
+var _last_cash := 0
+var _slide: Tween
+var _air_t := 0.0
+var _fall_speed := 0.0
+
+
+## Money coming in: scoop it up, and a little dance when it is worth one.
+func _on_cash_changed() -> void:
+	var gain := Economy.cash - _last_cash
+	_last_cash = Economy.cash
+	if gain <= 0 or in_vehicle != null or not is_inside_tree() or Time.get_ticks_msec() < 4000 or _eat_t > 0.0:
+		return
+	UbcDriver.play(model, "PickUp_Table", 1.1)
+	if gain >= 20:
+		get_tree().create_timer(1.1).timeout.connect(func() -> void:
+			if in_vehicle == null and Vector2(velocity.x, velocity.z).length() < 0.5:
+				UbcDriver.play(model, "Dance_Loop", 2.6)
+				if dog:
+					dog.celebrate())
+
+
+func _tick_landing(delta: float) -> void:
+	if not is_on_floor():
+		_air_t += delta
+		_fall_speed = -velocity.y
+		return
+	if _air_t > 0.3 and _fall_speed > 3.0:
+		var flat := Vector2(velocity.x, velocity.z).length()
+		if flat > 5.0 or _fall_speed > 11.0:
+			UbcDriver.play(model, "Roll", 0.9)
+		elif flat < 1.0:
+			UbcDriver.play(model, "Jump_Land", 0.45)
+	_air_t = 0.0
 
 
 func bind_camera(rig: CameraRig) -> void:
@@ -150,6 +188,8 @@ func _set_drunk(v: float) -> void:
 	var before := drunk
 	drunk = clampf(v, 0.0, 1.0)
 	BarShop.drunk_now = drunk
+	if model != null:
+		model.set_meta("drunk", drunk)
 	if cam_rig != null:
 		cam_rig.drunk = drunk
 	if not is_equal_approx(before, drunk):
@@ -201,6 +241,7 @@ func _walk(delta: float) -> void:
 		floor_snap_length = 0.3
 	var before := global_position
 	move_and_slide()
+	_tick_landing(delta)
 	if is_on_floor() and global_position.y > -0.3:
 		_safe_pos = global_position
 	elif global_position.y < -1.2 and _safe_pos != Vector3.INF:
@@ -403,6 +444,10 @@ func enter_vehicle(v: Vehicle) -> void:
 	_seat_in(v)
 	_col.disabled = true
 	_car_door_feel()
+	var seat_at := model.position   # slide in from the door side
+	model.position = seat_at + Vector3(-0.38, 0.14, 0.0)
+	_slide = model.create_tween()
+	_slide.tween_property(model, "position", seat_at, 0.35).set_trans(Tween.TRANS_SINE)
 	velocity = Vector3.ZERO
 	global_position = v.global_position
 	cam_rig.set_target(v, true)
@@ -430,6 +475,8 @@ func _seat_in(v: Vehicle) -> void:
 
 
 func _seat_out(yaw: float) -> void:
+	if _slide != null:
+		_slide.kill()   # a still-running slide must not drag the standing body around
 	if model.get_parent() != self:
 		model.get_parent().remove_child(model)
 		add_child(model)
@@ -456,6 +503,7 @@ func exit_vehicle() -> bool:
 	_col.disabled = false
 	cam_rig.set_target(self, false)
 	_car_door_feel()
+	UbcDriver.play(model, "Sitting_Exit")   # climbs out rather than appearing on his feet
 	if dog:
 		dog.leave_vehicle(v)
 	return true
@@ -919,8 +967,13 @@ func start_eating(item_name: String, gain: float) -> void:
 	input_enabled = false
 	velocity = Vector3.ZERO
 	_pending_gain = gain
+	var low := item_name.to_lower()
+	_drinking = ["lager", "shot", "coffee", "water", "milk"].any(func(w: String) -> bool: return w in low)
+	model.set_meta("pose_arms", true)
+	UbcDriver.play(model, "Interact", 0.6)   # take it off the counter first
 
 
+var _drinking := false
 var _pending_gain := 0.0
 signal remark(text: String)
 
@@ -936,12 +989,18 @@ func _process(delta: float) -> void:
 	_eat_t -= delta
 	var parts: Dictionary = model.get_meta("parts")
 	var bite := 0.5 + 0.5 * sin(_eat_t * 11.0)
-	(parts["armR"] as Node3D).rotation.x = 1.25 + 0.25 * bite   # hand to mouth, again and again
-	(parts["elbowR"] as Node3D).rotation.x = 2.0 - 0.5 * bite
+	(parts["armR"] as Node3D).rotation.x = 0.7 + 0.2 * bite     # hand to mouth, again and again
+	(parts["elbowR"] as Node3D).rotation.x = 1.9 - 0.35 * (1.0 - bite)
 	(parts["armL"] as Node3D).rotation.x = 0.3                  # holding the basket
 	(parts["head"] as Node3D).rotation.x = -0.12 * bite          # chew
+	if _drinking:   # one long pull instead of bites
+		var tip := clampf(sin(PI * clampf(_eat_t / GameConfig.EAT_SECONDS, 0.0, 1.0)) * 1.6, 0.0, 1.0)
+		(parts["armR"] as Node3D).rotation.x = 0.55 + 0.45 * tip
+		(parts["elbowR"] as Node3D).rotation.x = 1.6 + 0.4 * tip
+		(parts["armL"] as Node3D).rotation.x = 0.0
 	if _eat_t <= 0.0:
 		input_enabled = not seated
+		model.remove_meta("pose_arms")
 		var up := add_weight(_pending_gain)
 		SaveManager.save_game()
 		ate.emit(_eat_text)

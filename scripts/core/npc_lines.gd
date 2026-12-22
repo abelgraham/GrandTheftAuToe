@@ -684,6 +684,208 @@ const BANK := {
 		"If you're looking for the bank, it's the big brick one. Can't miss it.",
 		"The garage? Oh, that's down by the creek. Careful of the ice.",
 	],
+	# ---- Banter (scripts/core/banter.gd). Append only. ----
+	"aaron.crash": [
+		"Ope! That mailbox came outta nowhere.",
+		"Well, that's gonna buff right out.",
+		"I meant to do that. Station promotion.",
+		"Uff da. There goes the deductible.",
+		"Sorry, Buick. Sorry, everybody.",
+		"That's not a dent. That's character.",
+		"That snowbank came at ME.",
+		"My insurance guy just woke up screaming.",
+	],
+	"aaron.jump": [
+		"Holy buckets, we're airborne!",
+		"Put that on the morning show!",
+		"My spine felt that one, folks.",
+		"Ope, up we go! Ope, down we go!",
+	],
+	"aaron.drift": [
+		"Ice driving. Learned it in a Fleet Farm lot.",
+		"Sideways, just like my career!",
+		"Steer into it. Steer into everything.",
+	],
+	"aaron.steal": [
+		"I'm just borrowing it. Minnesota borrowing.",
+		"They left the seat warmer on. That's an invitation.",
+		"I'll bring it back with a full tank. Probably.",
+		"Finders keepers. That's state law, I think.",
+	],
+	"aaron.hit": [
+		"Ow! Right in the flannel!",
+		"Hey! I'm a public figure!",
+		"Corks sting worse in January.",
+		"Uff da! Right in the ratings!",
+	],
+	"aaron.wanted_up": [
+		"Uh oh. The fuzz wants a word.",
+		"Now it's a whole thing.",
+		"Sirens. My least favorite jingle.",
+	],
+	"aaron.wanted_lost": [
+		"Lost 'em. Radio voice, ninja feet.",
+		"And nobody saw nothin'. You betcha.",
+	],
+	"aaron.buy": [
+		"Keep the change. Just kidding, gimme it.",
+		"Tax deductible. It's research.",
+		"That's the whole paycheck, then.",
+		"Ooh. Receipt. I'll lose that immediately.",
+	],
+	"aaron.eat": [
+		"Oh, that's real good. Real good.",
+		"Just a little bite. The whole basket.",
+		"Now that's a hotdish with some ambition.",
+		"Squeaks like a happy little mouse.",
+	],
+	"aaron.fat": [
+		"These pants have shrunk. That's the dryer.",
+		"I'm not gaining. I'm insulating.",
+		"Radio adds ten pounds. So did lunch.",
+	],
+	"aaron.stoneys": [
+		"Stoney's! Smells like carpet and hope.",
+		"Just one. Maybe one and a jukebox.",
+	],
+	"aaron.bankvisit": [
+		"Just a normal bank visit. Totally normal.",
+		"Look how shiny their floor is.",
+	],
+	"aaron.house": [
+		"Boots off. I'm not an animal.",
+		"Anybody home? I let myself in, politely.",
+		"Oh, they got the nice soap.",
+	],
+	"aaron.snow": [
+		"Who needs a plow? I got shins.",
+		"Right through the drift. Beautiful.",
+		"That pile had it coming.",
+	],
+	"aaron.jukebox": [
+		"Oh, this is my song. Don't talk.",
+		"Frankie, you magnificent son of a gun.",
+	],
+	"aaron.idle": [
+		"Could stand here all day. Might have to.",
+		"I wonder if anybody's listening to the station.",
+		"My toes quit on me an hour ago.",
+		"Twenty below and I wore the thin socks.",
+		"This is what we call dead air, folks.",
+		"Should've brought a hotdish.",
+	],
+	"oz.crash": [
+		"Oh geez! My whole life flashed. Mostly snacks.",
+		"I'd like to get out and walk now.",
+		"Was that the mailman? Please say yes.",
+		"I'm okay! Are you okay? Are snacks okay?",
+	],
+	"oz.jump": [
+		"My ears are flying! Look at my ears!",
+		"Again! No. Wait. Yes, again!",
+	],
+	"oz.drift": [
+		"Slidey! I don't care for slidey.",
+	],
+	"oz.steal": [
+		"New car smell! Somebody else's, but still.",
+	],
+	"oz.hit": [
+		"Hey! Quit it! That's my guy!",
+	],
+	"oz.wanted": [
+		"The loud cars are coming. I didn't do it.",
+	],
+	"oz.lost": [
+		"We're good dogs again, then.",
+	],
+	"oz.food": [
+		"You gonna finish that? Asking for me.",
+	],
+	"oz.ride": [
+		"Are we there yet? Where's there?",
+		"Crack the window. I got sniffin' to do.",
+		"I'd drive, but I got no thumbs.",
+		"This is the best day. Since yesterday.",
+		"You missed a squirrel. Go back.",
+		"This seat warmer and me are in love.",
+	],
+	"oz.door": [
+		"New floor! Smells like old mittens.",
+		"Wipe your paws. I never do.",
+	],
+	"oz.snow": [
+		"Snow! I'm gonna put my whole face in it.",
+		"Some of this snow is yellow. Not mine. Some.",
+	],
+	"oz.idle": [
+		"We just standin'? I'm good at this.",
+		"Ya know, my belly's right here. Unrubbed.",
+		"I smelled a thing. Big news. Huge.",
+	],
+	"ped_m.car2": [
+		"Geez, is that a car or a rumor?",
+		"You park like my brother-in-law.",
+		"Heard ya comin' from two counties over.",
+	],
+	"ped_m.gun2": [
+		"That's a lotta hardware for a Tuesday.",
+	],
+	"ped_m.big": [
+		"Somebody's been to the fish fry. Weekly.",
+	],
+	"ped_m.oz": [
+		"Now that's a good-lookin' dog, there.",
+		"Does he bite? Or just talk?",
+	],
+	"ped_f.car2": [
+		"Nice wheels, hon. Signal next time.",
+	],
+	"ped_f.gun2": [
+		"Is that loaded? Are you? Be careful.",
+	],
+	"ped_f.big": [
+		"You look healthy! That's a compliment here.",
+		"Somebody's ready for winter!",
+	],
+	"ped_f.oz": [
+		"Oh, who's a good boy? Not you, Aaron.",
+		"Look at that sweet face. I'd take him home.",
+	],
+	"clerk.loiter": [
+		"Take your time, hon. I got till spring.",
+		"You gonna buy somethin' or just thaw?",
+		"We got a fresh batch. Just sayin'.",
+		"That jacket's drippin' on my floor, there.",
+	],
+	"cheeto.loiter": [
+		"You look like a fella with a story.",
+		"Peanuts are free. The bowl ain't.",
+		"Jukebox takes quarters. Not Canadian ones.",
+	],
+	"cop.heat_low": [
+		"Sir, could ya pull over when it's handy?",
+		"It's just a warning. So far.",
+		"I got paperwork. Don't make it two pages.",
+		"Excuse me! Hi! Police! Hello?",
+	],
+	"cop.heat_mid": [
+		"Okay, now I'm gettin' a little upset!",
+		"Knock it off! My coffee's gettin' cold!",
+		"Backup! And somebody bring bars!",
+	],
+	"cop.heat_high": [
+		"The whole county's here! Even Gary!",
+		"This is way past a stern talking-to!",
+		"My shift ended an hour ago! Stop!",
+		"Somebody call my wife, I'm gonna be late!",
+	],
+	"digger.visit": [
+		"Make yourself at home, eh. It's not mine neither.",
+		"You want a butter tart? I only licked one.",
+		"Cold out? I wore shorts. Regret it, eh.",
+		"I fed your dog. He said you never do.",
+	],
 }
 
 ## Which voice directory a non-dotted category belongs to: assets/audio/voices/<voice>/<id>.<ext>.

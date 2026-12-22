@@ -10,6 +10,7 @@ var _resume_radio := false
 
 
 func _ready() -> void:
+	add_to_group("jukebox")
 	_build_cabinet()
 	_player = AudioStreamPlayer3D.new()
 	_player.stream = load(TUNE) if ResourceLoader.exists(TUNE) else null

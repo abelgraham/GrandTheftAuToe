@@ -50,6 +50,7 @@ static func build(kind: String) -> Node3D:
 	clerk.position = Vector3(-0.8, 0, -3.5)
 	clerk.rotation.y = PI
 	root.add_child(clerk)
+	preload("res://scripts/gfx/anim_life.gd").give(clerk, "clerk")
 	# the menu board on the back wall lists the real items and prices
 	var items := FoodShop.catalog(kind)
 	CharacterBuilder.mesh(root, CharacterBuilder.box(Vector3(5.2, 1.5, 0.08)), Vector3(0, 1.95, -D * 0.5 + 0.1), CharacterBuilder.mat(Color(0.1, 0.1, 0.12), 0.6))

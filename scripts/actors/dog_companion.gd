@@ -64,6 +64,7 @@ func call_to_player() -> void:
 	mode = Mode.FOLLOW
 	_task_target = null
 	_do_bark()
+	_start_trick("hop", 0.8)
 	Missions.notify("oz_called")
 	if player.in_vehicle != null and global_position.distance_to(player.global_position) > 60.0:
 		board_vehicle(player.in_vehicle)
@@ -155,6 +156,91 @@ func _do_bark() -> void:
 	_bark_label.visible = true
 
 
+# ------------------------------------------------------------------ tricks
+var _trick := ""
+var _trick_t := 0.0
+var _trick_len := 1.0
+var _trick_wait := 3.0
+
+
+func celebrate() -> void:
+	if mode != Mode.IN_CAR:
+		_start_trick("spin", 1.4)
+
+
+func _start_trick(trick: String, seconds: float) -> void:
+	_trick = trick
+	_trick_t = 0.0
+	_trick_len = seconds
+
+
+## Lays a trick or an idle habit over the walk pose CharacterBuilder.animate just wrote.
+func _tricks(delta: float, speed: float) -> void:
+	var parts: Dictionary = model.get_meta("parts", {})
+	if parts.is_empty():
+		return
+	var body := parts["body"] as Node3D
+	var head := parts["head"] as Node3D
+	var tail := parts["tail"] as Node3D
+	body.rotation.y = 0.0
+	head.rotation.y = 0.0
+	if mode == Mode.IN_CAR:
+		head.rotation.y = sin(_anim_t * 0.9) * 0.55   # watching the scenery
+		tail.rotation.y = sin(_anim_t * 11.0) * 0.6
+		return
+	if speed > 0.4 and _trick != "hop":
+		_trick = ""
+		return
+	if player != null and global_position.distance_to(player.global_position) < 3.5:
+		tail.rotation.y = sin(_anim_t * 17.0) * 0.75   # happy to be here
+	if _trick == "":
+		_trick_wait -= delta
+		if _trick_wait > 0.0:
+			if mode == Mode.STAY:
+				_sit_pose(parts, 1.0)
+			return
+		_trick_wait = randf_range(3.0, 7.0)
+		var pick: Array = [["sniff", 2.6], ["sit", 4.0], ["sniff", 2.0], ["spin", 1.4], ["hop", 0.8], ["roll", 1.6], ["tilt", 1.8]].pick_random()
+		_start_trick(pick[0], pick[1])
+	_trick_t += delta
+	if _trick_t >= _trick_len:
+		_trick = ""
+		return
+	var k := _trick_t / _trick_len
+	var ease_in := clampf(minf(_trick_t, _trick_len - _trick_t) * 4.0, 0.0, 1.0)
+	match _trick:
+		"hop":
+			body.position.y += absf(sin(k * TAU)) * 0.22
+			body.rotation.x = sin(k * TAU * 2.0) * 0.2
+		"spin":
+			body.rotation.y = k * TAU
+			body.position.y += absf(sin(k * TAU * 2.0)) * 0.04
+		"sniff":
+			body.rotation.x = -0.2 * ease_in
+			head.rotation.x = -0.55 * ease_in + sin(_anim_t * 14.0) * 0.05
+			head.rotation.y = sin(_anim_t * 3.0) * 0.45 * ease_in
+		"sit":
+			_sit_pose(parts, ease_in)
+		"roll":
+			body.rotation.z = smoothstep(0.15, 0.85, k) * TAU
+			body.position.y -= 0.08 * ease_in
+			for i in 4:
+				(parts["leg%d" % i] as Node3D).rotation.x = sin(_anim_t * 16.0 + i * 1.7) * 0.6 * ease_in
+		"tilt":
+			head.rotation.z = 0.45 * ease_in
+
+
+func _sit_pose(parts: Dictionary, w: float) -> void:
+	var body := parts["body"] as Node3D
+	body.rotation.x = 0.55 * w
+	body.position.y -= 0.09 * w
+	(parts["head"] as Node3D).rotation.x -= 0.4 * w
+	for i in 2:
+		(parts["leg%d" % i] as Node3D).rotation.x = -0.55 * w
+		(parts["leg%d" % (i + 2)] as Node3D).rotation.x = 0.85 * w
+		(parts["knee%d" % (i + 2)] as Node3D).rotation.x = 0.25 * w
+
+
 # ---------------------------------------------------------------- vehicle
 func board_vehicle(v: Vehicle) -> bool:
 	if mode == Mode.IN_CAR:
@@ -213,6 +299,7 @@ func _physics_process(delta: float) -> void:
 	match mode:
 		Mode.IN_CAR:
 			CharacterBuilder.animate(model, 0.0, _anim_t)
+			_tricks(delta, 0.0)
 			return
 		Mode.FOLLOW:
 			_follow(delta)
@@ -220,6 +307,7 @@ func _physics_process(delta: float) -> void:
 			_move_to(_stay_pos, GameConfig.DOG_WALK_SPEED, delta, 0.8)
 		Mode.TASK:
 			_task(delta)
+	_tricks(delta, Vector2(velocity.x, velocity.z).length())
 	_recover(delta)
 
 

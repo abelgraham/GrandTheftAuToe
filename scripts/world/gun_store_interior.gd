@@ -44,6 +44,7 @@ static func build() -> Node3D:
 	clerk.position = Vector3(-0.8, 0, -3.5)
 	clerk.rotation.y = PI
 	root.add_child(clerk)
+	preload("res://scripts/gfx/anim_life.gd").give(clerk, "clerk")
 	# gun wall: one mounted example per gun, labelled with its price
 	var guns: Array = []
 	for id in Weapons.ORDER:

@@ -84,6 +84,7 @@ static func _person(b: WalkInBuilding, node_name: String, pos: Vector3, yaw: flo
 	p.position = pos
 	p.rotation.y = yaw
 	b.add_child(p)
+	preload("res://scripts/gfx/anim_life.gd").give(p, "bank")
 	return p
 
 

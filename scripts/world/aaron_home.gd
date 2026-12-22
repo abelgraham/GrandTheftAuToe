@@ -22,6 +22,12 @@ var _on_air: Label3D
 var _live := false       # seated, show camera up
 var _paid := false       # this broadcast's tips are already banked
 var _celebrate := false
+# stunt staging
+var _props: Array[Node] = []
+var _tweens: Array[Tween] = []
+var _oz: Node3D           # show stand-in for Oz, up on the desk
+var _lamps: Array[OmniLight3D] = []
+var _stage_base := Vector3.ZERO   # Aaron's model offset while standing at the mic
 
 
 static func build_shell(wb: Node3D) -> WalkInBuilding:
@@ -40,11 +46,12 @@ func setup(g: Node) -> void:
 	add_child(menu)
 	menu.finished.connect(_on_finished)
 	menu.closed.connect(_on_closed)
+	menu.staged.connect(stage)
+	menu.calmed.connect(reset_stage)
 	cam = Camera3D.new()
 	cam.fov = 62.0
 	house.add_child(cam)
-	cam.position = Vector3(0.3, 2.35, 1.3)
-	cam.look_at(house.to_global(Vector3(0.3, 0.65, -3.2)))
+	_wide()
 	desk_it = game._make_interactable("show_desk", "Go on air (Steel Toe Morning Show)", house.to_global(Vector3(-0.7, 0, -1.6)), 2.0)
 	desk_it.availability_check = can_go_on_air
 	johnny_it = game._make_interactable("cohost_johnny", "Talk to Johnny", house.to_global(Vector3(2.9, 0, -2.6)), 1.7)
@@ -89,14 +96,19 @@ func start_show() -> void:
 	p.velocity = Vector3.ZERO
 	p.teleport_to(house.to_global(SEAT))
 	p.model.rotation.y = house.yaw_facing(Vector3(0, 0, 1))
-	p.model.position.y = -0.27
-	CharacterBuilder.seat_pose(p.model)
+	p.seated = true   # stunts move his model around; the ground-snap (FeelFx) leaves a seated model alone
+	_stand()
 	p.prompt = ""
 	p.prompt_changed.emit("")
 	_prev_cam = get_viewport().get_camera_3d()
 	cam.make_current()
 	game.hud.visible = false
 	_on_air.modulate = Color(1.0, 0.25, 0.2)
+	game.dog.model.visible = false
+	_oz = CharacterBuilder.build_oz()
+	_oz.scale = Vector3.ONE * 0.75
+	house.add_child(_oz)
+	reset_stage()
 	menu.open(Economy.show_fresh)
 
 
@@ -121,7 +133,14 @@ func _on_closed() -> void:
 		return
 	_live = false
 	var p: Player = game.player
-	p.model.position.y = 0.0
+	reset_stage()
+	p.seated = false
+	p.model.position = Vector3.ZERO
+	p.model.remove_meta("action")
+	game.dog.model.visible = true
+	if is_instance_valid(_oz):
+		_oz.queue_free()
+		_oz = null
 	p.teleport_to(house.to_global(SEAT + Vector3(-0.3, 0.1, -0.55)))
 	p.input_enabled = true
 	if is_instance_valid(_prev_cam):
@@ -180,6 +199,323 @@ func _process(delta: float) -> void:
 		menu.leave()
 
 
+# ------------------------------------------------------------------ stunts (show only; all props are thrown away)
+const OZ_AT := Vector3(-1.65, 0.85, -2.3)
+const WIDE_AT := Vector3(0.1, 2.25, 1.35)
+const WIDE_LOOK := Vector3(0.1, 0.95, -2.9)
+
+
+func _wide() -> void:
+	cam.position = WIDE_AT
+	cam.fov = 60.0
+	cam.look_at(house.to_global(WIDE_LOOK))
+
+
+## Aaron stands behind the desk for the whole show.
+func _stand() -> void:
+	var p: Player = game.player
+	_stage_base = Vector3.ZERO
+	p.model.position = _stage_base
+	p.model.rotation = Vector3(0, house.yaw_facing(Vector3(0, 0, 1)), 0)
+
+
+## A point in house space, as an offset for Aaron's model.
+func _at(local: Vector3) -> Vector3:
+	return game.player.to_local(house.to_global(local))
+
+
+func _tw() -> Tween:
+	var t := house.create_tween()
+	_tweens.append(t)
+	return t
+
+
+func _shot(from: Vector3, look: Vector3, fov: float, delay := 0.0) -> void:
+	_tw().tween_callback(func() -> void:
+		cam.position = from
+		cam.fov = fov + 8.0
+		cam.look_at(house.to_global(look))
+		_tw().tween_property(cam, "fov", fov, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)).set_delay(delay)
+
+
+func _shake(power: float, delay := 0.0) -> void:
+	var t := _tw()
+	t.tween_interval(delay)
+	t.tween_method(func(k: float) -> void:
+		cam.h_offset = randf_range(-power, power) * k
+		cam.v_offset = randf_range(-power, power) * k, 1.0, 0.0, 0.6)
+
+
+func _lights(colors: Array, beats: int) -> void:
+	for i in _lamps.size():
+		var lamp := _lamps[i]
+		var t := _tw()
+		for b in beats:
+			var col: Color = colors[(b + i) % colors.size()]
+			t.tween_callback(func() -> void:
+				lamp.light_color = col
+				lamp.light_energy = 4.0)
+			t.tween_property(lamp, "light_energy", 0.4, 0.2)
+		t.tween_property(lamp, "light_energy", 0.0, 0.2)
+
+
+func _mat(col: Color) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.albedo_color = col
+	return m
+
+
+func _prop(m: Mesh, pos: Vector3, col: Color, rot := Vector3.ZERO, parent: Node3D = null) -> MeshInstance3D:
+	var n := CharacterBuilder.mesh(house if parent == null else parent, m, pos, _mat(col), rot)
+	if parent == null:
+		_props.append(n)
+	return n
+
+
+func _burst(at: Vector3, colors: Array, amount: int, speed: float, size: float) -> void:
+	var fx := CPUParticles3D.new()
+	var bit := CharacterBuilder.box(Vector3(size, size * 0.3, size))
+	var m := StandardMaterial3D.new()
+	m.vertex_color_use_as_albedo = true
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	bit.material = m
+	fx.mesh = bit
+	var ramp := Gradient.new()
+	ramp.offsets = PackedFloat32Array(range(colors.size()).map(func(i: int) -> float: return i / maxf(1.0, colors.size() - 1.0)))
+	ramp.colors = PackedColorArray(colors)
+	fx.color_initial_ramp = ramp
+	fx.amount = amount
+	fx.lifetime = 2.2
+	fx.one_shot = true
+	fx.explosiveness = 0.92
+	fx.direction = Vector3.UP
+	fx.spread = 75.0
+	fx.initial_velocity_min = speed * 0.4
+	fx.initial_velocity_max = speed
+	fx.gravity = Vector3(0, -4.0, 0)
+	fx.angular_velocity_min = -400.0
+	fx.angular_velocity_max = 400.0
+	fx.particle_flag_rotate_y = true
+	fx.position = at
+	house.add_child(fx)
+	fx.emitting = true
+	_props.append(fx)
+
+
+func _word(s: String, at: Vector3, col: Color, size := 0.45) -> void:
+	var l := CharacterBuilder.label(house, s, at, size, col)
+	l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	l.no_depth_test = true
+	_props.append(l)
+	l.scale = Vector3.ONE * 0.2
+	_tw().tween_property(l, "scale", Vector3.ONE, 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	_tw().tween_property(l, "position:y", at.y + 0.5, 1.6)
+
+
+func _sound(name: String, delay: float) -> void:
+	var t := _tw()
+	t.tween_interval(delay)
+	t.tween_callback(func() -> void: menu._play(name))
+
+
+func _oz_hops(n: int, spin: bool) -> void:
+	var t := _tw()
+	for i in n:
+		t.tween_property(_oz, "position:y", OZ_AT.y + 0.6, 0.2).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		t.tween_property(_oz, "position:y", OZ_AT.y, 0.2).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	if spin:
+		_tw().tween_property(_oz, "rotation:y", TAU * 3.0, n * 0.4)
+
+
+func _rider(on: bool) -> void:
+	var r := cohost.get_node_or_null("Rider")
+	if r:
+		r.set_process(on)
+
+
+## Puts the studio back the way it was between stunts.
+func reset_stage() -> void:
+	for t in _tweens:
+		if t.is_valid():
+			t.kill()
+	_tweens.clear()
+	for n in _props:
+		if is_instance_valid(n):
+			n.queue_free()
+	_props.clear()
+	if _lamps.is_empty():
+		for x in [-2.2, 2.4]:
+			var lamp := OmniLight3D.new()
+			lamp.position = Vector3(x, 2.6, -1.6)
+			lamp.omni_range = 6.0
+			lamp.light_energy = 0.0
+			house.add_child(lamp)
+			_lamps.append(lamp)
+	for lamp in _lamps:
+		lamp.light_energy = 0.0
+	cohost.position = JOHNNY
+	cohost.rotation = Vector3(0, PI, 0)
+	_rider(true)
+	if is_instance_valid(_oz):
+		_oz.position = OZ_AT
+		_oz.rotation = Vector3(0, PI, 0)
+	cam.h_offset = 0.0
+	cam.v_offset = 0.0
+	if _live:
+		_wide()
+		_stand()
+		game.player.model.remove_meta("action")
+
+
+func stage(id: String, fail: bool) -> void:
+	reset_stage()
+	var model: Node3D = game.player.model
+	var head := SEAT + Vector3(0, 1.65, 0)
+	var party := [Color(1, 0.3, 0.6), Color(0.3, 0.7, 1), Color(1, 0.85, 0.3), Color(0.4, 1, 0.5)]
+	var red := Color(0.85, 0.15, 0.1)
+	var gold := Color(1.0, 0.8, 0.25)
+	var close := [Vector3(-0.1, 1.95, 0.25), SEAT + Vector3(0.1, 1.25, 0)]
+	_lights(party, 8)
+	_shake(0.08)
+	match id:
+		"horn":
+			_shot(close[0], close[1], 52.0)
+			UbcDriver.play(model, "Punch_Cross", 1.0)
+			var can := _prop(CharacterBuilder.cyl(0.09, 0.09, 0.35), SEAT + Vector3(0.45, 1.35, 0.35), red)
+			_prop(CharacterBuilder.cyl(0.2, 0.04, 0.3), Vector3(0, 0.3, 0), gold, Vector3.ZERO, can)
+			_tw().tween_property(can, "scale", Vector3.ONE * 1.7, 0.2).set_trans(Tween.TRANS_BACK)
+			for k in 4:
+				var ring := _prop(CharacterBuilder.torus(0.18, 0.23), head + Vector3(0.45, 0.15, 0.5), gold, Vector3(PI / 2.0, 0, 0))
+				ring.scale = Vector3.ZERO
+				var t := _tw()
+				t.tween_interval(0.25 * k)
+				t.tween_property(ring, "scale", Vector3.ONE * 6.0, 0.8)
+				t.tween_callback(ring.hide)
+			_shake(0.2, 0.4)
+			_word("BWAAAP!", head + Vector3(0, 0.7, 0), gold)
+		"oz":
+			_shot(Vector3(-0.9, 1.7, -0.2), OZ_AT + Vector3(0, 0.4, 0), 46.0)
+			_oz_hops(5, true)
+			for k in 3:
+				_sound("woof", 0.3 + 0.55 * k)
+			_word("WOOF!", OZ_AT + Vector3(0, 1.0, 0), gold)
+			_burst(OZ_AT + Vector3(0, 0.4, 0), [gold, Color.WHITE], 40, 2.5, 0.05)
+		"caller":
+			UbcDriver.play(model, "Idle_Talking_Loop", 3.0)
+			var phone := _prop(CharacterBuilder.box(Vector3(0.9, 0.3, 0.5)), Vector3(0.1, 4.0, -2.3), red)
+			_prop(CharacterBuilder.box(Vector3(1.15, 0.16, 0.2)), Vector3(0, 0.32, 0), red.darkened(0.3), Vector3.ZERO, phone)
+			for x in [-0.55, 0.55]:
+				_prop(CharacterBuilder.sphere(0.17), Vector3(x, 0.3, 0), red.darkened(0.3), Vector3.ZERO, phone)
+			var t := _tw()
+			t.tween_property(phone, "position:y", 1.0, 0.5).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
+			for k in 10:
+				t.tween_property(phone, "rotation:z", 0.2 if k % 2 == 0 else -0.2, 0.07)
+			t.tween_property(phone, "rotation:z", 0.0, 0.07)
+			_word("RING RING", Vector3(0.2, 2.2, -2.2), Color.WHITE, 0.35)
+			_oz_hops(2, false)
+		"spin":
+			_shot(Vector3(0.6, 2.1, -0.1), JOHNNY + Vector3(0, 0.9, 0), 52.0)
+			_rider(false)
+			_tw().tween_property(cohost, "rotation:y", PI + TAU * 7.0, 2.6).set_trans(Tween.TRANS_SINE)
+			_burst(JOHNNY + Vector3(0, 0.3, 0), [gold, red, Color.WHITE], 60, 3.0, 0.05)
+			_word("WHEEEE!", JOHNNY + Vector3(0, 2.1, 0), gold)
+			UbcDriver.play(model, "Dance_Loop", 3.0)
+		"desk":
+			UbcDriver.play(model, "Jump_Start", 0.5)
+			var top := _at(Vector3(SEAT.x + 0.5, 0.85, -2.3))
+			var t := _tw()
+			t.tween_property(model, "position", (model.position + top) * 0.5 + Vector3(0, 1.1, 0), 0.25)
+			t.tween_property(model, "position", top, 0.25)
+			t.tween_callback(func() -> void: UbcDriver.play(model, "Dance_Loop", 3.0))
+			_shot(Vector3(0.3, 1.8, 0.7), Vector3(-0.2, 1.7, -2.4), 58.0, 0.5)
+			_burst(Vector3(-0.2, 0.9, -2.3), [Color.WHITE, gold], 40, 3.0, 0.14)   # papers
+			_shake(0.15, 0.5)
+		"hotdish":
+			_shot(close[0], close[1], 50.0)
+			var dish := _prop(CharacterBuilder.box(Vector3(0.6, 0.16, 0.4)), Vector3(2.2, 1.4, 0.2), red)
+			for k in 6:
+				_prop(CharacterBuilder.sphere(0.09), Vector3(-0.22 + 0.09 * k, 0.1, 0.07 * (k % 3) - 0.07), gold, Vector3.ZERO, dish)
+			var t := _tw()
+			t.tween_property(dish, "position", head + Vector3(0, 0.0, 0.3), 0.6).set_ease(Tween.EASE_IN)
+			t.parallel().tween_property(dish, "rotation", Vector3(PI * 2.5, 0, 0.4), 0.6)
+			t.tween_callback(func() -> void:
+				UbcDriver.play(model, "Hit_Head", 1.0)
+				_burst(head + Vector3(0, 0, 0.25), [gold, Color(0.65, 0.35, 0.15), Color(0.95, 0.9, 0.7)], 90, 3.0, 0.08)
+				_word("SPLAT!", head + Vector3(0, 0.55, 0.3), gold, 0.35))
+			t.tween_property(dish, "position", head + Vector3(0, 0.22, 0.05), 0.15)
+			t.parallel().tween_property(dish, "rotation", Vector3(PI * 2.0, 0, 0.25), 0.15)   # now it's a hat
+			_sound("splat", 0.6)
+			_shake(0.2, 0.6)
+		"confetti":
+			var tube := _prop(CharacterBuilder.cyl(0.24, 0.14, 0.8), Vector3(-2.2, 1.1, -1.7), Color(0.2, 0.25, 0.5), Vector3(0, 0, -0.6))
+			_tw().tween_property(tube, "scale", Vector3(1.4, 0.6, 1.4), 0.1)
+			_tw().tween_property(tube, "scale", Vector3.ONE, 0.3).set_delay(0.1)
+			_burst(Vector3(-1.8, 1.6, -1.7), party, 260, 6.5, 0.09)
+			_burst(Vector3(2.0, 2.0, -2.0), party, 160, 4.0, 0.09)
+			UbcDriver.play(model, "Dance_Loop", 3.0)
+			_oz_hops(5, true)
+			_shake(0.25)
+			_word("KABOOM!", Vector3(0, 2.5, -2.4), gold)
+		"guitar":
+			_shot(close[0], close[1] + Vector3(0, 0.1, 0), 56.0)
+			UbcDriver.play(model, "Dance_Loop", 3.0)
+			var axe := _prop(CharacterBuilder.cyl(0.26, 0.26, 0.09), SEAT + Vector3(0.05, 1.05, 0.38), red, Vector3(PI / 2.0, 0, 0))
+			_prop(CharacterBuilder.box(Vector3(0.8, 0.07, 0.09)), Vector3(0.5, 0, -0.18), Color(0.6, 0.4, 0.22), Vector3(0, 0.45, 0), axe)
+			var t := _tw().set_loops(6)
+			t.tween_property(axe, "rotation:z", 0.45, 0.18)
+			t.tween_property(axe, "rotation:z", -0.15, 0.18)
+			for k in 8:
+				var note := _prop(CharacterBuilder.sphere(0.07), head + Vector3(0, -0.2, 0.3), party[k % 4])
+				_prop(CharacterBuilder.box(Vector3(0.025, 0.25, 0.025)), Vector3(0.06, 0.12, 0), party[k % 4], Vector3.ZERO, note)
+				var n := _tw()
+				n.tween_interval(0.2 * k)
+				n.tween_property(note, "position", head + Vector3(cos(k * 2.3) * 1.3, 0.4 + 0.1 * k, 0.2), 0.9)
+			_sound("guitar", 1.1)
+	if fail:
+		_backfire(id)
+
+
+## The stunt starts fine and then goes very wrong.
+func _backfire(id: String) -> void:
+	var t := _tw()
+	t.tween_interval(1.3)
+	t.tween_callback(func() -> void:
+		var model: Node3D = game.player.model
+		var red := Color(1.0, 0.1, 0.05)
+		for other in _tweens:
+			if other != t and other.is_valid():
+				other.kill()
+		_wide()
+		_lights([red, Color(0.2, 0, 0)], 7)
+		_shake(0.3)
+		menu._play("boom")
+		menu._play("boo")
+		for n in _props:
+			if n is Label3D:
+				(n as Label3D).hide()
+		_word("FCC ALERT", Vector3(0, 1.75, -2.0), red, 0.45)
+		# Aaron goes over backwards (off the desk, if that's where he was), limbs everywhere
+		UbcDriver.play(model, "Hit_Head", 2.0)
+		var floor_at := _at(SEAT + Vector3(-0.9, 0.35, 0.3))
+		var f := _tw()
+		f.tween_property(model, "position", (model.position + floor_at) * 0.5 + Vector3(0, 1.5, 0), 0.3).set_ease(Tween.EASE_OUT)
+		f.tween_property(model, "position", floor_at, 0.45).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
+		_tw().tween_property(model, "rotation", model.rotation + Vector3(-PI * 0.5, 0, TAU), 0.75)
+		# his chair launches, Johnny rolls off into the books, Oz bails
+		var chair := _prop(CharacterBuilder.box(Vector3(0.55, 0.1, 0.5)), SEAT + Vector3(0, 0.5, 0), Color(0.12, 0.12, 0.14))
+		_prop(CharacterBuilder.box(Vector3(0.55, 0.7, 0.08)), Vector3(0, 0.36, -0.27), Color(0.12, 0.12, 0.14), Vector3.ZERO, chair)
+		_tw().tween_property(chair, "position", Vector3(1.0, 2.6, -1.4), 0.7).set_ease(Tween.EASE_OUT)
+		_tw().tween_property(chair, "rotation", Vector3(7, 3, 5), 1.5)
+		_rider(false)
+		_tw().tween_property(cohost, "position", Vector3(3.8, 0, -2.6), 0.6).set_ease(Tween.EASE_IN)
+		_tw().tween_property(cohost, "rotation", Vector3(0, PI + TAU * 2.0, -0.9), 0.9)
+		_tw().tween_property(_oz, "position", Vector3(2.4, 0.15, -0.9), 0.6).set_trans(Tween.TRANS_BOUNCE)
+		_tw().tween_property(_oz, "rotation", Vector3(0, PI, PI), 0.5)
+		_burst(Vector3(0.2, 1.0, -2.3), [Color.WHITE, Color(0.3, 0.3, 0.35)], 80, 4.0, 0.14)
+		if id == "hotdish" or id == "desk":
+			_burst(Vector3(-0.2, 1.2, -2.3), [Color(1.0, 0.8, 0.25), Color(0.65, 0.35, 0.15)], 70, 4.0, 0.1))
+
+
 # ------------------------------------------------------------------ furniture
 func _cyl(pos: Vector3, r: float, h: float, col: Color, rot := Vector3.ZERO) -> MeshInstance3D:
 	return CharacterBuilder.mesh(house, CharacterBuilder.cyl(r, r, h, 20), pos, house._wb._mat(col, 0.7), rot)
@@ -218,10 +554,10 @@ func _furnish() -> void:
 	house.deco(Vector3(0.35, 0.87, -2.2), Vector3(0.5, 0.05, 0.3), dark)   # mixer
 	for i in 4:
 		house.deco(Vector3(0.2 + i * 0.1, 0.91, -2.2), Vector3(0.03, 0.03, 0.12), Color(0.9, 0.7, 0.2))
-	# Aaron's chair (Johnny brought his own)
-	house.deco(Vector3(SEAT.x, 0.46, SEAT.z - 0.05), Vector3(0.55, 0.08, 0.5), dark)
-	house.deco(Vector3(SEAT.x, 0.82, SEAT.z - 0.32), Vector3(0.55, 0.7, 0.08), dark)
-	_cyl(Vector3(SEAT.x, 0.23, SEAT.z - 0.05), 0.05, 0.44, metal)
+	# Aaron's chair, pushed back: he works the show on his feet (Johnny brought his own)
+	house.deco(Vector3(SEAT.x - 0.9, 0.46, SEAT.z - 0.4), Vector3(0.55, 0.08, 0.5), dark)
+	house.deco(Vector3(SEAT.x - 0.9, 0.82, SEAT.z - 0.67), Vector3(0.55, 0.7, 0.08), dark)
+	_cyl(Vector3(SEAT.x - 0.9, 0.23, SEAT.z - 0.4), 0.05, 0.44, metal)
 	cohost = Node3D.new()
 	cohost.name = "CohostJohnny"
 	cohost.position = JOHNNY

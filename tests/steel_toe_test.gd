@@ -41,42 +41,29 @@ func key(code: int) -> void:
 		await frames(2)
 
 
-## Plays a whole show by stepping the live clock. `skill` 1: does the right thing on time. -1: mashes airhorn late
-## and never dumps, answers or cuts.
-func play(skill: int) -> int:
+## Plays a whole show. `stunts` per segment before cutting; `rig` 0 never backfires, 1 always does.
+func play(stunts: int, rig := 0) -> int:
 	var home: Node = game.aaron_home
 	var m: Node = home.menu
 	var before: int = Economy.show_earned
 	home.start_show()
 	m.set_process(false)
+	m.rigged = rig
 	m.press(0)
-	var clock := 0.0
-	while m.state == "live" and clock < 200.0:
-		m.tick(0.05)
-		clock += 0.05
-		var e: Dictionary = m.event
-		if e.is_empty():
-			continue
-		var p: float = e.t / e.dur
-		if skill < 0:
-			if e.kind == "beat" and p > 0.92:
-				m.hit_sound(0)
-			continue
-		match e.kind:
-			"beat":
-				if p >= m.TARGET - 0.02:
-					m.hit_sound(e.cue)
-			"dump":
-				if e.bad and p > 0.4:
-					m.dump()
-			"call":
-				m.pick_line(1)
-			"johnny":
-				if not e.good and p > 0.4:
-					m.cut()
+	var guard := 0
+	while m.state != "end" and guard < 100:
+		guard += 1
+		match m.state:
+			"pick":
+				m.press(guard % 3)
+				m.finish_stunt()
+			"decide":
+				m.press(0 if m.stunts < stunts else 1)
+			"wipe":
+				m.press(0)
 	m.set_process(true)
-	check(m.state == "end", "show reaches sign-off (%.0fs of air, grade %s)" % [clock, m.grade])
-	check(skill < 0 or (clock >= 55.0 and clock <= 100.0), "show length %.0fs" % clock)
+	m.rigged = -1
+	check(m.state == "end", "show reaches sign-off after %d stunts (grade %s)" % [m.round_no, m.grade])
 	m.press(0)
 	await frames(3)
 	return Economy.show_earned - before
@@ -115,25 +102,39 @@ func _run() -> void:
 	check(home.menu.visible and home.menu.state == "intro", "E at the desk opens the show")
 	check(not game.player.input_enabled, "Aaron is seated at the mic")
 	await shot("3_intro")
-	await key(KEY_1)
-	check(home.menu.state == "live", "key 1 goes live")
 	var m: Node = home.menu
-	m.set_process(false)
-	while m.event.is_empty():
-		m.tick(0.05)
-	check(m.event.kind == "beat", "show opens on a beat")
-	m.tick(m.event.dur * m.TARGET - m.event.t)
-	m.set_process(true)
-	await key(KEY_1 + int(m.event.cue))
-	check(m.round_no == 1 and m.combo >= 1 and m.tips > 0, "right sound on the beat pays ($%d)" % m.tips)
-	m.set_process(false)
-	while m.event.is_empty():
-		m.tick(0.05)
-	m.tick(m.event.dur * 0.5)
-	m._process(0.0)
-	await shot("5_reaction")
-	m.set_process(true)
-	var tips: int = home.menu.tips
+	await key(KEY_1)
+	check(m.state == "pick" and m.cards.size() == 3, "key 1 goes live with three stunt cards")
+	check([m.pips(m.cards[0]), m.pips(m.cards[1]), m.pips(m.cards[2])] == [1, 2, 3], "card danger shows as 1, 2, 3 pips")
+	await frames(100)
+	check(m.state == "pick", "no timer: the cards wait for the player")
+	await shot("4_cards")
+	m.rigged = 0
+	await key(KEY_2)
+	check(m.state == "stunt", "a card starts its stunt")
+	m.finish_stunt()
+	check(m.state == "decide" and m.pot > 0 and m.tips == 0, "stunt fills the pot ($%d), nothing banked yet" % m.pot)
+	await shot("5_decide")
+	var pot: int = m.pot
+	await key(KEY_1)
+	check(m.state == "pick" and m.pips(m.cards[0]) == 2, "one more: the danger goes up")
+	await key(KEY_1)
+	m.finish_stunt()
+	check(m.pot > pot and m.multiplier() > 1.5, "excitement multiplies the pot ($%d)" % m.pot)
+	pot = m.pot
+	await key(KEY_2)
+	check(m.tips == pot and m.pot == 0 and m.segment == 1 and m.state == "pick", "cut to commercial banks $%d" % pot)
+	m.rigged = 1
+	await key(KEY_3)
+	m.finish_stunt()
+	check(m.state == "wipe" and m.pot == 0 and m.tips == pot, "a backfire keeps only banked money")
+	await shot("6_wipe")
+	await key(KEY_1)
+	check(m.segment == 2 and m.state == "pick", "next segment")
+	m.rigged = 0
+	await key(KEY_1)
+	m.finish_stunt()
+	var tips: int = m.tips
 	var cash: int = Economy.cash
 	await key(KEY_ESCAPE)
 	await frames(10)
@@ -143,15 +144,17 @@ func _run() -> void:
 	home._on_finished(50, 3, true)
 	check(Economy.show_earned == tips, "no duplicate money on retry")
 	check(not home.can_go_on_air(), "cooldown after a broadcast")
-	await shot("6_studio")
+	await shot("6b_studio")
 	Missions.mission_completed.emit("job_test")
 	check(home.can_go_on_air() and Economy.show_fresh == 1, "errand clears the cooldown, fresh material")
 	# weak show earns little, great show a lot but not the whole goal
-	var weak: int = await play(-1)
-	check(weak < 30, "weak show earns little: $%d" % weak)
+	var weak: int = await play(1)
+	check(weak < 30, "timid show earns little: $%d" % weak)
+	Economy.show_cooldown = 0.0
+	check(await play(5, 1) == 0, "every stunt backfiring earns nothing")
 	Economy.show_cooldown = 0.0
 	Economy.show_earned = 0
-	var great: int = await play(1)
+	var great: int = await play(3)
 	check(great >= 55 and great <= 90, "great show: $%d" % great)
 	# side quest is offered after a show and is not required
 	check(not Economy.chair_quest, "chair quest not started by itself")
@@ -169,13 +172,32 @@ func _run() -> void:
 	var shows := 1
 	while Economy.show_earned < GameConfig.SHOW_GOAL and shows < 8:
 		Economy.show_cooldown = 0.0
-		await play(1)
+		await play(3)
 		shows += 1
 	check(Economy.show_earned >= GameConfig.SHOW_GOAL and shows >= 3, "goal reached after %d great shows" % shows)
 	check(game.hud._banner.text.begins_with("STEEL TOE"), "celebration banner")
 	await shot("8_goal")
 	Economy.show_cooldown = 0.0
 	check(home.can_go_on_air(), "free play continues after the goal")
+	Economy.show_cooldown = 0.0
+	home.start_show()
+	check(home.menu.visible, "back on air for the stage check")
+	for id: String in load("res://scripts/ui/show_lines.gd").STUNTS:
+		home.stage(id, true)
+		await create_timer(1.7).timeout
+		if out != "":
+			await shot("fail_" + id)
+		home.stage(id, false)
+		await create_timer(1.1).timeout
+		if id == "desk":
+			check(game.player.model.global_position.y > 0.6, "Aaron is up on the desk (y %.2f)" % game.player.model.global_position.y)
+		if out != "":
+			await shot("stunt_" + id)
+	home.menu.leave()
+	await frames(3)
+	check(home._props.is_empty() and game.player.model.position.length() < 0.2 and not game.player.seated and home.cohost.position == home.JOHNNY, "studio resets after stunts")
+	for id: String in load("res://scripts/ui/show_lines.gd").CALL:
+		check(MissionData.voice_for("Aaron", load("res://scripts/ui/show_lines.gd").CALL[id]) != null, "voice for " + id)
 	# save / reload
 	var earned: int = Economy.show_earned
 	var done: int = Economy.shows_done

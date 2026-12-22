@@ -577,6 +577,13 @@
       "audio": "res://assets/audio/voices/ped_m/script.oh_geez_oh_geez_oh_geez.292a98.res",
       "request_sha256": "975638ecd6279af1ff5edf278fa3d9155bb514ff24b3101e0ad0d461e3c780d9",
       "audio_sha256": "ba8d0804ddb0fea74d870e3afdbed04ac4a4298a5f07d15f590b153776d84b24"
+    },
+    {
+      "id": "ped_m.car2.0",
+      "text": "Geez, is that a car or a rumor?",
+      "audio": "res://assets/audio/voices/ped_m/ped_m.car2.0.res",
+      "request_sha256": "1d3e96444143c11b7b81fff2518103017934d247bc85bd9add8ab6a12e06081e",
+      "audio_sha256": "74c728cfc194efa091db075e9e4c223bea104cebf95bd49e559a9785d619d4fe"
     }
   ]
 }

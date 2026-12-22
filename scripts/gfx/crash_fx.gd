@@ -47,6 +47,11 @@ static func on_step(v: CharacterBody3D, pre_speed: float) -> void:
 		if impact >= HIT_MIN and now - float(st["hit_t"]) > COOLDOWN:
 			st["hit_t"] = now
 			apply_hit(v, v.to_local(c.get_position()), impact)
+			var seat: Node3D = v.get("driver_seat")
+			if seat != null:   # whoever is at the wheel flinches
+				for body in seat.get_children():
+					if body is Node3D and body.has_meta("parts"):
+						UbcDriver.play(body as Node3D, "Hit_Head" if impact > 9.0 else "Hit_Chest")
 			return
 
 

@@ -239,6 +239,8 @@ func _physics_process(delta: float) -> void:
 		if global_position.distance_to(_search_pt) < 1.5 or _search_pt == Vector3.ZERO:
 			if _search_wait <= 0.0:
 				_search_wait = randf_range(1.0, 3.0) * float(GameConfig.SEARCH_GAP[Wanted.heat])
+				# at each stop: check in on the radio, or duck and peek
+				UbcDriver.play(model, "Crouch_Idle_Loop" if randi() % 3 == 0 else "Idle_Talking_Loop", _search_wait)
 				var a := randf() * TAU
 				var raw := Wanted.last_known_pos + Vector3(cos(a), 0, sin(a)) * randf_range(3.0, maxf(18.0, Wanted.search_radius() * 0.5))
 				_search_pt = NavigationServer3D.map_get_closest_point(nav_map, raw) if nav_map.is_valid() else raw
@@ -266,6 +268,8 @@ func _notice(player: Player, sees: bool) -> void:
 			line = "DROP IT!"
 		elif not _saw:
 			line = "THERE HE IS!"
+		if line == "THERE HE IS!" and aim_time <= 0.0:
+			UbcDriver.play(model, "Spell_Simple_Shoot")   # arm out: points him out
 		if line != "":
 			_call_t = now + 6000
 			_set_flag(line)

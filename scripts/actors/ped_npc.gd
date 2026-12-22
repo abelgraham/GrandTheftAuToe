@@ -96,6 +96,8 @@ func _ready() -> void:
 		else:
 			model = CharacterBuilder.build_person(shirt, pants, hat)
 	add_child(model)
+	if role != "johnny" and not (self is InteriorNPC):
+		preload("res://scripts/gfx/anim_life.gd").give(model, "ped")
 	home = global_position
 	_label = CharacterBuilder.label(self, display_name, Vector3(0, 2.15, 0), 0.3, Color(1, 1, 1, 0.85))
 	_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED

@@ -126,6 +126,8 @@ func _physics_process(delta: float) -> void:
 			var speed := 1.0
 			if _last.has(id):
 				speed = minf((body.global_position - (_last[id] as Vector3)).length() / maxf(delta, 0.001), 7.0)
+			if group == "player" and absf(angle) < 0.05 and body.get("in_vehicle") == null and body.get("model") != null:
+				UbcDriver.play(body.get("model"), "Interact", 0.6)
 			_last[id] = body.global_position
 			# swing away from whoever is coming through; hinge side decides which way the angle runs
 			var away := signf(at.z) * side if absf(at.z) > 0.02 else side

@@ -164,6 +164,489 @@
       "audio": "res://assets/audio/voices/aaron/script.it_s_rubber_mostly.02958d.res",
       "request_sha256": "e8de1771fa7066b1573262be9ef9fe5bb3b5165a604f346213225d94419a3a7f",
       "audio_sha256": "384dfd07dc745ce95b0ef73bed3ce17df1f35882809b59f3c6cd9f680a52c70a"
+    },
+    {
+      "id": "show3.horn",
+      "text": "Airhorn!",
+      "audio": "res://assets/audio/voices/aaron/show3.horn.res",
+      "request_sha256": "312ea623098d15430664ea8c8e4057e807415e1258263ca34dba6f5e9bf689e8",
+      "audio_sha256": "60ab6f2775f92a6f3610e10a20ac5f7a8bb1b86be7dbf574847fbb56a9146ee8"
+    },
+    {
+      "id": "show3.oz",
+      "text": "Oz, hit 'em with a trick!",
+      "audio": "res://assets/audio/voices/aaron/show3.oz.res",
+      "request_sha256": "428b0dfe84d104f4449d7ad2e5428bfca9473f7865d067cd401cf149b97efc02",
+      "audio_sha256": "fb2d55404df7590ae68e968229b696099a7369e88bb5149366b36a4aa75d290d"
+    },
+    {
+      "id": "show3.spin",
+      "text": "Spin that chair, Johnny!",
+      "audio": "res://assets/audio/voices/aaron/show3.spin.res",
+      "request_sha256": "63932c87b1c318bc9fd76b7333b9f72511e87760f3832e4cefd2cade15797a2b",
+      "audio_sha256": "2b8050dcbafe6f8d01659fa8e5be7040993402adf5a36e7299667bb9bb84aa74"
+    },
+    {
+      "id": "show3.caller",
+      "text": "Caller, you're on the air!",
+      "audio": "res://assets/audio/voices/aaron/show3.caller.res",
+      "request_sha256": "deecace4b8c86d5875dd1c36cb224a3305f6ec75ad8de37d6ce0466f851db195",
+      "audio_sha256": "05accef36faeb70f32a03504c046265b0357a4bafdd0da3d409d90df15adfdc2"
+    },
+    {
+      "id": "show3.desk",
+      "text": "I'm getting on the desk!",
+      "audio": "res://assets/audio/voices/aaron/show3.desk.res",
+      "request_sha256": "1438b89c0e01f9fbe31dbde07d0c81eed3df4dfc2acfcaa4b2602283003899de",
+      "audio_sha256": "ec7171acbf1ed48a2eb9b3afb5926bc55b2d0ab404f8edf2f8d38db9826ca031"
+    },
+    {
+      "id": "show3.hotdish",
+      "text": "Hotdish me. Right in the face.",
+      "audio": "res://assets/audio/voices/aaron/show3.hotdish.res",
+      "request_sha256": "f11b6ad373ee72f5a9091695b8ad331f953e9968b6510bb87497711833cd7945",
+      "audio_sha256": "9a046f8060ca37cdfd501601e11a81085642585ff7d8293024700424b0777e4a"
+    },
+    {
+      "id": "show3.confetti",
+      "text": "Fire the cannon!",
+      "audio": "res://assets/audio/voices/aaron/show3.confetti.res",
+      "request_sha256": "02f26e662e13d66fbf2e88d9117eb478d8a99da7aab83ae872c1b46a300cec6d",
+      "audio_sha256": "c8960bc713b9db6818f6e84ab3779687618f34619390f4bde64c07b0bca3b536"
+    },
+    {
+      "id": "show3.guitar",
+      "text": "Air guitar solo!",
+      "audio": "res://assets/audio/voices/aaron/show3.guitar.res",
+      "request_sha256": "db4fc198f67293edda29cab384105bf9bf2c384c37cd083459cebb4798b166be",
+      "audio_sha256": "a93c84515a273da4b472e29b7155ac6d71c7357afec1d062e17c1dd06d1a94e8"
+    },
+    {
+      "id": "show3.more",
+      "text": "Oh, one more. One more!",
+      "audio": "res://assets/audio/voices/aaron/show3.more.res",
+      "request_sha256": "a70da12aaa660089154853234de8449c6ee6c2af020cd7f767bc8859164f4ec2",
+      "audio_sha256": "b93b1ba35df2576c228f4436a2198f78175bea57dd54f8134b165ba0f85b4aac"
+    },
+    {
+      "id": "show3.cut",
+      "text": "We'll be right back!",
+      "audio": "res://assets/audio/voices/aaron/show3.cut.res",
+      "request_sha256": "554d90a5d5a2572e5019265d7f78cea906d73a85d8554de717e0e902a249a1ff",
+      "audio_sha256": "aa62bec714d3738ff03c842742dc1181fea95547b275a23519f944d899eb98f1"
+    },
+    {
+      "id": "show3.ow",
+      "text": "Ow! My everything!",
+      "audio": "res://assets/audio/voices/aaron/show3.ow.res",
+      "request_sha256": "2f55ed5c973a49da15d4126b1c408d83f0891de4415da850345a5389181caa38",
+      "audio_sha256": "e3615858007f54a1c5fd9810e370891384cb4064f429a46afbc64ef88821856f"
+    },
+    {
+      "id": "show3.open",
+      "text": "Good morning, St. Cloud!",
+      "audio": "res://assets/audio/voices/aaron/show3.open.res",
+      "request_sha256": "e054196de4b255778210f12effd92f0c91fe9eea14aac84084c843beb584d7d9",
+      "audio_sha256": "d5902ce42bfe89db27ecee19a9f60344d4def629e097cc9c11bfc0e87f8bad15"
+    },
+    {
+      "id": "aaron.crash.0",
+      "text": "Ope! That mailbox came outta nowhere.",
+      "audio": "res://assets/audio/voices/aaron/aaron.crash.0.res",
+      "request_sha256": "81c18b12052ef83e8fd7cb8ae8e2c7af81fb4b15ca01230d4595b1a53769104e",
+      "audio_sha256": "86d18170dcb310ff954e59980122f49f4b9ac7d7ecbe4af6bea9af86f21031fc"
+    },
+    {
+      "id": "aaron.crash.1",
+      "text": "Well, that's gonna buff right out.",
+      "audio": "res://assets/audio/voices/aaron/aaron.crash.1.res",
+      "request_sha256": "24cb207cc82f9922e5b05bf7f84b2973103ed6a83df8015e3d59d769efd74487",
+      "audio_sha256": "8795ce9674ca9c88fde8e7d00e7bccd60d98eb68c4b7679dcea6e055c1dd085f"
+    },
+    {
+      "id": "aaron.crash.2",
+      "text": "I meant to do that. Station promotion.",
+      "audio": "res://assets/audio/voices/aaron/aaron.crash.2.res",
+      "request_sha256": "8a794467d091ad2f2745a903388dec4db07289266f0847782526714552ae1ff1",
+      "audio_sha256": "f34d522cc7f2d3e7438bba2e50e7aeac80328b45af26af48cbf06522bede01f4"
+    },
+    {
+      "id": "aaron.crash.3",
+      "text": "Uff da. There goes the deductible.",
+      "audio": "res://assets/audio/voices/aaron/aaron.crash.3.res",
+      "request_sha256": "fbde2242b74f8b146253c775d744eb8dba08d63bff8b85392e9a42e5c2726de6",
+      "audio_sha256": "29a4e5b005ca6b67e7ebb69c875705545fe3d934c2116f203809e257f4fadc28"
+    },
+    {
+      "id": "aaron.crash.4",
+      "text": "Sorry, Buick. Sorry, everybody.",
+      "audio": "res://assets/audio/voices/aaron/aaron.crash.4.res",
+      "request_sha256": "44bc86e8a39eb355b1e59f156539d3a5fec333ac471c3a929eab69c7294d0c2b",
+      "audio_sha256": "fe6e264069822f08d641d6ec718af2740cc17a3cef92cbd2019d5c369218e282"
+    },
+    {
+      "id": "aaron.crash.5",
+      "text": "That's not a dent. That's character.",
+      "audio": "res://assets/audio/voices/aaron/aaron.crash.5.res",
+      "request_sha256": "c957c681a100f60aec8e0aa74da22aad4a46bc0630ed0a0e230c5c22bfe6c093",
+      "audio_sha256": "f63199c8c2557ead83cea237634b48eaa0df0e602eab56081622c74079841cc0"
+    },
+    {
+      "id": "aaron.crash.6",
+      "text": "That snowbank came at ME.",
+      "audio": "res://assets/audio/voices/aaron/aaron.crash.6.res",
+      "request_sha256": "5aef82c46c101a2b39a35b9d9ee69bb430ba6555a9fbf4c03b7903964d783d61",
+      "audio_sha256": "4a3886a7f3d69c404c9c2ef80dedb50cc5441374dbd1110089fb97e22679cbb5"
+    },
+    {
+      "id": "aaron.crash.7",
+      "text": "My insurance guy just woke up screaming.",
+      "audio": "res://assets/audio/voices/aaron/aaron.crash.7.res",
+      "request_sha256": "3ac0327d90971d3be61d5dfefb93d09ffebadb2213e9c32d6c4d6db08b5a7320",
+      "audio_sha256": "085c139b4bd43d7bf68558a03098fe221cc25f3a3d77cb40a99eaa7eea6a158a"
+    },
+    {
+      "id": "aaron.jump.0",
+      "text": "Holy buckets, we're airborne!",
+      "audio": "res://assets/audio/voices/aaron/aaron.jump.0.res",
+      "request_sha256": "34dd6951415fa286542551aa5b2d180a04a9e133e03dbf545e32268ff94a164e",
+      "audio_sha256": "74cb7ed56c0d80af9bd127b8b445a46194118a233a6f90ad5ab7589ac7fbb001"
+    },
+    {
+      "id": "aaron.jump.1",
+      "text": "Put that on the morning show!",
+      "audio": "res://assets/audio/voices/aaron/aaron.jump.1.res",
+      "request_sha256": "aa8ee0f7594ddf0d3ad521d7b8034b8207d9e1a517c601d6d70247898cd798ff",
+      "audio_sha256": "2d04fc856e295eaf1b457c220ee266e5a5d553e415e4c8cec64ce24935e7b22a"
+    },
+    {
+      "id": "aaron.jump.2",
+      "text": "My spine felt that one, folks.",
+      "audio": "res://assets/audio/voices/aaron/aaron.jump.2.res",
+      "request_sha256": "ed44cc539a3893b929b82bc84a1f736582c2367945cb305c8e87968f656086b8",
+      "audio_sha256": "260ff6dfe753c3285c24082d0217b1e83a3f57665bdb7ff8849f5d0fbf63aa33"
+    },
+    {
+      "id": "aaron.jump.3",
+      "text": "Ope, up we go! Ope, down we go!",
+      "audio": "res://assets/audio/voices/aaron/aaron.jump.3.res",
+      "request_sha256": "d79ead93925d219d0db189351e50f21159fa0e822bb7da2c0e8e94260d596222",
+      "audio_sha256": "786ede6141791dbf783fed0751343b6052484ddfc253b039da95a240861af6c5"
+    },
+    {
+      "id": "aaron.drift.0",
+      "text": "Ice driving. Learned it in a Fleet Farm lot.",
+      "audio": "res://assets/audio/voices/aaron/aaron.drift.0.res",
+      "request_sha256": "80399d2dfccea029cb7d19a1a956df379277d491e27aaa3696d25bc03738e11e",
+      "audio_sha256": "a3029d8de79e8139ace216cb593607b1a6f764653da23599635461a241323cd9"
+    },
+    {
+      "id": "aaron.drift.1",
+      "text": "Sideways, just like my career!",
+      "audio": "res://assets/audio/voices/aaron/aaron.drift.1.res",
+      "request_sha256": "fbeb63a675a6018596e84b0d836aab17b9d0e41e269be8e9c08d8bb60deafed1",
+      "audio_sha256": "2a42bcaada5c8bb269495fa731e28994261f96b2b09899cd9cb5ecd0b9eb43f0"
+    },
+    {
+      "id": "aaron.drift.2",
+      "text": "Steer into it. Steer into everything.",
+      "audio": "res://assets/audio/voices/aaron/aaron.drift.2.res",
+      "request_sha256": "f0cb1d625b42f4dd56a1df6e240108b2c80ed72f2a2e53ce3debad8ec21bdfad",
+      "audio_sha256": "f9e8f2d2dafc8ed8a70c0f97d61d3290fb972055685ba2e3388b4bd04d75a3b9"
+    },
+    {
+      "id": "aaron.steal.0",
+      "text": "I'm just borrowing it. Minnesota borrowing.",
+      "audio": "res://assets/audio/voices/aaron/aaron.steal.0.res",
+      "request_sha256": "fb2e420f3999c2f99cece2ba88bb1559a621e4ebfc3aa52c4f0c339602e12989",
+      "audio_sha256": "252a6bd966989733452e5a1c2fa2a6723946f2d5a5b0b67b275ade7fe78b8f32"
+    },
+    {
+      "id": "aaron.steal.1",
+      "text": "They left the seat warmer on. That's an invitation.",
+      "audio": "res://assets/audio/voices/aaron/aaron.steal.1.res",
+      "request_sha256": "df226c17f72a950382918caf094cf5905e21cb8863310181355b138c320f4d12",
+      "audio_sha256": "35932ef52468acc80ae1f52040de0c75eb1316a5a3aba3314f7ba0b007a6f40f"
+    },
+    {
+      "id": "aaron.steal.2",
+      "text": "I'll bring it back with a full tank. Probably.",
+      "audio": "res://assets/audio/voices/aaron/aaron.steal.2.res",
+      "request_sha256": "649a4c825a98344e6a8be60a89b6766a3c67cccc24a9c937f2e2fbbe58aee6c1",
+      "audio_sha256": "2454f717f25ad95552058051bcdd8c077fc61be021ce8cea749321321ffbc786"
+    },
+    {
+      "id": "aaron.steal.3",
+      "text": "Finders keepers. That's state law, I think.",
+      "audio": "res://assets/audio/voices/aaron/aaron.steal.3.res",
+      "request_sha256": "92b2d16f8206a7869305de20b727949207dee9ff534109730cc8186558371ea6",
+      "audio_sha256": "ac95eb6ac47fa3a7f283bf3997cdbb5df11bfbfb484618a43929565706ad5e20"
+    },
+    {
+      "id": "aaron.hit.0",
+      "text": "Ow! Right in the flannel!",
+      "audio": "res://assets/audio/voices/aaron/aaron.hit.0.res",
+      "request_sha256": "ac36e75eed58ce47d6c5796fb907204352196191a741cd44d7bf0d0e3750df02",
+      "audio_sha256": "145b1197b8495760e0ae82768875d21f42f48bad6583d7cfbc67754317e22a10"
+    },
+    {
+      "id": "aaron.hit.1",
+      "text": "Hey! I'm a public figure!",
+      "audio": "res://assets/audio/voices/aaron/aaron.hit.1.res",
+      "request_sha256": "83f69836e74f428db45e9f4006a618911195f0edbbbc7f6abb7c05fa708cba7b",
+      "audio_sha256": "a9188288da4e701a82c0acee289feb7d032fcc602965f3a8dca45c0890f3d939"
+    },
+    {
+      "id": "aaron.hit.2",
+      "text": "Corks sting worse in January.",
+      "audio": "res://assets/audio/voices/aaron/aaron.hit.2.res",
+      "request_sha256": "9d3300f03370acbaddaaf2e942a37573c34b02534dcee8acc2073f34dda43529",
+      "audio_sha256": "012b1fbcf6376818c0ea09d05800468ff189233f9af1b816742d623e9fc16d94"
+    },
+    {
+      "id": "aaron.hit.3",
+      "text": "Uff da! Right in the ratings!",
+      "audio": "res://assets/audio/voices/aaron/aaron.hit.3.res",
+      "request_sha256": "e643d13bcba73ffcaa61a340266bab208a81af0087984b24081d8f30f960990d",
+      "audio_sha256": "b7c1ee56b922029d44b48a711de4bde0b7ad5d46513b0f5c4df88c41cff85424"
+    },
+    {
+      "id": "aaron.wanted_up.0",
+      "text": "Uh oh. The fuzz wants a word.",
+      "audio": "res://assets/audio/voices/aaron/aaron.wanted_up.0.res",
+      "request_sha256": "9e4afbbca3c6fe3be648ecd120c75b07ccb8a214b176da9d725d2490f020a449",
+      "audio_sha256": "44d3a29fe8f175b18ab411b63af22c7506fb20bda36487b82fe53d1d58be7997"
+    },
+    {
+      "id": "aaron.wanted_up.1",
+      "text": "Now it's a whole thing.",
+      "audio": "res://assets/audio/voices/aaron/aaron.wanted_up.1.res",
+      "request_sha256": "ae68ee6df8bc3d8c6a83bab2c789858d94559bb44011900981b7e564c6e0563f",
+      "audio_sha256": "7b1d8f1a20f45b9bd843bf6b98cec2f10f0e48d1c1406a65d3bc2f72bb52e362"
+    },
+    {
+      "id": "aaron.wanted_up.2",
+      "text": "Sirens. My least favorite jingle.",
+      "audio": "res://assets/audio/voices/aaron/aaron.wanted_up.2.res",
+      "request_sha256": "06e3b2522c79b54ee927282dc99eb048395e429e0f5a2782156515d162653e77",
+      "audio_sha256": "42ed62a8c2c7c165fb0941f18cf1a09a4bde98e5f234a4274622195f2431403c"
+    },
+    {
+      "id": "aaron.wanted_lost.0",
+      "text": "Lost 'em. Radio voice, ninja feet.",
+      "audio": "res://assets/audio/voices/aaron/aaron.wanted_lost.0.res",
+      "request_sha256": "68f2817623729fa45accedcf8c0e08d5ec25416e778e05b405316d8389beb499",
+      "audio_sha256": "e05ee891aa95debe5c27d67de6e2eb10a16b89dd00b9c0243ecd06939e9f67f5"
+    },
+    {
+      "id": "aaron.wanted_lost.1",
+      "text": "And nobody saw nothin'. You betcha.",
+      "audio": "res://assets/audio/voices/aaron/aaron.wanted_lost.1.res",
+      "request_sha256": "48e1d82c82e5908a53288f81244264fe0ca949f385726071e3162047f4d16564",
+      "audio_sha256": "bc82a4eafc2e4230669c256013d6e0254ce0c8d2e9d403769ce19e06418c6408"
+    },
+    {
+      "id": "aaron.buy.0",
+      "text": "Keep the change. Just kidding, gimme it.",
+      "audio": "res://assets/audio/voices/aaron/aaron.buy.0.res",
+      "request_sha256": "ceb2c26598c7ad722c212fa3357b8e69bd992e0a547827daf7471918be6605f5",
+      "audio_sha256": "7939508c941ca927b4ecc0c2317a3b79748289b305969118680a735ed50a8462"
+    },
+    {
+      "id": "aaron.buy.1",
+      "text": "Tax deductible. It's research.",
+      "audio": "res://assets/audio/voices/aaron/aaron.buy.1.res",
+      "request_sha256": "cc719d64c1c45a3b58df9925a3cbee09afe2b7c9914b2197ece5329c47026065",
+      "audio_sha256": "58102539e29a635fc2155ba2b8d0df4b6dbd10ebfaae959b5934783f2414034f"
+    },
+    {
+      "id": "aaron.buy.2",
+      "text": "That's the whole paycheck, then.",
+      "audio": "res://assets/audio/voices/aaron/aaron.buy.2.res",
+      "request_sha256": "b36cdb7ecf1a057cd8996c1891bd08d233f9d10cf7433ba3928c817e1d669486",
+      "audio_sha256": "3d4389bdb0229e42b82d0ecf1086fa97a8c3439c298dba9d8eaa2890841065a7"
+    },
+    {
+      "id": "aaron.buy.3",
+      "text": "Ooh. Receipt. I'll lose that immediately.",
+      "audio": "res://assets/audio/voices/aaron/aaron.buy.3.res",
+      "request_sha256": "90c12a0c690bdefb2673afee229d0bca611a6146e391eee8e52793969e3e2c14",
+      "audio_sha256": "1266e6046e3f2a3b9e3d69979a73b2830ea1f007993243761bd198b79e633b92"
+    },
+    {
+      "id": "aaron.eat.0",
+      "text": "Oh, that's real good. Real good.",
+      "audio": "res://assets/audio/voices/aaron/aaron.eat.0.res",
+      "request_sha256": "bb4c97356ad4021f218fe3913c6837a2edcebb53674ece1879259a278457501b",
+      "audio_sha256": "9e9e75654dfb982e59512711ec7d10b2b07509a0f1d5ef6cbb579794f7b7b6bb"
+    },
+    {
+      "id": "aaron.eat.1",
+      "text": "Just a little bite. The whole basket.",
+      "audio": "res://assets/audio/voices/aaron/aaron.eat.1.res",
+      "request_sha256": "fa57568f576c94033448d0acc3b511876514a08bcd8def5cb7951724e08f0a87",
+      "audio_sha256": "1735d36def9bb5b9d7342bd58003adf88a14843ac3a267dcf41a5d7be197d76f"
+    },
+    {
+      "id": "aaron.eat.2",
+      "text": "Now that's a hotdish with some ambition.",
+      "audio": "res://assets/audio/voices/aaron/aaron.eat.2.res",
+      "request_sha256": "2541997802786c89833133776ca33a98b391eb8bf49303313dbc1a8d379e1d06",
+      "audio_sha256": "9eb6bd15bbf468102c671cf91786c6fefda53b522b8b3cc7f8af1008c0a55b61"
+    },
+    {
+      "id": "aaron.eat.3",
+      "text": "Squeaks like a happy little mouse.",
+      "audio": "res://assets/audio/voices/aaron/aaron.eat.3.res",
+      "request_sha256": "4a2ba246b21a0bb062e440c0b1f83117a1750be7d5f74033ff80056bac018577",
+      "audio_sha256": "6b4e6c3cfa3cfed0fe2a60f97c2deec02a0df63c9360a0ab06ff541cb7bd6d56"
+    },
+    {
+      "id": "aaron.fat.0",
+      "text": "These pants have shrunk. That's the dryer.",
+      "audio": "res://assets/audio/voices/aaron/aaron.fat.0.res",
+      "request_sha256": "7895f2485b24f34d1f68c48d9a5919f050d3c21e6d155ffc6d5fdb27867ae753",
+      "audio_sha256": "69a8faa330225dc89753a5014c7b304a7388d79b3ffe0e6854a712e94b03a57d"
+    },
+    {
+      "id": "aaron.fat.1",
+      "text": "I'm not gaining. I'm insulating.",
+      "audio": "res://assets/audio/voices/aaron/aaron.fat.1.res",
+      "request_sha256": "343ef9752491b36974b641de948649469cf5cb20d43b16702b988bb1e5ac43f1",
+      "audio_sha256": "bdcb1ddb3a55e79842e63798873d6548b7806e3196bf3b02fc011aafc7b38336"
+    },
+    {
+      "id": "aaron.fat.2",
+      "text": "Radio adds ten pounds. So did lunch.",
+      "audio": "res://assets/audio/voices/aaron/aaron.fat.2.res",
+      "request_sha256": "db1b1c40d2f73e85938860233ad71e613d13af6e62bc825696ce36435c6cb4e8",
+      "audio_sha256": "173cd2c05abd00d0d82d7aa70e3ff4ee96b2efd8da70cbff29866d3351633394"
+    },
+    {
+      "id": "aaron.stoneys.0",
+      "text": "Stoney's! Smells like carpet and hope.",
+      "audio": "res://assets/audio/voices/aaron/aaron.stoneys.0.res",
+      "request_sha256": "c822e26e1b9a9707622354fb82e3ae79e8211abe1d8523416b9c40a81be668b7",
+      "audio_sha256": "17a769679205a401fcdb4f61142737dc4d3c101cf08c4bcf76aa22607e135f54"
+    },
+    {
+      "id": "aaron.stoneys.1",
+      "text": "Just one. Maybe one and a jukebox.",
+      "audio": "res://assets/audio/voices/aaron/aaron.stoneys.1.res",
+      "request_sha256": "9f926d7c6e7c41df4d3d9ae8cbcd6dc17d78df849f3e2c002308eefd7f5469d8",
+      "audio_sha256": "962f066bf9f5a27413fb66236e20f8ff228e45bd5cc1a1f634ae054980c52412"
+    },
+    {
+      "id": "aaron.bankvisit.0",
+      "text": "Just a normal bank visit. Totally normal.",
+      "audio": "res://assets/audio/voices/aaron/aaron.bankvisit.0.res",
+      "request_sha256": "c54c7f7cd582f1cb5eda3d0af9295fe1f61e43fc1c2e74b2ca4c58a124017206",
+      "audio_sha256": "d555b155c4c771e727c7b5a3d100072752570449b0d424c5d1c3d3e194fa4317"
+    },
+    {
+      "id": "aaron.bankvisit.1",
+      "text": "Look how shiny their floor is.",
+      "audio": "res://assets/audio/voices/aaron/aaron.bankvisit.1.res",
+      "request_sha256": "605226dfbb2a9efea2f73568e6e6897781f76c17370158dde2b0a52755b1205f",
+      "audio_sha256": "ab325c6dbb1dd2d86f36c4a36f2b38341bed24a79ca94d16b314548bad2db42e"
+    },
+    {
+      "id": "aaron.house.0",
+      "text": "Boots off. I'm not an animal.",
+      "audio": "res://assets/audio/voices/aaron/aaron.house.0.res",
+      "request_sha256": "c47e0b9d5a41f03831b2d7431d93f0c188537cee87de25dfcf418bb1a534d7bd",
+      "audio_sha256": "58e56c8088ad98030f967a53dba13855c3e43101e0ca50fe1f0ad185c7db03b9"
+    },
+    {
+      "id": "aaron.house.1",
+      "text": "Anybody home? I let myself in, politely.",
+      "audio": "res://assets/audio/voices/aaron/aaron.house.1.res",
+      "request_sha256": "76ea0d72c9535320b648dfecbc3bce12716d01874d27da81312fe6cc262a2b8a",
+      "audio_sha256": "a2301c2dcf17f24c98c0f49fc907aa152918d04c514b03a35804f2a4d3377571"
+    },
+    {
+      "id": "aaron.house.2",
+      "text": "Oh, they got the nice soap.",
+      "audio": "res://assets/audio/voices/aaron/aaron.house.2.res",
+      "request_sha256": "b40e59f8290bcbec853b678e08827a4f6a885599b630c0ccb9b7a344423f0404",
+      "audio_sha256": "e9df051eb83029c67774a940e5fa714edea44d018aaf3e4f79df97adeaf33cde"
+    },
+    {
+      "id": "aaron.snow.0",
+      "text": "Who needs a plow? I got shins.",
+      "audio": "res://assets/audio/voices/aaron/aaron.snow.0.res",
+      "request_sha256": "29fed1e99d61ae7d34f49f69507916d122b97dba1df3acad67ae03037599a253",
+      "audio_sha256": "74a62724a709fba9b2e34e20d22994a4b906c6be153a41de8be02e46f59a914c"
+    },
+    {
+      "id": "aaron.snow.1",
+      "text": "Right through the drift. Beautiful.",
+      "audio": "res://assets/audio/voices/aaron/aaron.snow.1.res",
+      "request_sha256": "123a7c6181e4b9512553ec3cbce94d36f03934976ef63c2b05f45801137c9fd7",
+      "audio_sha256": "944c81c534f6ec9d649cbf076aabeb59b8872dbf50ac68b49532eed181ab386b"
+    },
+    {
+      "id": "aaron.snow.2",
+      "text": "That pile had it coming.",
+      "audio": "res://assets/audio/voices/aaron/aaron.snow.2.res",
+      "request_sha256": "b04813e39ccf165717f32e190a11ace5c4098cce0a90a0c19dd571f15e3d3197",
+      "audio_sha256": "44d48a69db9a5a687125846608386d03acde6203240b23d63c1cb21ac234eb32"
+    },
+    {
+      "id": "aaron.jukebox.0",
+      "text": "Oh, this is my song. Don't talk.",
+      "audio": "res://assets/audio/voices/aaron/aaron.jukebox.0.res",
+      "request_sha256": "0f3ea41d334ce8159d3d089125d77cf2d73fddd150cfa15afe2a04dc8a1d423a",
+      "audio_sha256": "4d412004ea4c88997488805bbf9952d2f5c364cdccd3aaa9e3228f3073058f12"
+    },
+    {
+      "id": "aaron.jukebox.1",
+      "text": "Frankie, you magnificent son of a gun.",
+      "audio": "res://assets/audio/voices/aaron/aaron.jukebox.1.res",
+      "request_sha256": "0cf7ae588299b67c3699e681043fd7e1030bfab6db319f35a8e3a12d0b13d1bc",
+      "audio_sha256": "d8d8095801503ce4be2e407179d3fc9c611545e88f109c3a740d7372afe43e11"
+    },
+    {
+      "id": "aaron.idle.0",
+      "text": "Could stand here all day. Might have to.",
+      "audio": "res://assets/audio/voices/aaron/aaron.idle.0.res",
+      "request_sha256": "f49bf7a9ecc581e2c4c64308b74acd107654588e7ffacc797953abe0bd085cf4",
+      "audio_sha256": "c77d7c94a2a426e62aa81feb11494cba43830e1fa4e006362dd9212ce5e69a34"
+    },
+    {
+      "id": "aaron.idle.1",
+      "text": "I wonder if anybody's listening to the station.",
+      "audio": "res://assets/audio/voices/aaron/aaron.idle.1.res",
+      "request_sha256": "38a409311306a4a6306c29959cba9eb1a0f3d69ed26c8e08691c87aa11f1ec74",
+      "audio_sha256": "76c0fa6168ea303fb580ff24c8b7c85c0eafa74778530a4adda5e4c5c2bc614f"
+    },
+    {
+      "id": "aaron.idle.2",
+      "text": "My toes quit on me an hour ago.",
+      "audio": "res://assets/audio/voices/aaron/aaron.idle.2.res",
+      "request_sha256": "2afef88c55c3dfcb173a09a784f5ce2192872b2891bf61a49902ce0c0a0859d9",
+      "audio_sha256": "50119074792d8ddedbcb8e0b77cbf5aa65392e164c749d3cf6974ffec1a3fb6c"
+    },
+    {
+      "id": "aaron.idle.3",
+      "text": "Twenty below and I wore the thin socks.",
+      "audio": "res://assets/audio/voices/aaron/aaron.idle.3.res",
+      "request_sha256": "ea107f1c97f0fe4259c3f0467ac1a8bf6b62dbff7c7a434ec6a0a240b96eadc7",
+      "audio_sha256": "66ea268e9c681fcd98c63ecef24c5b9ea8987b38f1b20b33ea325ae4e2b7cfc9"
+    },
+    {
+      "id": "aaron.idle.4",
+      "text": "This is what we call dead air, folks.",
+      "audio": "res://assets/audio/voices/aaron/aaron.idle.4.res",
+      "request_sha256": "3e2b2dc1dbcbc18ba1f5d0e004807d0434fc9672ffd840a4d929eab90b5448b1",
+      "audio_sha256": "91cdc92fd717eb480f67442ab1bfa821cb718abce77137670fd4bd1f133bd5fe"
+    },
+    {
+      "id": "aaron.idle.5",
+      "text": "Should've brought a hotdish.",
+      "audio": "res://assets/audio/voices/aaron/aaron.idle.5.res",
+      "request_sha256": "f933bbc446b59859b8af071ae5ee21425bedbf2385e000dcc26189a6819c555f",
+      "audio_sha256": "c928b924423c4284f5d9ce28591c889fc94d1d7ca558c4e3f9a0679fbd11ecea"
     }
   ]
 }

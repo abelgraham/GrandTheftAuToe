@@ -51,6 +51,7 @@ static func build(b: WalkInBuilding) -> void:
 	cheeto.position = Vector3(-0.8, 0, COUNTER_Z - 1.15)
 	cheeto.rotation.y = PI
 	b.add_child(cheeto)
+	preload("res://scripts/gfx/anim_life.gd").give(cheeto, "cheeto")
 	CharacterBuilder.label(b, "CHEETO", Vector3(-0.8, 2.3, COUNTER_Z - 1.15), 0.26, Color(1, 0.9, 0.5)).billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	# a bartender next to Cheeto and two patrons at the tables
 	var tender := CharacterBuilder.build_person(Color(0.9, 0.9, 0.92), Color(0.12, 0.12, 0.15), Color(0, 0, 0, 0), Color(0.9, 0.72, 0.6), 31, "bartender")
@@ -58,6 +59,7 @@ static func build(b: WalkInBuilding) -> void:
 	tender.position = Vector3(2.0, 0, COUNTER_Z - 1.15)
 	tender.rotation.y = PI
 	b.add_child(tender)
+	preload("res://scripts/gfx/anim_life.gd").give(tender, "bartender")
 	var spots := [[Vector3(-3.0, 0, 2.0), 1.2], [Vector3(3.0, 0, 4.6), -1.6]]
 	for i in spots.size():
 		var patron := CharacterBuilder.build_person(Color(0.55, 0.2, 0.2), Color(0.22, 0.25, 0.35), Color(0.2, 0.3, 0.2), Color(0.9, 0.72, 0.6), 500 + i, "patron")
@@ -65,6 +67,7 @@ static func build(b: WalkInBuilding) -> void:
 		patron.position = spots[i][0]
 		patron.rotation.y = spots[i][1]
 		b.add_child(patron)
+		preload("res://scripts/gfx/anim_life.gd").give(patron, "patron")
 	b.anchors["counter"] = Vector3(0, 0, COUNTER_Z + 1.5)
 	b.anchors["stools"] = STOOL_XS.map(func(x: float) -> Vector3: return Vector3(x, 0, STOOL_Z))
 	b.anchors["cheeto"] = cheeto.position

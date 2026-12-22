@@ -10,7 +10,9 @@ const LIB := "res://assets/characters/ual/ual.glb"
 const BLEND := 0.18
 ## actions that only take over from the chest up, so the legs keep walking
 const UPPER := ["Punch_Jab", "Punch_Cross", "Hit_Chest", "Hit_Head", "Idle_Talking_Loop", "Interact", "Pistol_Shoot",
-	"Pistol_Aim_Neutral", "Pistol_Reload", "Push_Loop"]
+	"Pistol_Aim_Neutral", "Pistol_Reload", "Push_Loop", "Spell_Simple_Shoot"]
+## full-body actions that are dropped as soon as the body starts moving (no skating)
+const STILL := ["Dance_Loop", "PickUp_Table", "Fixing_Kneeling", "Jump_Land", "Sitting_Exit", "Spell_Simple_Shoot"]
 const ALIGN := {"upperarm_r": ["upperarm_r", "lowerarm_r", Vector3(0.13, -1, 0)], "lowerarm_r": ["lowerarm_r", "hand_r", Vector3(0.06, -1, -0.08)],
 	"upperarm_l": ["upperarm_l", "lowerarm_l", Vector3(-0.13, -1, 0)], "lowerarm_l": ["lowerarm_l", "hand_l", Vector3(-0.06, -1, -0.08)]}
 
@@ -44,6 +46,7 @@ var _frame := 0
 var _seed := 0.0
 var _vehicle := false
 var _clock := 0.0
+var _stamp := 0              # start time of the full-body action being shown
 var _cache: Dictionary          # this rig's share of _poses
 var _aligned_q: Array[Quaternion] = []
 
@@ -250,8 +253,13 @@ func _advance(dt: float) -> void:
 	var pick := _choose(dt)
 	var action := _action()
 	var full := action != "" and not (action in UPPER) and _anims.has(action)
+	var seated := String(pick[0]).begins_with("Sitting") or String(pick[0]).begins_with("Driving")
+	if full and ((seated and not action.begins_with("Sitting")) or (action in STILL and _speed > 1.0)):
+		full = false
+		action = ""
+	var posing := model.has_meta("pose_arms")   # eating, drinking, cupped hands: the pivots drive the arms
 	var next: String = action if full else pick[0]
-	if _pivot_x("armR") > 1.2 and _pivot_x("armL") < 1.2 and action == "" and _anims.has("Pistol_Aim_Neutral"):
+	if _pivot_x("armR") > 1.2 and _pivot_x("armL") < 1.2 and action == "" and not posing and _anims.has("Pistol_Aim_Neutral"):
 		action = "Pistol_Aim_Neutral"
 	if next != clip and _anims.has(next):
 		_prev_clip = clip
@@ -259,6 +267,11 @@ func _advance(dt: float) -> void:
 		clip = next
 		_t = _seed if next.ends_with("Idle_Loop") else 0.0
 		_fade = 0.0
+	if full and model.has_meta("action"):
+		var started := int(model.get_meta("action")[2])
+		if started != _stamp:
+			_stamp = started
+			_t = 0.0   # the same one-shot played again starts over
 	_t += dt * (1.0 if full else float(pick[1]))
 	_prev_t += dt
 	_fade = minf(1.0, _fade + dt / BLEND)
@@ -271,7 +284,7 @@ func _advance(dt: float) -> void:
 	var posed := {}
 	for side in ["R", "L"]:
 		var arm: Node3D = parts.get("arm" + side)
-		if is_instance_valid(arm) and upper == "" and (model.has_meta("rolling") or absf(arm.rotation.z) > 0.55 or arm.rotation.x > 1.9):
+		if is_instance_valid(arm) and upper == "" and (posing or model.has_meta("rolling") or absf(arm.rotation.z) > 0.55 or arm.rotation.x > 1.9):
 			var s: String = side.to_lower()
 			posed["upperarm_" + s] = ["torso", "arm" + side]
 			posed["lowerarm_" + s] = ["torso", "arm" + side, "elbow" + side]
@@ -279,7 +292,8 @@ func _advance(dt: float) -> void:
 	var top: Array = _pose(upper, upper_t) if upper != "" else []
 	var prev: Array = _pose(_prev_clip, _prev_t) if _fade < 1.0 and _prev_clip != "" else []
 	var look := model.has_meta("look_yaw")
-	var chain := look or not posed.is_empty()
+	var lean := _lean()   # [pitch, roll] of the upper back: drunk sway, shivers
+	var chain := look or not posed.is_empty() or lean != Vector2.ZERO
 	var global_q: Array[Quaternion] = []   # only needed for posed arms and head turns
 	if chain:
 		global_q.resize(_names.size())
@@ -299,6 +313,8 @@ func _advance(dt: float) -> void:
 			if look and _names[i] == "Head":
 				# PedSocial turns the head toward events and people (model and skeleton share the up axis)
 				q = (pg.inverse() * Quaternion(Vector3.UP, float(model.get_meta("look_yaw"))) * pg * q).normalized()
+			if lean != Vector2.ZERO and _names[i] == "spine_01":
+				q = (pg.inverse() * Quaternion(Vector3.BACK, lean.y) * Quaternion(Vector3.RIGHT, lean.x) * pg * q).normalized()
 			global_q[i] = pg * q
 		skeleton.set_bone_pose_rotation(i, q)
 	var hips := _hips(clip, _t)
@@ -311,6 +327,17 @@ func _advance(dt: float) -> void:
 		hips += up * Vector3(0, 0.38, 0.32)
 	skeleton.set_bone_pose_position(_pelvis, hips)
 	_tuck_legs(clip.begins_with("Driving") or (clip.begins_with("Sitting") and _riding()))
+
+
+func _lean() -> Vector2:
+	var out := Vector2.ZERO
+	var now := Time.get_ticks_msec() / 1000.0
+	var drunk := float(model.get_meta("drunk", 0.0))
+	if drunk > 0.05:
+		out = Vector2(sin(now * 1.1 + _seed) * 0.12, sin(now * 1.7 + _seed) * 0.22) * drunk
+	if Time.get_ticks_msec() < int(model.get_meta("shiver_until", 0)):
+		out += Vector2(-0.14 + sin(now * 31.0) * 0.015, sin(now * 27.0) * 0.035)   # skeleton space faces +Z
+	return out
 
 
 func _riding() -> bool:

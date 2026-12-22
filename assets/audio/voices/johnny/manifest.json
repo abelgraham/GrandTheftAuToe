@@ -298,6 +298,62 @@
       "audio": "res://assets/audio/voices/johnny/script.cheeto_s_envelope_all_there_rockville_tr.14370b.res",
       "request_sha256": "b26782c1a0dc85b88bb66785eb0d77358e44136e3fd772c0f8fdd6db403e20e3",
       "audio_sha256": "eba3175f88b7371905040deed39ff08ff6e65f9e0c358f55fb57f6546d0eeabb"
+    },
+    {
+      "id": "show3.wow",
+      "text": "That's radio, baby!",
+      "audio": "res://assets/audio/voices/johnny/show3.wow.res",
+      "request_sha256": "5b53ccd0a95926350b4c9b0203804a570dc80a7930d43f80c7f086aed064ceaa",
+      "audio_sha256": "ee01b7e6aa8f230848f1cb3745f291986a670b85c2470262cb4035121b01a322"
+    },
+    {
+      "id": "show3.lose",
+      "text": "The phones are melting!",
+      "audio": "res://assets/audio/voices/johnny/show3.lose.res",
+      "request_sha256": "73327d647dbb1856a1fdf45505e56d6014f170b4a3aa3a48f4337548cf8b541a",
+      "audio_sha256": "2e44d13337057b8f2654ecc9acbda817af72e73f17cc098da722efcc7b857a58"
+    },
+    {
+      "id": "show3.get",
+      "text": "Aaron. Get down from there.",
+      "audio": "res://assets/audio/voices/johnny/show3.get.res",
+      "request_sha256": "8474756606d0d3377a891e324999bb1e38b59565895bee6216fe3ba0b8402f43",
+      "audio_sha256": "ee681fc6d7afd41e4b55f29746892e6201935c7950a93b5bff7474af93335b99"
+    },
+    {
+      "id": "show3.whee",
+      "text": "Wheeeee! Oh, no. Wheeeee!",
+      "audio": "res://assets/audio/voices/johnny/show3.whee.res",
+      "request_sha256": "43fcc00b4058fecd475a8a9f80ff0cd6199d59f965380b510acfe5727a5ceab0",
+      "audio_sha256": "45bc11df1133bc2aa1292df92d0f3f000ecaef8478cc1c1b05c638a4f9ee1916"
+    },
+    {
+      "id": "show3.cash",
+      "text": "Smart. Take the money.",
+      "audio": "res://assets/audio/voices/johnny/show3.cash.res",
+      "request_sha256": "7e5dcbd5f58a9c16c1df66e527748ecf7430929fb250e109998e2cf1d30ec0db",
+      "audio_sha256": "2dd607d0bb0e7ed2812b4811c856c1afd7adb03aa62f4d20a2e44df12fe4499b"
+    },
+    {
+      "id": "show3.greedy",
+      "text": "Greedy! You got greedy!",
+      "audio": "res://assets/audio/voices/johnny/show3.greedy.res",
+      "request_sha256": "10faa5dea97f337f19c244cbac45faa5eefb3229170ad3957674b20c744022f2",
+      "audio_sha256": "179f172735e3b274affc54fa045bd006004c33cfe57f1445d2720c1c06fcb07d"
+    },
+    {
+      "id": "show3.fcc",
+      "text": "F, C, C! Everybody hide!",
+      "audio": "res://assets/audio/voices/johnny/show3.fcc.res",
+      "request_sha256": "af163d62a45fbaab253b13f0482d09988010836268751cbd2a006ae410726080",
+      "audio_sha256": "6d232b750daebc9d547a0e83fb97c65cfebe53e456fc889be56e4bd635596a1e"
+    },
+    {
+      "id": "show3.warned",
+      "text": "I warned you. I did warn you.",
+      "audio": "res://assets/audio/voices/johnny/show3.warned.res",
+      "request_sha256": "f4ac7e9e1afd41256dde5f8806b8690a653df10240801b2ed3ffec75581d4cc8",
+      "audio_sha256": "4cee1872da54ad6248866d6bad0cdd75486e4aad75b86f927917016f5ac31337"
     }
   ]
 }
