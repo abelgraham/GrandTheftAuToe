@@ -33,7 +33,7 @@ static func _mc(key: String, c: Color, rough := 0.5, metal := 0.0, glow := 0.0, 
 ## edges (same bounds), so bumpers, bodies, lamps and the bed read as moulded parts, not blocks.
 static func _glass2() -> StandardMaterial3D:
 	if not _mat_cache.has("glass2"):
-		var g := _mc("glass2tmp", Color(0.12, 0.17, 0.24, 0.5), 0.1, 0.4, 0.0, true)
+		var g := _mc("glass2tmp", Color(0.1, 0.16, 0.24, 0.62), 0.08, 0.4, 0.0, true)
 		g.cull_mode = BaseMaterial3D.CULL_DISABLED
 		g.metallic_specular = 0.9
 		_mat_cache["glass2"] = g
@@ -108,7 +108,7 @@ static func build(style: String, body_color: Color, police := false, interior :=
 		"trim": TextureKit.tex("car_paint", body_color.darkened(0.35), 2.0, 0.55, 0.2),
 		"vinyl": TextureKit.tex("car_paint", body_color.darkened(0.45), 2.0, 0.85),
 		"glass": TextureKit.glass(),
-		"glass2": TextureKit.glass(),
+		"glass2": _glass2(),
 		"chrome": TextureKit.chrome(),
 		"rubber": TextureKit.tire(),
 		"dark": _mc("dark", Color(0.03, 0.03, 0.035), 0.8),
@@ -148,7 +148,7 @@ static func build(style: String, body_color: Color, police := false, interior :=
 		_police_paint(m)
 	CarBody.body(root, spec, m["body"], m["dark"], m["ribbons"], "body" + key)
 	if interior:
-		_interior(root, police, style)
+		_interior(root, police, style, absi(hash(key)))
 	if police:
 		_police_kit(root, m)
 	ZFix.apply(root)
@@ -176,15 +176,15 @@ static func _base(root: Node3D, m: Dictionary, style: String) -> void:
 	var plate: Material = m["plate"]
 	# rounded wrap-around bumpers, plates, exhaust (the Buick wears heavier chrome)
 	var heavy := style == "buick"
-	CarBody.bumper(root, -2.37, -1.0, 0.42, 0.21 if heavy else 0.17, 0.18 if heavy else 0.16, 0.97, chrome, "BumperFront")
-	CarBody.bumper(root, 2.37, 1.0, 0.42, 0.21 if heavy else 0.17, 0.18 if heavy else 0.16, 0.97, chrome, "BumperRear")
+	CarBody.bumper(root, -2.375, -1.0, 0.42, 0.16 if heavy else 0.14, 0.15, 0.955, chrome if heavy else m["body"], "BumperFront")
+	CarBody.bumper(root, 2.375, 1.0, 0.42, 0.16 if heavy else 0.14, 0.15, 0.955, chrome if heavy else m["body"], "BumperRear")
 	_add(root, 0, 0.3, -2.33, _box(1.5, 0.06, 0.06), rubber)
 	_add(root, 0, 0.3, 2.33, _box(1.5, 0.06, 0.06), rubber)
 	_add(root, 0, 0.47, -2.462, _box(0.46, 0.1, 0.02), plate)
 	_add(root, 0, 0.6, 2.345, _box(0.46, 0.12, 0.02), plate)
 	_add(root, 0.5, 0.26, 2.36, _cyl(0.04, 0.2, 8), chrome, Vector3(PI / 2.0, 0, 0))
 	_add(root, 0.5, 0.26, 2.462, _cyl(0.027, 0.006, 8), dark, Vector3(PI / 2.0, 0, 0))  # hollow exhaust tip
-	_side(m, -2.12, 2.12, 0.705, 0.738, chrome, 0.009)  # belt-line chrome strip
+	_side(m, -2.12, 2.12, 0.63, 0.66, chrome if heavy else rubber, 0.009)  # side rub strip
 	(m["ribbons"] as Array).append({"t": "arch", "w": 0.045, "off": 0.007, "mat": m["trim"]})
 	for sx in [-1, 1]:
 		_add(root, sx * 1.0, 1.02, -0.7, _box(0.1, 0.1, 0.16), m["trim"])
@@ -206,14 +206,12 @@ static func _wheels(root: Node3D, m: Dictionary, style: String) -> void:
 			# moulded sidewall with rounded shoulders, and a textured tread band across the contact patch
 			_add(w, 0, 0, 0, ShapeKit.tyre(0.335, 0.24), m["rubber"], Vector3(0, 0, PI / 2.0))
 			_add(w, 0, 0, 0, _cyl(0.34, 0.17, 18), ShapeKit.tmat("tyre", Color(0.1, 0.1, 0.11), ShapeKit.tread(), Vector3(6, 1, 1), 0.92), Vector3(0, 0, PI / 2.0))
-			if sporty:
-				# rally wheel: chrome rim, dark face, small centre cap
-				_add(w, sx * 0.125, 0, 0, _cyl(0.24, 0.03, 14), chrome, Vector3(0, 0, PI / 2.0))
-				_add(w, sx * 0.14, 0, 0, CarKit.hub(0.19, 5, "rally"), dark, Vector3(0, 0 if sx > 0 else PI, 0))
-			else:
-				if style == "buick":  # whitewall tyres
-					_add(w, 0, 0, 0, _cyl(0.3, 0.244, 18), m["stripe"], Vector3(0, 0, PI / 2.0))
-				_add(w, sx * 0.125, 0, 0, CarKit.hub(0.2, 5, "cap"), chrome, Vector3(0, 0 if sx > 0 else PI, 0))
+			if style == "buick":  # whitewall tyres
+				_add(w, 0, 0, 0, _cyl(0.29, 0.244, 18), m["stripe"], Vector3(0, 0, PI / 2.0))
+			var rr := 0.235 if style == "buick" else 0.255
+			var spn := 5 if sporty else 7
+			_add(w, sx * 0.108, 0, 0, _cyl(rr - 0.01, 0.034, 18), dark, Vector3(0, 0, PI / 2.0))  # dished well
+			_add(w, sx * 0.14, 0, 0, SupercarKit.spokes(rr, spn, "s%d" % spn), _mc("alloy", Color(0.62, 0.63, 0.68), 0.3, 0.45), Vector3(0, 0 if sx > 0 else PI, 0))
 
 
 ## Door handles, door seams and the side glass pillar details differ per body, see styles.
@@ -236,10 +234,10 @@ static func _sedan(root: Node3D, m: Dictionary) -> void:
 	var dark: Material = m["dark"]
 	CarKit.greenhouse(root, m, {"belt": 0.93, "roof": 1.5, "hb": 0.84, "hr": 0.72, "fz0": -0.97, "fz1": -0.5, "rz1": 1.25, "rz0": 1.72, "bz": 0.06, "snow": [-0.3, 1.1]})
 	for sx in [-1, 1]:
-		_add(root, sx * 0.66, 0.68, -2.31, _rbox(0.38, 0.24, 0.09, 0.04), chrome)
-		_add(root, sx * 0.66, 0.68, -2.35, _box(0.3, 0.17, 0.04), m["lens"])
-		_add(root, sx * 0.62, 0.76, 2.31, _box(0.52, 0.16, 0.06), m["tail"])
-		_add(root, sx * 0.84, 0.76, 2.305, _box(0.07, 0.14, 0.06), m["tail"])
+		_add(root, sx * 0.66, 0.68, -2.29, _rbox(0.38, 0.2, 0.08, 0.035), dark)
+		_add(root, sx * 0.66, 0.68, -2.318, _box(0.32, 0.14, 0.035), m["lens"])
+		_add(root, sx * 0.62, 0.74, 2.3, _box(0.44, 0.15, 0.04), dark)  # lamp bezel
+		_add(root, sx * 0.62, 0.74, 2.308, _box(0.4, 0.11, 0.035), m["tail"])
 	_add(root, 0, 0.64, -2.33, _box(0.9, 0.2, 0.04), chrome)
 	_add(root, 0, 0.64, -2.35, _box(0.8, 0.13, 0.03), ShapeKit.tmat("grille", Color(0.06, 0.06, 0.07), ShapeKit.slats(), Vector3(1, 3, 1), 0.5, 0.4))
 	_seams(root, m, [-0.62, 0.06, 1.05])
@@ -261,7 +259,7 @@ static func _buick(root: Node3D, m: Dictionary) -> void:
 		_add(root, sx * 0.7, 0.8, -2.34, _box(0.26, 0.08, 0.04), m["lens"])
 		_add(root, sx * 0.7, 0.62, -2.3, _rbox(0.32, 0.12, 0.09, 0.035), chrome)
 		_add(root, sx * 0.7, 0.62, -2.34, _box(0.26, 0.08, 0.04), m["lens"])
-		_add(root, sx * 0.8, 0.77, 2.28, _box(0.38, 0.2, 0.06), m["tail"])
+		_add(root, sx * 0.68, 0.76, 2.305, _box(0.36, 0.13, 0.04), m["tail"])
 	_side(m, -2.15, 2.15, 0.84, 0.885, chrome, 0.009)  # second chrome strip
 	# waterfall grille: chrome surround with vertical slats
 	_add(root, 0, 0.72, -2.31, _box(0.62, 0.34, 0.05), chrome)
@@ -288,7 +286,7 @@ static func _cutlass(root: Node3D, m: Dictionary) -> void:
 			_add(root, sx * off, 0.7, -2.345, _cyl(0.08, 0.04, 14), m["lens"], Vector3(PI / 2.0, 0, 0))
 		# triple tail lamps each side
 		for k in 3:
-			_add(root, sx * (0.38 + 0.26 * k), 0.78, 2.32, _box(0.22, 0.14, 0.05), m["tail"])
+			_add(root, sx * (0.36 + 0.21 * k), 0.76, 2.307, _box(0.19, 0.1, 0.035), m["tail"])
 		# bonnet stripes
 		_top(m, -2.24, -1.06, sx * 0.15, sx * 0.29, stripe, 0.014)
 	_add(root, 0, 0.62, -2.33, _box(0.5, 0.2, 0.04), ShapeKit.tmat("grille", Color(0.06, 0.06, 0.07), ShapeKit.slats(), Vector3(1, 3, 1), 0.5, 0.4))  # narrow split grille
@@ -308,9 +306,9 @@ static func _wagon(root: Node3D, m: Dictionary) -> void:
 	var wood: Material = m["wood"]
 	CarKit.greenhouse(root, m, {"belt": 0.93, "roof": 1.5, "hb": 0.84, "hr": 0.72, "fz0": -0.97, "fz1": -0.55, "rz1": 2.1, "rz0": 2.24, "bz": 0.0, "bz2": 1.2, "snow": [-0.3, 2.0]})
 	for sx in [-1, 1]:
-		_add(root, sx * 0.66, 0.68, -2.31, _rbox(0.38, 0.24, 0.09, 0.04), chrome)
-		_add(root, sx * 0.66, 0.68, -2.35, _box(0.3, 0.17, 0.04), m["lens"])
-		_add(root, sx * 0.8, 0.72, 2.32, _box(0.1, 0.34, 0.06), m["tail"])  # tall vertical tail lamps
+		_add(root, sx * 0.66, 0.68, -2.29, _rbox(0.38, 0.2, 0.08, 0.035), dark)
+		_add(root, sx * 0.66, 0.68, -2.318, _box(0.32, 0.14, 0.035), m["lens"])
+		_add(root, sx * 0.79, 0.72, 2.305, _box(0.1, 0.3, 0.04), m["tail"])  # tall vertical tail lamps
 		_add(root, sx * 0.6, 1.555, 0.7, _box(0.03, 0.035, 2.0), dark)  # roof rails
 
 	_side(m, -1.9, 2.05, 0.55, 0.69, wood, 0.007)  # woodgrain side panel
@@ -387,7 +385,7 @@ static func _pickup(root: Node3D, m: Dictionary, plow: bool) -> void:
 	for sx in [-1, 1]:
 		# bed: side walls, wheel humps, tail lamps
 		_add(root, sx * 0.68, 0.99, 1.5, _rbox(0.24, 0.14, 0.8, 0.07), trim)
-		_add(root, sx * 0.8, 0.82, 2.32, _box(0.12, 0.22, 0.06), m["tail"])
+		_add(root, sx * 0.8, 0.8, 2.305, _box(0.11, 0.2, 0.04), m["tail"])
 		_add(root, sx * 0.7, 0.68, -2.31, _cyl(0.12, 0.07, 14), chrome, Vector3(PI / 2.0, 0, 0))
 		_add(root, sx * 0.7, 0.68, -2.345, _cyl(0.09, 0.04, 14), m["lens"], Vector3(PI / 2.0, 0, 0))
 	_add(root, 0, 0.945, 1.67, _box(1.5, 0.02, 1.12), dark)  # bedliner
@@ -454,45 +452,157 @@ static func _police_kit(root: Node3D, m: Dictionary) -> void:
 	b.name = "LightBlue"
 
 
+## Interior parts are collected per material and baked into one shared mesh each, so detail is cheap.
+## Primitives only (box / cylinder) so their vertex formats match when merged.
+static func _part(bag: Dictionary, mat: Material, size: Vector3, pos: Vector3, rot := Vector3.ZERO) -> void:
+	if not bag.has(mat):
+		bag[mat] = []
+	bag[mat].append([CharacterBuilder.box(size), Transform3D(Basis.from_euler(rot), pos)])
+
+
+static func _rod(bag: Dictionary, mat: Material, r: float, h: float, pos: Vector3, rot := Vector3.ZERO) -> void:
+	if not bag.has(mat):
+		bag[mat] = []
+	bag[mat].append([_cyl(r, h, 8), Transform3D(Basis.from_euler(rot), pos)])
+
+
+static func _bake(parent: Node3D, bag: Dictionary, key: String) -> void:
+	var n := 0
+	for mat: Material in bag:
+		var k := "int%s|%d" % [key, n]
+		if not _mesh_cache.has(k):
+			var st := SurfaceTool.new()
+			for p: Array in bag[mat]:
+				st.append_from(p[0], 0, p[1])
+			_mesh_cache[k] = st.commit()
+		CharacterBuilder.mesh(parent, _mesh_cache[k], Vector3.ZERO, mat)
+		n += 1
+
+
 ## US layout: the driver sits on the LEFT (-X, the car faces -Z), the steering
 ## wheel is in front of that seat and the passenger seat is on the right.
 ## Adds seats, dash, a spinning wheel ("SteeringWheel") and the radio display.
-static func _interior(root: Node3D, police: bool, style := "sedan") -> void:
-	var seat := ShapeKit.tmat("seat", Color(0.26, 0.23, 0.22), ShapeKit.weave(), Vector3(6, 6, 6), 0.95)
-	var dash := _m(Color(0.12, 0.12, 0.14), 0.8)
+## seed picks the per-car extras (upholstery, dice, coffee, freshener).
+static func _interior(root: Node3D, police: bool, style := "sedan", seed := 0) -> void:
+	var tone := seed % 3
+	var seat := ShapeKit.tmat("seat%d" % tone, [Color(0.26, 0.23, 0.22), Color(0.36, 0.11, 0.1), Color(0.45, 0.34, 0.22)][tone], ShapeKit.weave(), Vector3(6, 6, 6), 0.95)
+	var seam := _mc("seam", Color(0.07, 0.06, 0.055), 0.9)
+	var dash := _mc("intdash", Color(0.12, 0.12, 0.14), 0.8)
+	var panel := ShapeKit.tmat("panel", Color(0.2, 0.19, 0.2), ShapeKit.weave(), Vector3(4, 4, 4), 0.85)
+	var floorm := _mc("floor", Color(0.08, 0.08, 0.09), 0.95)
+	var mat := _mc("floormat", Color(0.17, 0.05, 0.05), 1.0)
+	var chrome := _mc("intchrome", Color(0.7, 0.7, 0.74), 0.25, 0.8)
+	var lit := _mc("gauges", Color(0.9, 0.7, 0.3), 0.4, 0.0, 0.5)
+	var needle := _mc("needle", Color(1.0, 0.15, 0.05), 0.4, 0.0, 1.6)
+	var muscle := style == "muscle"
+	var bench := style != "pickup" and style != "plow"  # a pickup has no rear bench: the bed sits there
+	# the muscle car's screen is raked far back: dash and mirror move inboard to stay under the glass
+	var dz := 0.12 if muscle else 0.0
+	var dy := -0.05 if muscle else 0.0
+	var dice := not police and seed % 4 == 0
+	var coffee := police or (seed >> 3) % 3 == 0
+	var bag := {}
 	for sx in [-0.45, 0.45]:
-		CharacterBuilder.mesh(root, CharacterBuilder.box(Vector3(0.5, 0.12, 0.5)), Vector3(sx, 0.45, 0.25), seat)
-		CharacterBuilder.mesh(root, CharacterBuilder.box(Vector3(0.5, 0.6, 0.12)), Vector3(sx, 0.75, 0.55), seat)
-	CharacterBuilder.mesh(root, CharacterBuilder.box(Vector3(1.54, 0.22, 0.34)), Vector3(0, 0.88, -0.69), dash)
-	var radio := CharacterBuilder.mesh(root, CharacterBuilder.box(Vector3(0.34, 0.1, 0.04)), Vector3(0.05, 1.0, -0.51), _m(Color(0.2, 0.9, 0.5), 0.3))
+		_part(bag, seat, Vector3(0.44, 0.12, 0.5), Vector3(sx, 0.45, 0.25))
+		_part(bag, seat, Vector3(0.38, 0.56, 0.1), Vector3(sx, 0.75, 0.55))
+		for e in [-1, 1]:
+			_part(bag, seat, Vector3(0.07, 0.16, 0.5), Vector3(sx + e * 0.22, 0.47, 0.25))  # thigh bolsters
+			_part(bag, seat, Vector3(0.08, 0.54, 0.16), Vector3(sx + e * 0.215, 0.74, 0.53))  # back bolsters
+			_part(bag, seam, Vector3(0.012, 0.012, 0.46), Vector3(sx + e * 0.09, 0.515, 0.23))
+			_part(bag, seam, Vector3(0.012, 0.46, 0.012), Vector3(sx + e * 0.09, 0.75, 0.606))  # stitched back, seen from behind
+			_part(bag, chrome, Vector3(0.022, 0.08, 0.022), Vector3(sx + e * 0.07, 1.06, 0.57))  # headrest posts
+		_part(bag, seat, Vector3(0.28, 0.14, 0.11), Vector3(sx, 1.14, 0.57))
+		_part(bag, seam, Vector3(0.3, 0.012, 0.012), Vector3(sx, 0.98, 0.606))
+		_part(bag, mat, Vector3(0.5, 0.012, 0.44), Vector3(sx, 0.389, -0.3))
+	# dashboard: body, padded lip, vents, glovebox, gauge binnacle, radio stack
+	_part(bag, dash, Vector3(1.54, 0.22, 0.34), Vector3(0, 0.88 + dy, -0.69 + dz))
+	_part(bag, seam, Vector3(1.54, 0.035, 0.05), Vector3(0, 0.985 + dy, -0.53 + dz))
+	for x in [-0.7, -0.16, 0.26, 0.7]:
+		_part(bag, seam, Vector3(0.11, 0.05, 0.02), Vector3(x, 0.93 + dy, -0.512 + dz))
+	_part(bag, chrome, Vector3(0.09, 0.014, 0.012), Vector3(0.48, 0.86 + dy, -0.51 + dz))
+	_part(bag, dash, Vector3(0.36, 0.16, 0.09), Vector3(-0.45, 1.05 + dy, -0.585 + dz))
+	_part(bag, lit, Vector3(0.3, 0.08, 0.02), Vector3(-0.45, 1.07 + dy, -0.532 + dz))
+	for x in [-0.52, -0.38]:
+		_rod(bag, seam, 0.036, 0.008, Vector3(x, 1.07 + dy, -0.507 + dz), Vector3(PI / 2.0, 0, 0))
+		_part(bag, needle, Vector3(0.008, 0.038, 0.006), Vector3(x + 0.009, 1.08 + dy, -0.494 + dz), Vector3(0, 0, -0.8 if x < -0.45 else 0.6))
+	for x in [-0.14, 0.24]:
+		_rod(bag, chrome, 0.018, 0.035, Vector3(x, 1.0 + dy, -0.505 + dz), Vector3(PI / 2.0, 0, 0))  # radio knobs
+	_part(bag, dash, Vector3(0.44, 0.1, 0.04), Vector3(0.05, 1.0 + dy, -0.535 + dz))
+	_part(bag, dash, Vector3(0.24, 0.3, 0.18), Vector3(0, 0.68, -0.45))
+	# centre console, shifter, cup holders, pedals, column
+	_part(bag, dash, Vector3(0.22, 0.18, 0.74), Vector3(0, 0.55, 0.0))
+	_part(bag, seat, Vector3(0.18, 0.06, 0.24), Vector3(0, 0.67, 0.36))  # lid / armrest
+	_rod(bag, chrome, 0.016, 0.18, Vector3(0, 0.72, -0.16), Vector3(-0.25, 0, 0))
+	_part(bag, seam, Vector3(0.06, 0.05, 0.06), Vector3(0, 0.82, -0.185))
+	for x in [-0.56, -0.45, -0.33]:
+		_part(bag, chrome, Vector3(0.06 if x < -0.5 else 0.075, 0.11, 0.02), Vector3(x, 0.47, -0.68), Vector3(-0.5, 0, 0))
+	_rod(bag, dash, 0.025, 0.34, Vector3(-0.45, 0.93, -0.47), Vector3(1.2, 0, 0))
+	if coffee:
+		var cup := _mc("cup", Color(0.9, 0.87, 0.8), 0.7)
+		_rod(bag, cup, 0.038, 0.11, Vector3(0, 0.695, 0.09))
+		_rod(bag, seam, 0.041, 0.018, Vector3(0, 0.759, 0.09))
+	# floor, door cards with armrests, handles and speakers
+	_part(bag, floorm, Vector3(1.6, 0.04, 2.7), Vector3(0, 0.36, 0.5))
+	for sx in [-1, 1]:
+		_part(bag, panel, Vector3(0.04, 0.4, 1.9), Vector3(sx * 0.8, 0.72, 0.4))
+		_part(bag, seat, Vector3(0.08, 0.07, 0.7), Vector3(sx * 0.745, 0.74, 0.2))
+		_part(bag, chrome, Vector3(0.025, 0.025, 0.13), Vector3(sx * 0.768, 0.85, -0.12))
+		_part(bag, seam, Vector3(0.02, 0.16, 0.22), Vector3(sx * 0.773, 0.63, -0.38))
+		_part(bag, chrome, Vector3(0.02, 0.015, 1.7), Vector3(sx * 0.775, 0.915, 0.42))
+	if bench:
+		_part(bag, seat, Vector3(1.5, 0.12, 0.5), Vector3(0, 0.45, 1.15))
+		_part(bag, seat, Vector3(1.5, 0.6, 0.1), Vector3(0, 0.8, 1.45))
+		for x in [-0.25, 0.25]:
+			_part(bag, seam, Vector3(0.014, 0.5, 0.012), Vector3(x, 0.82, 1.394))
+		for x in [-0.48, 0.48]:
+			_part(bag, seat, Vector3(0.24, 0.09, 0.09), Vector3(x, 1.12, 1.45))
+		if style != "wagon":  # parcel shelf with speakers under the rear window
+			_part(bag, panel, Vector3(1.2, 0.03, 0.16), Vector3(0, 0.972, 1.57))
+			for x in [-0.4, 0.4]:
+				_rod(bag, seam, 0.065, 0.014, Vector3(x, 0.996, 1.57))
+	# rear-view mirror on its stalk, with dice or an air freshener
+	var mz := -0.1 if muscle else -0.55
+	var my := 1.33 if muscle else 1.38
+	_part(bag, dash, Vector3(0.22, 0.06, 0.04), Vector3(0, my, mz))
+	_part(bag, dash, Vector3(0.02, 0.05, 0.02), Vector3(0, my + 0.045, mz))
+	_part(bag, chrome, Vector3(0.19, 0.04, 0.008), Vector3(0, my, mz + 0.026))
+	if dice:
+		var fuzz := _mc("dice", Color(0.95, 0.95, 0.92), 1.0)
+		for e in [-1, 1]:
+			var drop := 0.14 if e < 0 else 0.17
+			var p := Vector3(e * 0.045, my - drop, mz + 0.04)
+			_part(bag, seam, Vector3(0.006, drop - 0.03, 0.006), Vector3(p.x, my - drop * 0.5, p.z))
+			_part(bag, fuzz, Vector3(0.055, 0.055, 0.055), p, Vector3(0, e * 0.4, e * 0.25))
+			_part(bag, seam, Vector3(0.012, 0.012, 0.075), p, Vector3(0, e * 0.4, e * 0.25))  # pips front and back
+	else:
+		var fc := (seed >> 5) % 3
+		var fresh := _mc("freshener%d" % fc, [Color(0.2, 0.8, 0.3), Color(0.95, 0.8, 0.1), Color(0.9, 0.3, 0.6)][fc], 0.6)
+		_part(bag, seam, Vector3(0.006, 0.06, 0.006), Vector3(0.05, my - 0.05, mz + 0.035))
+		_part(bag, fresh, Vector3(0.05, 0.09, 0.01), Vector3(0.05, my - 0.12, mz + 0.035))
+	_bake(root, bag, "%s|%d|%s%s%s%d" % [style, tone, police, dice, coffee, (seed >> 5) % 3])
+	if style == "muscle":
+		dy += 0.07   # clear of the raked cowl so 101.7 stays readable
+	var radio := _add(root, 0.05, 1.0 + dy, -0.51 + dz, _box(0.3, 0.08, 0.03), _mc("radioscreen", Color(0.2, 0.9, 0.5), 0.3, 0.0, 0.6))
 	radio.name = "RadioDisplay"
-	var lab := CharacterBuilder.label(root, "101.7", Vector3(0.05, 1.0, -0.485), 0.1, Color(0, 0.15, 0.05))
+	var lab := CharacterBuilder.label(root, "101.7", Vector3(0.05, 1.0 + dy, -0.484 + dz), 0.075, Color(0, 0.15, 0.05))
 	lab.outline_size = 0
 	lab.name = "RadioLabel"
-	# floor, door panels, headrests, rear bench, rear-view mirror, steering column
-	var cloth: Material = seat
-	var panel := ShapeKit.tmat("panel", Color(0.2, 0.19, 0.2), ShapeKit.weave(), Vector3(4, 4, 4), 0.85)
-	_add(root, 0, 0.36, 0.5, _box(1.6, 0.04, 2.7), _mc("floor", Color(0.08, 0.08, 0.09), 0.95))
-	for sx in [-1, 1]:
-		_add(root, sx * 0.8, 0.72, 0.4, _box(0.04, 0.4, 1.9), panel)
-	for sx in [-0.45, 0.45]:
-		_add(root, sx, 1.1, 0.57, _box(0.3, 0.16, 0.08), cloth)
-	if style != "pickup" and style != "plow":  # a pickup has no rear bench: the bed sits there
-		_add(root, 0, 0.45, 1.15, _box(1.5, 0.12, 0.5), cloth)
-		_add(root, 0, 0.8, 1.45, _box(1.5, 0.6, 0.1), cloth)
-	_add(root, 0, 0.55, 0.1, _box(0.2, 0.18, 0.7), dash)  # centre console
-	_add(root, 0, 1.38, -0.55, _box(0.22, 0.06, 0.04), dash)  # rear-view mirror
-	_add(root, -0.45, 0.92, -0.45, _cyl(0.02, 0.3, 6), dash, Vector3(0.9, 0, 0))
-	_add(root, -0.45, 1.1, -0.53, _box(0.3, 0.07, 0.02), _mc("gauges", Color(0.9, 0.7, 0.3), 0.4, 0.0, 0.5))  # lit gauge cluster
-	_add(root, 0.1, 1.28, -0.55, _box(0.04, 0.12, 0.01), _mc("freshener", Color(0.2, 0.8, 0.3), 0.6))  # hanging air freshener
 	var pivot := Node3D.new()
 	pivot.name = "SteeringWheel"
 	pivot.position = Vector3(-0.45, 1.0, -0.38)
 	pivot.rotation.x = -0.45
 	root.add_child(pivot)
-	var rim := TorusMesh.new()
-	rim.inner_radius = 0.13
-	rim.outer_radius = 0.18
-	CharacterBuilder.mesh(pivot, rim, Vector3.ZERO, _m(Color(0.08, 0.08, 0.08), 0.6), Vector3(PI / 2.0, 0, 0))
-	CharacterBuilder.mesh(pivot, CharacterBuilder.box(Vector3(0.3, 0.03, 0.03)), Vector3.ZERO, _m(Color(0.6, 0.6, 0.65), 0.4))
-	CharacterBuilder.mesh(pivot, CharacterBuilder.box(Vector3(0.05, 0.05, 0.05)), Vector3(0, 0.15, 0), _m(Color(0.9, 0.2, 0.2), 0.4))  # top marker
+	if not _mesh_cache.has("wheelrim"):
+		var rim := TorusMesh.new()
+		rim.inner_radius = 0.135
+		rim.outer_radius = 0.175
+		rim.rings = 24
+		rim.ring_segments = 8
+		_mesh_cache["wheelrim"] = rim
+	CharacterBuilder.mesh(pivot, _mesh_cache["wheelrim"], Vector3.ZERO, _mc("wheelrim", Color(0.08, 0.08, 0.08), 0.6), Vector3(PI / 2.0, 0, 0))
+	var spk := {}
+	for a in [PI / 2.0, -PI / 2.0, PI]:  # left, right and bottom spokes
+		_part(spk, chrome, Vector3(0.028, 0.14, 0.018), Vector3(-sin(a) * 0.075, cos(a) * 0.075, 0), Vector3(0, 0, a))
+	_rod(spk, dash, 0.05, 0.04, Vector3.ZERO, Vector3(PI / 2.0, 0, 0))  # horn pad
+	_part(spk, needle, Vector3(0.04, 0.04, 0.046), Vector3(0, 0.154, 0))  # top marker
+	_bake(pivot, spk, "spokes")

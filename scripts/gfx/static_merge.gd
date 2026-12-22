@@ -52,7 +52,8 @@ static func apply(wb: Node3D) -> void:
 		if n is MeshInstance3D:
 			m._skip[n.get_instance_id()] = true
 	for c in wb.get_children():
-		m._walk(c, Transform3D.IDENTITY, null, Transform3D.IDENTITY)
+		if not c.is_queued_for_deletion():   # thrown-away scenery must not come back as merged geometry
+			m._walk(c, Transform3D.IDENTITY, null, Transform3D.IDENTITY)
 	m._flush(wb)
 
 

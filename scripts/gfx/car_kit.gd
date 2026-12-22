@@ -89,8 +89,8 @@ static func _greenhouse(d: Dictionary, pil: Material, roofm: Material, liner: Ma
 		var bz: float = d.get(k, INF)
 		if bz < 100.0:
 			pillars.append(bz)
-			zs.append_array([bz - 0.045, bz + 0.045])
-	var cfrom: float = rz1 - 0.06 - float(d.get("cwide", 0.0)) * 8.0
+			zs.append_array([bz - 0.062, bz + 0.062])
+	var cfrom: float = rz1 - 0.17 - float(d.get("cwide", 0.0)) * 8.0
 	cfrom = minf(cfrom, lerpf(rz1, rz0, 0.2))
 	zs.append(cfrom)
 	zs.sort()
@@ -114,8 +114,8 @@ static func _greenhouse(d: Dictionary, pil: Material, roofm: Material, liner: Ma
 		var xr := lerpf(hb, hr, h)
 		var mid := lerpf(hb, (hb + hr) * 0.5 + 0.03, h)
 		var half := [
-			Vector2(hb, belt), Vector2(mid, belt + rise * 0.55), Vector2(xr, belt + maxf(rise - 0.055, 0.0)),
-			Vector2(xr - 0.065, belt + rise), Vector2(xr * 0.55, belt + rise + 0.036), Vector2(0, belt + rise + 0.05),
+			Vector2(hb, belt), Vector2(mid, belt + rise * 0.55), Vector2(xr, belt + maxf(rise - 0.075, 0.0)),
+			Vector2(xr - 0.095, belt + rise), Vector2(xr * 0.55, belt + rise + 0.036), Vector2(0, belt + rise + 0.05),
 		]
 		var ring := []
 		for i in 6:
@@ -139,7 +139,7 @@ static func _greenhouse(d: Dictionary, pil: Material, roofm: Material, liner: Ma
 			if hj < 2:
 				var post := zm > cfrom
 				for bz: float in pillars:
-					post = post or absf(zm - bz) < 0.045
+					post = post or absf(zm - bz) < 0.062
 				if not post:
 					glassy = "GlassR" if j < 5 else "GlassL"
 			elif hj >= 3:

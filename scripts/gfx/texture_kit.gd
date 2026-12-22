@@ -67,10 +67,10 @@ static func chrome() -> StandardMaterial3D:
 static func chrome_mat() -> StandardMaterial3D:
 	var k := "chromebright"
 	if not _mats.has(k):
-		var m := _make("chrome", Color(1.5, 1.5, 1.55), Vector3.ONE, 0.22, 0.15)
+		var m := _make("chrome", Color(0.95, 0.96, 1.0), Vector3.ONE, 0.22, 0.45)
 		m.emission_enabled = true
 		m.emission = Color(0.55, 0.57, 0.62)
-		m.emission_energy_multiplier = 0.6
+		m.emission_energy_multiplier = 0.3
 		_mats[k] = m
 	return _mats[k]
 

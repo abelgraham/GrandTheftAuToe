@@ -85,6 +85,7 @@ func _empty_car(g: Node) -> void:
 
 func _foot_chase(g: Node) -> void:
 	print("--- B: foot officer smoothness")
+	g.player.combat_locked = true   # armed officers now stop to aim from one star; this check is about walking
 	_clear_units()
 	await create_timer(0.3).timeout
 	g.player.teleport_to(Vector3(46, 0.1, -5))

@@ -89,8 +89,8 @@ static func _wheel(root: Node3D, m: Dictionary, sx: int, sz: float, front: bool,
 	var ax := Vector3(0, 0, PI / 2.0)
 	VehicleBuilder._add(wh, 0, 0, 0, ShapeKit.tyre(0.335, w), m["rubber"], ax)
 	VehicleBuilder._add(wh, 0, 0, 0, VehicleBuilder._cyl(0.34, w - 0.06, 18), ShapeKit.tmat("tyre", Color(0.1, 0.1, 0.11), ShapeKit.tread(), Vector3(6, 1, 1), 0.92), ax)
-	VehicleBuilder._add(wh, sx * 0.0, 0, 0, VehicleBuilder._cyl(0.225, w * 0.55, 14), m["dark"], ax)  # dished barrel
-	VehicleBuilder._add(wh, sx * (w * 0.5 - 0.035), 0, 0, spokes(0.235, spoke_n, "s%d" % spoke_n), rim, Vector3(0, 0 if sx > 0 else PI, 0))
+	VehicleBuilder._add(wh, sx * 0.0, 0, 0, VehicleBuilder._cyl(0.245, w * 0.55, 16), m["dark"], ax)  # dished barrel
+	VehicleBuilder._add(wh, sx * (w * 0.5 - 0.035), 0, 0, spokes(0.258, spoke_n, "s%d" % spoke_n), rim, Vector3(0, 0 if sx > 0 else PI, 0))
 	if lod:
 		return
 	# brake disc, visible between the spokes
@@ -203,6 +203,29 @@ static func _gt_interior(root: Node3D, m: Dictionary) -> void:
 	A._add(root, 0, 0.45, 0.2, A._box(0.2, 0.14, 1.0), A._mc("dashgt", Color(0.07, 0.07, 0.08), 0.6))  # tunnel
 	A._add(root, -0.42, 0.88, -0.44, A._box(0.34, 0.1, 0.04), A._mc("gauges", Color(0.9, 0.7, 0.3), 0.4, 0.0, 0.5))
 	A._add(root, 0, 1.22, -0.18, A._box(0.2, 0.05, 0.04), A._mc("dashgt", Color(0.07, 0.07, 0.08), 0.6))   # mirror
+	# bolsters, stitching, door cards, shifter, pedals, vents and lit needles, baked per material
+	var bag := {}
+	var dk := VehicleBuilder._mc("dashgt", Color(0.07, 0.07, 0.08), 0.6)
+	var alu := VehicleBuilder._mc("intchrome", Color(0.7, 0.7, 0.74), 0.25, 0.8)
+	var needle := VehicleBuilder._mc("needle", Color(1.0, 0.15, 0.05), 0.4, 0.0, 1.6)
+	for sx in [-0.42, 0.42]:
+		for e in [-1, 1]:
+			A._part(bag, seat, Vector3(0.08, 0.15, 0.55), Vector3(sx + e * 0.22, 0.36, 0.42))
+			A._part(bag, seat, Vector3(0.08, 0.46, 0.16), Vector3(sx + e * 0.22, 0.58, 0.69), Vector3(0.22, 0, 0))
+			A._part(bag, trim, Vector3(0.014, 0.44, 0.012), Vector3(sx + e * 0.08, 0.59, 0.779), Vector3(0.22, 0, 0))
+	for sx in [-1, 1]:
+		A._part(bag, dk, Vector3(0.04, 0.3, 1.2), Vector3(sx * 0.77, 0.55, 0.15))  # door cards
+		A._part(bag, trim, Vector3(0.07, 0.05, 0.5), Vector3(sx * 0.73, 0.6, 0.15))
+	A._rod(bag, alu, 0.016, 0.16, Vector3(0, 0.59, 0.0), Vector3(-0.25, 0, 0))  # shifter
+	A._part(bag, trim, Vector3(0.055, 0.05, 0.055), Vector3(0, 0.68, -0.022))
+	for x in [-0.5, -0.36]:
+		A._part(bag, alu, Vector3(0.07, 0.1, 0.02), Vector3(x, 0.36, -0.5), Vector3(-0.5, 0, 0))
+	for x in [-0.7, -0.22, 0.22, 0.7]:
+		A._rod(bag, alu, 0.033, 0.02, Vector3(x, 0.74, -0.245), Vector3(PI / 2.0, 0, 0))  # round vents
+	for x in [-0.5, -0.34]:
+		A._part(bag, needle, Vector3(0.008, 0.045, 0.006), Vector3(x, 0.885, -0.407), Vector3(0, 0, -0.7 if x < -0.42 else 0.5))
+	A._part(bag, dk, Vector3(0.36, 0.1, 0.08), Vector3(-0.42, 0.84, -0.49))  # binnacle under the gauges
+	A._bake(root, bag, "gt")
 	var radio := A._add(root, 0.0, 0.8, -0.24, A._box(0.3, 0.07, 0.03), A._mc("radiogt", Color(0.2, 0.9, 0.5), 0.3))
 	radio.name = "RadioDisplay"
 	var lab := CharacterBuilder.label(root, "101.7", Vector3(0.0, 0.8, -0.222), 0.08, Color(0, 0.15, 0.05))
@@ -248,9 +271,9 @@ static func _muscle(root: Node3D, m: Dictionary, interior: bool) -> void:
 	for sx in [-1, 1]:
 		for sz in [-1.4, 1.5]:
 			var front: bool = sz < 0.0
-			_wheel(root, m, sx, sz, front, 0.26 if front else 0.34, 5, m["chrome"], m["caliper_mu"], 0.93, not interior)
+			_wheel(root, m, sx, sz, front, 0.26 if front else 0.34, 5, m["alloy"], m["caliper_mu"], 0.93, not interior)
 	A._add(root, 0, 0.28, -2.24, A._rbox(1.7, 0.07, 0.3, 0.03), dark)                              # chin spoiler
 	for sx in [-1, 1]:
 		_lampmesh(root, "ReverseLamp", sx * 0.35, 0.52, 2.34, A._box(0.1, 0.05, 0.02), m["revm"])
 	if interior:
-		A._interior(root, false, "cutlass")
+		A._interior(root, false, "muscle", absi(hash(m["body"].albedo_color.to_html())))

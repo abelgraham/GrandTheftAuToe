@@ -291,7 +291,7 @@ func _buildings() -> void:
 		var n_unlit := _unlit.size()
 		var sk := _building(cos(a) * r, sin(a) * r, 16, _rng.randf_range(20, 42), 16, Color(0.25, 0.3, 0.4), "", "s", false)
 		if west:
-			sk.queue_free()
+			sk.free()   # now, not later: the mesh merge would otherwise bake this ghost tower into the road
 			_lit.resize(n_lit)
 			_unlit.resize(n_unlit)
 
@@ -694,7 +694,10 @@ func _props() -> void:
 	# snow piles (plow berms)
 	for p in [Vector3(-50, 0, -10), Vector3(-10, 0, -11), Vector3(51, 0, -12),
 			Vector3(15, 0, 17), Vector3(-50, 0, 32), Vector3(12, 0, -12)]:
-		var pile := CharacterBuilder.mesh(self, CharacterBuilder.sphere(1.6), p + Vector3(0, 0.2, 0), _mat(Color(0.82, 0.86, 0.92), 1.0))
+		var pile := Node3D.new()   # its transform below shapes the pile; the drawn snow is crushable
+		add_child(pile)
+		pile.position = p + Vector3(0, 0.2, 0)
+		(func() -> void: SnowPiles.of(self).add(Transform3D(pile.basis.scaled_local(Vector3.ONE * 3.2), pile.position), Color(0.82, 0.86, 0.92))).call_deferred()
 		pile.scale = Vector3(1.4, 0.55, 1.0)
 		pile.add_to_group("plow_berms")
 	# billboard

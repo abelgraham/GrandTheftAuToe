@@ -19,23 +19,23 @@ const LAST := 10
 static func spec(style: String) -> Dictionary:
 	var d := {
 		"deck": [[-2.29, 0.82], [-2.14, 0.89], [-1.6, 0.93], [-1.0, 0.94], [1.6, 0.94], [2.05, 0.95], [2.29, 0.89]],
-		"width": [[-2.29, 0.8], [-2.2, 0.885], [-2.0, 0.93], [-1.4, 0.945], [0.0, 0.95], [1.5, 0.945], [2.1, 0.92], [2.29, 0.82]],
-		"floor": 0.32, "wheels": [-1.4, 1.5], "R": 0.43, "flare": [0.045, 0.045], "well": 0.68,
-		"fz0": -0.97, "rz0": 1.72, "d0": -0.92, "d1": 1.05, "crown": 0.045, "bed": [],
+		"width": [[-2.29, 0.89], [-2.2, 0.925], [-2.0, 0.94], [-1.4, 0.945], [0.0, 0.95], [1.5, 0.945], [2.1, 0.94], [2.29, 0.9]],
+		"floor": 0.27, "wheels": [-1.4, 1.5], "R": 0.40, "flare": [0.03, 0.03], "well": 0.68,
+		"fz0": -0.97, "rz0": 1.72, "d0": -0.92, "d1": 1.05, "crown": 0.022, "bed": [],
 	}
 	match style:
 		"buick":
 			d.merge({"deck": [[-2.29, 0.9], [-2.16, 0.95], [-1.2, 0.965], [1.7, 0.965], [2.12, 0.955], [2.29, 0.9]],
-				"width": [[-2.29, 0.87], [-2.22, 0.92], [-2.05, 0.945], [0.0, 0.955], [2.1, 0.94], [2.29, 0.87]],
+				"width": [[-2.29, 0.91], [-2.22, 0.935], [-2.05, 0.945], [0.0, 0.955], [2.1, 0.945], [2.29, 0.91]],
 				"crown": 0.03, "rz0": 1.64, "fz0": -1.0, "d0": -0.95, "d1": 1.1}, true)
 		"cutlass":
 			d.merge({"deck": [[-2.29, 0.77], [-2.12, 0.83], [-1.6, 0.9], [-1.0, 0.945], [1.6, 0.95], [2.1, 0.98], [2.29, 0.91]],
-				"flare": [0.04, 0.06], "rz0": 2.0, "fz0": -1.05, "d0": -0.95, "d1": 0.95, "crown": 0.05}, true)
+				"flare": [0.03, 0.045], "rz0": 2.0, "fz0": -1.05, "d0": -0.95, "d1": 0.95, "crown": 0.05}, true)
 		"wagon":
 			d.merge({"rz0": 2.2, "d1": 1.2}, true)
 		"pickup", "plow":
 			d.merge({"deck": [[-2.29, 0.9], [-2.16, 0.98], [-1.7, 1.005], [-1.05, 1.0], [-0.9, 0.93], [2.29, 0.93]],
-				"flare": [0.055, 0.055], "rz0": 1.0, "fz0": -1.0, "d0": -0.95, "d1": 0.98, "crown": 0.04,
+				"floor": 0.32, "flare": [0.045, 0.045], "rz0": 1.0, "fz0": -1.0, "d0": -0.95, "d1": 0.98, "crown": 0.04,
 				"bed": [1.1, 2.24, 1.17]}, true)
 		"gt":
 			d.merge({"deck": [[-2.3, 0.54], [-2.18, 0.625], [-1.5, 0.69], [-0.6, 0.75], [0.8, 0.76], [1.5, 0.8], [1.95, 0.81], [2.27, 0.76]],
@@ -44,7 +44,7 @@ static func spec(style: String) -> Dictionary:
 				"fz0": -0.6, "rz0": 1.5, "d0": -0.6, "d1": 0.75, "crown": 0.02}, true)
 		"muscle":
 			d.merge({"deck": [[-2.29, 0.82], [-2.12, 0.9], [-1.4, 0.945], [-0.6, 0.95], [1.5, 0.95], [2.1, 0.985], [2.29, 0.97]],
-				"flare": [0.04, 0.075], "fz0": -0.62, "rz0": 2.0, "d0": -0.6, "d1": 1.0, "crown": 0.04}, true)
+				"floor": 0.32, "flare": [0.035, 0.06], "fz0": -0.62, "rz0": 2.0, "d0": -0.6, "d1": 1.0, "crown": 0.04}, true)
 	return d
 
 
@@ -93,14 +93,14 @@ static func half(s: Dictionary, z: float) -> Array:
 		cr = 0.0
 	var xin := minf(float(s["well"]), w - 0.14)
 	var ym := maxf(lerpf(floor_y, yd, 0.5), yb + 0.06)
-	var ys := maxf(lerpf(floor_y, yd, 0.82), ym + 0.05)
-	var ye := maxf(yd - 0.025, ys + 0.03)
+	var ys := maxf(yd - 0.085, ym + 0.05)
+	var ye := maxf(yd - 0.022, ys + 0.03)
 	var y8 := maxf(yd + cr * 0.3, ye + 0.012 if ye > yd - 0.02 else ye)
 	var out := [
 		Vector2(0, floor_y), Vector2(xin, floor_y), Vector2(xin, yb),
-		Vector2(w - 0.055 + fl, yb), Vector2(w - 0.012 + fl, yb + 0.055), Vector2(w + fl, ym),
-		Vector2(w - 0.018 + fl * 0.5, ys), Vector2(w - 0.07 + fl * 0.2, ye),
-		Vector2(w - 0.17, y8), Vector2(w * 0.5, maxf(yd + cr * 0.8, y8 - 0.05)), Vector2(0, yd + cr),
+		Vector2(w - 0.035 + fl, yb), Vector2(w - 0.004 + fl, yb + 0.05), Vector2(w + fl, ym),
+		Vector2(w + fl * 0.35, ys), Vector2(w - 0.028 + fl * 0.1, ye),
+		Vector2(w - 0.095, y8), Vector2(w * 0.5, maxf(yd + cr * 0.8, y8 - 0.05)), Vector2(0, yd + cr),
 	]
 	var bed: Array = s["bed"]
 	if not bed.is_empty() and z > bed[0] - 0.001 and z < bed[1] + 0.001:
@@ -239,7 +239,7 @@ static func grid_normal(g: Array, i: int, j: int, j0: int, lo: int, hi: int) -> 
 		var o: Vector3 = (g[i][other_j + 1] - g[i][other_j]).normalized()
 		if own == Vector3.ZERO:
 			tr = o
-		elif o != Vector3.ZERO and own.dot(o) > 0.55:
+		elif o != Vector3.ZERO and own.dot(o) > 0.84:
 			tr = (own + o).normalized()
 	var tz: Vector3 = g[mini(i + 1, n - 1)][j] - g[maxi(i - 1, 0)][j]
 	var nn := tr.cross(tz)
@@ -318,7 +318,7 @@ static func _build(s: Dictionary, paint: Material, dark: Material, ribbons: Arra
 		var ring: Array = g[end]
 		var c := Vector3(0, (curve(s["deck"], zs[end]) + float(s["floor"])) * 0.5, zs[end])
 		var rings := [ring]
-		for f in [[0.955, 0.022], [0.86, 0.034]]:
+		for f in [[0.975, 0.02], [0.93, 0.027]]:
 			var r := []
 			for p: Vector3 in ring:
 				var q := c + (p - c) * float(f[0])
@@ -331,7 +331,7 @@ static func _build(s: Dictionary, paint: Material, dark: Material, ribbons: Arra
 			var out := Vector3(p.x - c.x, (p.y - c.y) * 1.6, 0).normalized()
 			return (out * (1.0 - lean[k]) + Vector3(0, 0, dir) * lean[k]).normalized()
 		var fwd := Vector3(0, 0, dir)
-		var tip := c + Vector3(0, 0, dir * 0.036)
+		var tip := c + Vector3(0, 0, dir * 0.029)
 		for j in segs:
 			for k in 2:
 				var a: Vector3 = rings[k][j]

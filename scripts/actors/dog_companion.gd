@@ -98,9 +98,14 @@ func distract_nearest() -> void:
 	var best: Node3D = null
 	var best_d := GameConfig.DOG_DISTRACT_RANGE
 	var busy_cops := 0
+	var errand := Missions.current_step_id() in ["distract", "grab"]
 	for n in get_tree().get_nodes_in_group("distractable"):
 		var npc := n as PedNPC
-		if npc == null:
+		if npc == null or npc is InteriorNPC:
+			continue   # people indoors are behind walls: Oz cannot reach them
+		if errand and npc.role == "lookout" and npc.global_position.distance_to(player.global_position) < GameConfig.DOG_DISTRACT_RANGE:
+			best = npc   # the job is the lookout, whoever else is strolling past
+			best_d = -1.0
 			continue
 		var d := npc.global_position.distance_to(player.global_position)
 		if d < best_d:

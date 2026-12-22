@@ -63,6 +63,7 @@ func _run() -> void:
 	_vignettes()
 	_forests()
 	_river_ice()
+	_fine_detail()
 	_flush()
 
 
@@ -335,9 +336,10 @@ func bush(p: Vector3, s := 1.0) -> void:
 
 
 func drift(p: Vector3, w: float, h: float, d: float, yaw := 0.0) -> void:
-	_add("ball", SNOW, Transform3D(Basis(Vector3.UP, yaw) * Basis.from_scale(Vector3(w, h * 2.0, d)), p))
-	_add("ball", SNOW_D, Transform3D(Basis(Vector3.UP, yaw) * Basis.from_scale(Vector3(w * 0.55, h * 1.5, d * 0.8)),
-		p + Basis(Vector3.UP, yaw) * Vector3(w * 0.33, 0, d * 0.16)))
+	var piles := SnowPiles.of(wb)
+	piles.add(Transform3D(Basis(Vector3.UP, yaw) * Basis.from_scale(Vector3(w, h * 2.0, d)), p), SNOW)
+	piles.add(Transform3D(Basis(Vector3.UP, yaw) * Basis.from_scale(Vector3(w * 0.55, h * 1.5, d * 0.8)),
+		p + Basis(Vector3.UP, yaw) * Vector3(w * 0.33, 0, d * 0.16)), SNOW_D)
 
 
 # ================================================================ curbs and utilities
@@ -489,7 +491,7 @@ func _facades() -> void:
 			while x < span * 0.5 - 0.8:
 				if _rng.randf() < 0.55:
 					var len := _rng.randf_range(0.15, 0.55)
-					_add("cone", Color(0.8, 0.9, 1.0), Transform3D(Basis.from_scale(Vector3(0.09, -len, 0.09)).rotated(n, 0.0), wall + t * x + n * 0.3 + Vector3(0, h - 0.2 - len * 0.5, 0)))
+					_add("cone", Color(0.8, 0.9, 1.0), Transform3D(Basis.from_scale(Vector3(0.09, -len, 0.09)).rotated(n, 0.0), wall + t * x + n * 0.43 + Vector3(0, h - 0.22 - len * 0.5, 0)))
 				x += _rng.randf_range(0.35, 1.1)
 			if not is_front:
 				# blank walls: a utility cluster, AC units, a vent and a service door
@@ -1050,3 +1052,224 @@ func _river_ice() -> void:
 			rod(Color(0.66, 0.55, 0.32), at, at + Vector3(_rng.randf_range(-0.2, 0.2), _rng.randf_range(0.5, 1.1), 0.05), 0.04, 1, "box")
 		drift(Vector3(x + 3.0, 0.05, 69.6), 3.4, 0.25, 1.2)
 		x += _rng.randf_range(6.0, 11.0)
+
+
+# ================================================================ fine detail
+# Runs last with its own RNG and claims nothing, so the placement above (and server/map.json) never shifts.
+# Visual only: no colliders, nothing inside a doorway or standing in a road.
+var _fine := RandomNumberGenerator.new()
+const SEGMENTS := ["abcdef", "bc", "abged", "abgcd", "fgbc", "afgcd", "afgedc", "abc", "abcdefg", "abfgcd"]
+const SEG := {"a": [0.0, 0.07, true], "b": [0.035, 0.035, false], "c": [0.035, -0.035, false], "d": [0.0, -0.07, true],
+	"e": [-0.035, -0.035, false], "f": [-0.035, 0.035, false], "g": [0.0, 0.0, true]}
+
+
+func _fine_detail() -> void:
+	_fine.seed = 1222
+	for b: Array in wb.env_buildings:
+		_building_trim(b[0], b[1], b[2], b[3])
+	for h: Array in wb.env_houses:
+		_house_trim(h[0], h[1], h[2])
+	_street_detail()
+
+
+func _icicles(a: Vector3, b: Vector3, longest: float) -> void:
+	var span := a.distance_to(b)
+	var x := _fine.randf_range(0.1, 0.4)
+	while x < span:
+		var len := _fine.randf_range(0.08, longest)
+		_add("cone", Color(0.8, 0.9, 1.0), Transform3D(Basis.from_scale(Vector3(0.06, -len, 0.06)), a.lerp(b, x / span) - Vector3(0, len * 0.5, 0)))
+		x += _fine.randf_range(0.18, 0.6)
+
+
+## Wall lamp on a curved bracket; `at` is on the wall, `n` points out of it.
+func _lamp_arm(at: Vector3, n: Vector3, reach: float) -> void:
+	rod(DARK, at, at + n * reach * 0.6 + Vector3(0, 0.16, 0), 0.045)
+	rod(DARK, at + n * reach * 0.6 + Vector3(0, 0.16, 0), at + n * reach + Vector3(0, 0.02, 0), 0.045)
+	up("cone", DARK, at + n * reach + Vector3(0, -0.12, 0), 0.34, 0.16)
+	ball(Color(1.0, 0.86, 0.55), at + n * reach + Vector3(0, -0.13, 0), Vector3(0.15, 0.11, 0.15), 2)
+
+
+func _building_trim(c: Vector3, s: Vector3, front: Vector3, sign_text: String) -> void:
+	var h := s.y
+	for n: Vector3 in [Vector3(0, 0, 1), Vector3(0, 0, -1), Vector3(1, 0, 0), Vector3(-1, 0, 0)]:
+		var t := Vector3(absf(n.z), 0, absf(n.x))
+		var half := (s.z if n.z != 0.0 else s.x) * 0.5
+		var span := s.x if n.z != 0.0 else s.z
+		var wall := c + n * half
+		# gutter under the roof edge
+		var g := wall + n * 0.4 + Vector3(0, h - 0.17, 0)
+		rod(STEEL, g - t * span * 0.5, g + t * span * 0.5, 0.13)
+		if not n.is_equal_approx(front):
+			if span > 9.0:
+				_lamp_arm(wall + t * (span * 0.28) + Vector3(0, 3.0, 0), n, 0.55)
+			continue
+		if sign_text == "":
+			continue
+		# icicles along the awning's lip, above head height
+		var aw := minf(span * 0.5, 9.0)
+		var lip := wall + n * 1.53 + Vector3(0, 2.6, 0)
+		_icicles(lip - t * aw * 0.5, lip + t * aw * 0.5, 0.28)
+		# gooseneck lamps over the sign board
+		var top := 3.85 + 1.5 + sign_text.count("\n") * 0.9 + 0.3
+		if top < h - 0.7:
+			var w := minf(span * 0.85, 14.0)
+			for k in [-0.34, 0.0, 0.34]:
+				_lamp_arm(wall + t * (w * k) + Vector3(0, top, 0), n, 0.8)
+		# entry mat and spilled ice melt on the stoop (flat, walk-over)
+		box(DARK.lightened(0.12), wall + n * 0.55 + Vector3(0, 0.15, 0), Vector3(1.4, 0.015, 0.55), atan2(n.x, n.z))
+		for i in 14:
+			box(Color(0.7, 0.8, 0.9), wall + n * _fine.randf_range(0.2, 1.4) + t * _fine.randf_range(-1.5, 1.5) + Vector3(0, 0.15, 0),
+				Vector3(0.05, 0.02, 0.05), _fine.randf() * 3.0)
+	# roof: satellite dish and a long duct run
+	var roof := c + Vector3(0, h + 0.4, 0)
+	var at := roof + Vector3(s.x * 0.3, 0, s.z * 0.28)
+	up("cyl", STEEL, at, 0.08, 0.7)
+	_add("cyl", WHITE, Transform3D(Basis(Vector3.RIGHT, 0.9) * Basis.from_scale(Vector3(0.8, 0.07, 0.8)), at + Vector3(0, 0.8, 0)))
+	var z := -s.z * 0.34
+	box(Color(0.55, 0.57, 0.6), roof + Vector3(0, 0.2, z), Vector3(s.x * 0.6, 0.3, 0.4))
+	box(SNOW, roof + Vector3(0, 0.39, z), Vector3(s.x * 0.58, 0.08, 0.34))
+
+
+func _digits(at: Vector3, yaw: float, number: int) -> void:
+	var r := Basis(Vector3.UP, yaw)
+	box(DARK, at, Vector3(0.46, 0.24, 0.02), yaw)
+	var text := str(number)
+	for i in text.length():
+		var x := (i - (text.length() - 1) * 0.5) * 0.13
+		for key: String in SEGMENTS[int(text[i])]:
+			var g: Array = SEG[key]
+			box(WHITE, at + r * Vector3(x + g[0], g[1], 0.02), Vector3(0.08, 0.018, 0.012) if g[2] else Vector3(0.018, 0.075, 0.012), yaw)
+
+
+## Rockville homes (8 x 7 m, front at local +Z): shutters, sills, gutters, icicles, house number, mat.
+func _house_trim(pos: Vector3, yaw: float, gs: float) -> void:
+	var r := Basis(Vector3.UP, yaw)
+	var paint: Color = [GREEN, BLUE, RED, WOOD_D][_fine.randi() % 4]
+	var windows := [[Vector3(-2.5, 1.9, 3.53), yaw], [Vector3(2.5, 1.9, 3.53), yaw], [Vector3(-gs * 4.03, 1.9, 0), yaw - gs * PI * 0.5]]
+	for w: Array in windows:
+		var p: Vector3 = pos + r * (w[0] as Vector3)
+		var ang: float = w[1]
+		var q := Basis(Vector3.UP, ang)
+		for s in [-0.9, 0.9]:
+			box(paint, p + q * Vector3(s, 0, 0.04), Vector3(0.4, 1.75, 0.07), ang)
+			for i in 5:
+				box(paint.lightened(0.18), p + q * Vector3(s, -0.6 + i * 0.3, 0.085), Vector3(0.3, 0.05, 0.02), ang)
+		box(WHITE, p + q * Vector3(0, 0.92, 0.07), Vector3(1.5, 0.12, 0.14), ang)
+		box(WHITE, p + q * Vector3(0, -0.92, 0.09), Vector3(1.5, 0.1, 0.2), ang)
+		box(SNOW, p + q * Vector3(0, -0.83, 0.1), Vector3(1.4, 0.08, 0.17), ang)
+	for z in [3.96, -3.96]:
+		rod(WHITE, pos + r * Vector3(-4.4, 3.17, z), pos + r * Vector3(4.4, 3.17, z), 0.13)
+		_icicles(pos + r * Vector3(-4.3, 3.11, z), pos + r * Vector3(4.3, 3.11, z), 0.36)
+	for x in [-4.08, 4.08]:
+		up("cyl", WHITE, pos + r * Vector3(x, 0.1, 3.58), 0.09, 3.05)
+	_icicles(pos + r * Vector3(-1.5, 2.49, 5.13), pos + r * Vector3(1.5, 2.49, 5.13), 0.22)
+	_digits(pos + r * Vector3(0.95, 1.6, 3.54), yaw, _fine.randi_range(101, 989))
+
+
+func _clear(small: Array[Rect2], p: Vector3, size: float) -> bool:
+	var area := Rect2(p.x - size * 0.5, p.z - size * 0.5, size, size)
+	for o in small:
+		if o.intersects(area):
+			return false
+	return true
+
+
+func _street_detail() -> void:
+	var small: Array[Rect2] = []   # doorways, solids and mission spots (not the road keep-outs)
+	for o in _block:
+		if o.size.x < 18.0 and o.size.y < 18.0:
+			small.append(o)
+	for along_x in [true, false]:
+		var lines: Array = WorldBuilder.Z_LINES if along_x else WorldBuilder.X_LINES
+		var cross: Array = WorldBuilder.X_LINES if along_x else WorldBuilder.Z_LINES
+		var ax := Vector3.RIGHT if along_x else Vector3.BACK
+		var out := Vector3.BACK if along_x else Vector3.RIGHT
+		for line: float in lines:
+			for side in [-1.0, 1.0]:
+				var t := -84.0 if along_x else -86.0
+				var end := 84.0 if along_x else 60.0
+				while t < end:
+					var base := ax * t + out * line
+					var junction: bool = wb._near(t, cross, 9.5)
+					t += 2.0
+					if wb._near(t - 2.0, cross, 5.6):
+						continue
+					# kerb stones with a skin of dirty slush
+					box(Color(0.5, 0.52, 0.56), base + out * side * 5.08 + Vector3(0, 0.06, 0), Vector3(1.96, 0.09, 0.2) if along_x else Vector3(0.2, 0.09, 1.96))
+					if _fine.randf() < 0.45:
+						ball(Color(0.42, 0.4, 0.38), base + out * side * 4.86 + Vector3(0, 0.07, 0), Vector3(1.1, 0.09, 0.3) if along_x else Vector3(0.3, 0.09, 1.1))
+					# cracks and road salt on the walk
+					var at: Vector3 = base + out * side * _fine.randf_range(6.3, 8.6) + Vector3(0, 0.083, 0)
+					if _fine.randf() < 0.5:
+						var dir := _fine.randf() * TAU
+						for i in 3:
+							var next: Vector3 = at + Vector3(cos(dir), 0, sin(dir)) * _fine.randf_range(0.25, 0.55)
+							rod(Color(0.25, 0.27, 0.31), at, next, 0.018, 1, "box")
+							at = next
+							dir += _fine.randf_range(-0.9, 0.9)
+					else:
+						for i in 9:
+							box(Color(0.93, 0.95, 0.97), at + Vector3(_fine.randf_range(-0.7, 0.7), 0, _fine.randf_range(-0.7, 0.7)), Vector3(0.05, 0.012, 0.05), _fine.randf() * 3.0)
+					# parking meters on the two downtown streets
+					var post: Vector3 = base + out * side * 6.2
+					if line == 0.0 and not junction and int(t) % 8 == 0 and _clear(small, post, 0.8):
+						_meter(post + Vector3(0, 0.08, 0), atan2(-out.x * side, -out.z * side))
+	for s in [-1.0, 1.0]:
+		var z := -80.0
+		while z < 48.0:
+			var post := Vector3(TownLayout.BENTON_X + s * 6.2, 0.08, z)
+			if absf(z) > 10.0 and absf(z + 60.0) > 10.0 and _clear(small, post, 0.8):
+				_meter(post, -s * PI * 0.5)
+			z += 9.0
+	for x: float in [-41.0, -19.0, 17.0, 41.0]:
+		for s in [-1.0, 1.0]:
+			var p := Vector3(x, 0.08, s * 8.5)
+			if _clear(small, p, 2.4):
+				_bike_rack(p)
+	# pedestrian crossing signs ahead of the downtown junctions
+	for x: float in WorldBuilder.X_LINES:
+		for s in [-1.0, 1.0]:
+			var p := Vector3(x + s * 9.8, 0.08, s * 6.0)
+			if _clear(small, p, 0.6):
+				_crossing_sign(p)
+	# holiday light strings slung over Main Street
+	for x: float in [-47.0, -20.0, 20.0, 46.0]:
+		var a := Vector3(x, 0.08, -8.8)
+		var b := Vector3(x, 0.08, 8.8)
+		if not (_clear(small, a, 0.5) and _clear(small, b, 0.5)):
+			continue
+		for p: Vector3 in [a, b]:
+			up("taper", WOOD_D, p, 0.24, 6.6, 0)
+		var prev := a + Vector3(0, 6.4, 0)
+		for i in range(1, 25):
+			var f := i / 24.0
+			var q := a.lerp(b, f) + Vector3(0, 6.4 - 3.6 * f * (1.0 - f), 0)
+			rod(PINE[0], prev, q, 0.07, 0, "box")
+			if i < 24:
+				ball([RED, YELLOW, Color(0.3, 0.9, 0.5), Color(0.4, 0.6, 1.0)][i % 4], q - Vector3(0, 0.1, 0), Vector3.ONE * 0.13, 2)
+			prev = q
+
+
+func _meter(p: Vector3, yaw: float) -> void:
+	var r := Basis(Vector3.UP, yaw)
+	up("cyl", STEEL, p, 0.08, 1.05)
+	box(DARK.lightened(0.2), p + Vector3(0, 1.22, 0), Vector3(0.22, 0.34, 0.16), yaw)
+	ball(DARK.lightened(0.2), p + Vector3(0, 1.39, 0), Vector3(0.22, 0.14, 0.16))
+	box(WHITE, p + r * Vector3(0, 1.28, 0.085), Vector3(0.14, 0.1, 0.01), yaw)
+	ball(SNOW, p + Vector3(0, 1.48, 0), Vector3(0.18, 0.08, 0.14))
+
+
+func _bike_rack(p: Vector3) -> void:
+	for i in 4:
+		var x := p + Vector3(i * 0.45 - 0.68, 0, 0)
+		rod(STEEL, x + Vector3(0, 0, -0.3), x + Vector3(0, 0.75, -0.3), 0.05)
+		rod(STEEL, x + Vector3(0, 0, 0.3), x + Vector3(0, 0.75, 0.3), 0.05)
+		rod(STEEL, x + Vector3(0, 0.75, -0.3), x + Vector3(0, 0.75, 0.3), 0.05)
+		ball(SNOW, x + Vector3(0, 0.8, 0), Vector3(0.12, 0.08, 0.6))
+
+
+func _crossing_sign(p: Vector3) -> void:
+	up("cyl", STEEL, p, 0.09, 2.4)
+	for f in [[YELLOW, 0.72, 0.04], [DARK, 0.12, 0.07]]:
+		_add("box", f[0], Transform3D(Basis(Vector3.RIGHT, PI * 0.25) * Basis.from_scale(Vector3(f[2], f[1], f[1])), p + Vector3(0, 2.6, 0)))
+	ball(DARK, p + Vector3(0, 2.84, 0), Vector3(0.09, 0.12, 0.12))

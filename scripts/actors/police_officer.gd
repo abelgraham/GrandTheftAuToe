@@ -60,10 +60,22 @@ func _ready() -> void:
 		legs = Color(0.04, 0.04, 0.05)
 	model = CharacterBuilder.build_person(coat, legs, Color(0.05, 0.07, 0.15))
 	add_child(model)
+	_arm()
 	add_to_group("police_units")
 	add_to_group("officers")
 	_last_pos = global_position
 	_search_pt = global_position
+
+
+## Every officer turns up with a pistol already in hand.
+func _arm() -> void:
+	if _sidearm:
+		return
+	_sidearm = WeaponBuilder.build("mitten_popper")
+	var elbow: Node3D = model.get_meta("parts")["elbowR"]
+	elbow.add_child(_sidearm)
+	_sidearm.position = Vector3(0, -.3, -.02)
+	_sidearm.rotation.x = -1.55
 
 
 func stand_down() -> void:
@@ -266,9 +278,7 @@ func _notice(player: Player, sees: bool) -> void:
 func _lower_weapon() -> void:
 	if aim_time > 0 and state == "chase":
 		_set_flag("")
-	aim_time = 0
-	if _sidearm:
-		_sidearm.visible = false
+	aim_time = 0   # the pistol stays in hand, just not levelled
 
 
 func _clear_shot(origin: Vector3, target: Vector3) -> bool:
@@ -291,12 +301,7 @@ func _engage(player: Player, delta: float) -> bool:
 			or distance < 2.7 or distance > 22 or _shot_delay > 0 or not _clear_shot(eye, target):
 		_lower_weapon()
 		return false
-	if not _sidearm:
-		_sidearm = WeaponBuilder.build("mitten_popper")
-		var elbow: Node3D = model.get_meta("parts")["elbowR"]
-		elbow.add_child(_sidearm)
-		_sidearm.position = Vector3(0, -.3, -.02)
-		_sidearm.rotation.x = -1.55
+	_arm()
 	if aim_time == 0:
 		_set_flag("AIMING")
 		_sidearm.show()

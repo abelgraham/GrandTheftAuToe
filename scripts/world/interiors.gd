@@ -179,6 +179,12 @@ func _build_site(s: Dictionary, allowance: int) -> void:
 	for n: Node3D in s["hide"]:
 		n.visible = false
 	_shell(s, room)
+	var frame := Node3D.new()   # a swinging door in the doorway, in the site's own frame
+	frame.name = "DoorFrame"
+	room.add_child(frame)
+	frame.global_transform = s["xf"]
+	SwingDoor.hang(frame, Vector3(float(s["door_off"]), 0, float(s["depth"]) * 0.5 - T * 0.5), float(s["door_w"]), minf(float(s["door_h"]) - 0.04, 2.6),
+		"wood" if str(s["type"]) in ["house", "apartment", "garage", "barn", "church"] else "glass")
 	var rng := RandomNumberGenerator.new()
 	rng.seed = s["seed"]
 	var k := {"verts": [], "cols": [], "idx": [], "spots": [], "used": [], "body": null,

@@ -99,7 +99,12 @@ func _shell(color: Color) -> void:
 	for sx in [-1.0, 1.0]:
 		for sz in [-1.0, 1.0]:
 			deco(Vector3(sx * (w * 0.5 + T), h * 0.5, sz * (d * 0.5 + T)), Vector3(0.5, h, 0.5), trim, 0.95)
-	deco(Vector3(0, 0.4, d * 0.5 + T + 0.04), Vector3(w + 0.6, 0.8, 0.12), color.darkened(0.45))
+	var plinth := (w + 0.6 - door_w) * 0.5
+	for s in [-1.0, 1.0]:
+		deco(Vector3(s * (door_w * 0.5 + plinth * 0.5), 0.4, d * 0.5 + T + 0.04), Vector3(plinth, 0.8, 0.12), color.darkened(0.45))
+	SwingDoor.hang(self, Vector3(0, 0, d * 0.5 + T * 0.5), door_w, 2.66, "wood" if id == "aaron_home" else "glass")
+	if back_door.y > 0.0:
+		SwingDoor.hang(self, Vector3(back_door.x, 0, -d * 0.5 - T * 0.5), back_door.y, 2.66, "wood")
 	# roof: slab + snow, lifted off while the player is inside
 	roof = Node3D.new()
 	roof.name = "Roof"
