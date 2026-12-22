@@ -323,7 +323,7 @@ func _tuck_legs(on: bool) -> void:
 	for bone in ["calf_r", "calf_l"]:
 		var i := skeleton.find_bone(bone)
 		if i >= 0:
-			var k := float(model.get_meta("weight", 0.0))
+			var k := float(model.get_meta("belly", 0.0))
 			skeleton.set_bone_pose_scale(i, Vector3.ONE * 0.02 if on else Vector3(1.0 / (1.0 + 0.12 * k), 1.0, 1.0 / (1.0 + 0.22 * k)))
 
 

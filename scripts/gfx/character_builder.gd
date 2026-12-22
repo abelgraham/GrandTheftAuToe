@@ -443,6 +443,9 @@ static func _skin_ubc(root: Node3D, parts: Dictionary, traits: Dictionary, spec:
 	d.setup(root, skel, parts)
 	root.set_meta("skeleton", skel)
 	root.set_meta("skinned", true)
+	if preset == "aaron":
+		root.name = "AaronModel"
+		_weigh_skeleton(root, 0.0)   # his everyday size, before a single basket of curds
 	return true
 
 
@@ -1349,6 +1352,9 @@ static func _weigh_skeleton(model: Node3D, k: float) -> void:
 	var skel: Skeleton3D = model.get_meta("skeleton", null)
 	if skel == null:
 		return
+	if model.name == "AaronModel":
+		k = 0.55 + 1.45 * k
+	model.set_meta("belly", k)
 	var wide := {"pelvis": Vector3(1.0 + 0.28 * k, 1.0, 1.0 + 0.4 * k)}
 	wide["spine_01"] = Vector3(1.0 + 0.12 * k, 1.0, 1.0 + 0.3 * k)
 	wide["spine_02"] = Vector3(1.0, 1.0, 1.0 + 0.06 * k)

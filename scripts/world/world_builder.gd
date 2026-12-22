@@ -753,16 +753,10 @@ func _lamp(x: float, z: float, lit: bool) -> void:
 		body.add_child(o)
 
 
+## The road ends stay solid but unseen: no walls or barriers standing in view.
 func _barrier(x: float, z: float, yaw: float) -> void:
 	var body := _collider(Vector3(x, 0.8, z), Vector3(ROAD_W, 1.6, 0.6))
 	body.rotation.y = yaw
-	CharacterBuilder.mesh(body, CharacterBuilder.box(Vector3(ROAD_W, 0.5, 0.3)), Vector3(0, 0.45, 0), _mat(Color(0.95, 0.4, 0.1)))
-	CharacterBuilder.mesh(body, CharacterBuilder.box(Vector3(ROAD_W, 0.5, 0.3)), Vector3(0, -0.2, 0), _mat(Color(0.95, 0.95, 0.95)))
-	CharacterBuilder.mesh(body, CharacterBuilder.box(Vector3(5.0, 1.1, 0.34)), Vector3(0, 0.15, 0), _mat(Color(0.75, 0.25, 0.05)))   # sign panel
-	var l := CharacterBuilder.label(body, "ROAD CLOSED\nSNOW EMERGENCY", Vector3(0, 0.15, -0.2), 0.45, Color(1, 1, 1))
-	l.rotation.y = PI
-	l.set_meta("sign_max", Vector2(5.0, 1.1))
-	CharacterBuilder.label(body, "ROAD CLOSED\nSNOW EMERGENCY", Vector3(0, 0.15, 0.2), 0.45, Color(1, 1, 1)).set_meta("sign_max", Vector2(5.0, 1.1))
 
 
 func _river() -> void:
@@ -815,7 +809,7 @@ func _boundaries() -> void:
 		[Vector3((TownLayout.X_MIN + TownLayout.X_MAX) * 0.5, 3, 98), Vector3(TownLayout.X_MAX - TownLayout.X_MIN + 12.0, 6, 6)],
 		[Vector3(TownLayout.X_MIN - 3.0, 3, 0), Vector3(6, 6, 204)], [Vector3(TownLayout.X_MAX + 3.0, 3, 0), Vector3(6, 6, 204)],
 	]:
-		_solid(spec[0], spec[1], Color(0.85, 0.9, 0.96), null, 1.0)
+		_collider(spec[0], spec[1])   # edge of the world: solid, never drawn
 
 
 func _bake_nav() -> void:
