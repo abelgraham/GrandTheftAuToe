@@ -855,13 +855,13 @@ const BANK := {
 	"clerk.loiter": [
 		"Take your time, hon. I got till spring.",
 		"You gonna buy somethin' or just thaw?",
-		"We got a fresh batch. Just sayin'.",
+		"Fresh batch. I'm not sayin' anything else.",
 		"That jacket's drippin' on my floor, there.",
 	],
 	"cheeto.loiter": [
-		"You look like a fella with a story.",
+		"You look like a fella with a story. I got till close.",
 		"Peanuts are free. The bowl ain't.",
-		"Jukebox takes quarters. Not Canadian ones.",
+		"Jukebox takes quarters. Not Canadian ones. Tell Digger.",
 	],
 	"cop.heat_low": [
 		"Sir, could ya pull over when it's handy?",
@@ -881,9 +881,9 @@ const BANK := {
 		"Somebody call my wife, I'm gonna be late!",
 	],
 	"digger.visit": [
-		"Make yourself at home, eh. It's not mine neither.",
-		"You want a butter tart? I only licked one.",
-		"Cold out? I wore shorts. Regret it, eh.",
+		"Make yourself at home, eh. I did, back in March.",
+		"Johnny calls this a visit. I get mail here now.",
+		"He leaves the porch light on for me. Never says a word.",
 		"I fed your dog. He said you never do.",
 	],
 }

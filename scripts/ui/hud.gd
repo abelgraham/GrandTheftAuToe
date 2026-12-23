@@ -145,10 +145,11 @@ func _build_money() -> void:
 	_fund_box.add_theme_constant_override("separation", 3)
 	_fund_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	tl.add_child(_fund_box)
-	_fund_lbl = _lbl(_fund_box, 13, K.STEEL_200)
-	_fund_lbl.add_theme_constant_override("outline_size", 0)
+	_fund_lbl = _lbl(_fund_box, 16, K.SNOW, true)
+	_fund_lbl.add_theme_constant_override("outline_size", 5)   # it sits over sky and snow with no plate
+	_fund_lbl.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.85))
 	_fund_bar = ProgressBar.new()
-	_fund_bar.custom_minimum_size = Vector2(190, 5)
+	_fund_bar.custom_minimum_size = Vector2(230, 6)
 	_fund_bar.show_percentage = false
 	_fund_bar.max_value = 1.0
 	_fund_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -483,11 +484,11 @@ func _process(delta: float) -> void:
 	_prompt_box.visible = _prompt_box.modulate.a > 0.01
 	# secondary readouts fade: the fund unless money just moved, the objective after it has been read
 	_fund_t += delta
-	_fund_box.modulate.a = move_toward(_fund_box.modulate.a, 1.0 if _fund_t < 6.0 else 0.6, delta * 2.0)
+	_fund_box.modulate.a = move_toward(_fund_box.modulate.a, 1.0 if _fund_t < 6.0 else 0.92, delta * 2.0)
 	_obj_t += delta
 	if _obj_t > OBJ_DIM_AFTER and _obj_kicker.text != "OBJECTIVE":
 		_obj_kicker.text = "OBJECTIVE"
-	var obj_target := 1.0 if _obj_t < OBJ_DIM_AFTER else 0.62
+	var obj_target := 1.0 if _obj_t < OBJ_DIM_AFTER else 0.85
 	if Wanted.heat > 0 or Wanted.arrest_progress > 0.02:
 		obj_target = minf(obj_target, 0.5)
 	_obj.modulate.a = move_toward(_obj.modulate.a, obj_target, delta * 2.0)

@@ -39,9 +39,10 @@ static func _tex(kind: String) -> ImageTexture:
 						c = Color(g, g, g + 0.01, 0.9)
 						if absf(absf(u) - 0.9) < 0.07 or absf(absf(v) - 0.9) < 0.07:
 							c = Color(0.02, 0.02, 0.02, 0.9)
-				"stripe":
-					if r.randf() > 0.12 + 0.25 * absf(v):
-						c = Color(0.82, 0.82, 0.78, 0.85)
+				"stripe":   # worn paint: broad soft scuffs rather than per-pixel speckle
+					var wear := 0.5 + 0.25 * sin(x * 0.23 + 3.0 * sin(y * 0.11)) + 0.25 * sin(y * 0.31 + x * 0.07)
+					var edge := clampf((1.0 - maxf(absf(u), absf(v))) * 6.0, 0.0, 1.0)
+					c = Color(0.80, 0.85, 0.95, (0.35 + 0.4 * wear + r.randf() * 0.08) * edge)
 				"track":
 					var a3 := 0.5 if (absf(absf(u) - 0.45) < 0.12) else 0.0
 					c = Color(0.1, 0.09, 0.09, a3 * (0.5 + r.randf() * 0.5))

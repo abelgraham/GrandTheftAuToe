@@ -346,7 +346,7 @@ static func map_layout(view: Vector2) -> Dictionary:
 	var ms := minf(MAP_SIZE * sc, view.x * 0.3)
 	var sr := safe_rect(view)
 	var rect := Rect2(sr.end - Vector2.ONE * ms, Vector2.ONE * ms)
-	var lh := LEGEND_ROWS * 12.0 + 8.0
+	var lh := LEGEND_ROWS * LEGEND_ROW_H * ms / MAP_SIZE + 8.0
 	return {"scale": ms / MAP_SIZE, "size": ms, "rect": rect,
 		"legend": Rect2(rect.position.x, rect.position.y - lh - 2.0, ms, lh)}
 
@@ -682,7 +682,7 @@ func _draw_landmark(lm: Dictionary, ctr: Vector3, half: float, rect: Rect2, sc: 
 			_square_icon(p, 2.8 * sc, Color(0.45, 0.5, 0.58), inner)
 			_text(font, p + Vector2(-3, 3), "P", int(7 * sc + 1), Color.WHITE)
 	if label != "" and show_labels and (kind == "mast" or half <= LABEL_MAX_HALF):
-		var fs := int(8 * sc + 1)
+		var fs := int(10 * sc + 1)
 		var w := font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 		var lp := p + Vector2(-w * 0.5, (-9.0 if kind == "mast" else 12.0) * sc)
 		lp.x = clampf(lp.x, rect.position.x + 3.0, rect.end.x - w - 3.0)
@@ -690,33 +690,30 @@ func _draw_landmark(lm: Dictionary, ctr: Vector3, half: float, rect: Rect2, sc: 
 		_text(font, lp, label, fs, Color(1, 1, 1) if kind != "road" else Color(0.9, 0.9, 1.0))
 
 
-const LEGEND_ROWS := 5
+const LEGEND_ROWS := 3
+const LEGEND_ROW_H := 17.0
+# Only the icons that have no name printed on the map itself (mast, parks and bridges are labelled there).
 const LEGEND_ITEMS := [
-	["Shop", Color(0.4, 0.9, 0.4)], ["Guns", Color(1.0, 0.45, 0.2)], ["Home", Color(0.75, 0.45, 0.95)],
-	["Garage", Color(0.95, 0.6, 0.15)], ["Safe", Color(0.2, 0.55, 0.9)], ["Goal", Color(1, 0.85, 0.2)],
-	["Cops", Color(0.95, 0.1, 0.15)], ["Mast", COL_MAST], ["Park", COL_PARK],
-	["Bridge", COL_BRIDGE], ["Bus", Color(0.3, 0.55, 0.95)], ["Tower", Color(0.55, 0.58, 0.65)],
-	["Stoney's", Color(0.95, 0.5, 0.75)], ["Parking", Color(0.45, 0.5, 0.58)], ["Arrow=off map", Color(1, 1, 1, 0.0)],
+	["Goal", Color(1, 0.85, 0.2)], ["Home", Color(0.75, 0.45, 0.95)], ["Cops", Color(0.95, 0.1, 0.15)],
+	["Shop", Color(0.4, 0.9, 0.4)], ["Guns", Color(1.0, 0.45, 0.2)], ["Safe", Color(0.2, 0.55, 0.9)],
+	["Garage", Color(0.95, 0.6, 0.15)], ["Stoney's", Color(0.95, 0.5, 0.75)], ["Parking", Color(0.45, 0.5, 0.58)],
 ]
 
 
 func _draw_legend(lay: Dictionary, font: Font) -> void:
 	var lg: Rect2 = lay["legend"]
+	var sc: float = lay["scale"]
 	var ms: float = lay["size"]
-	draw_rect(lg, Color(K.STEEL_900, 0.85))
+	var fs := int(roundf(11.0 * sc))
+	var sw := roundf(8.0 * sc)
+	draw_rect(lg, Color(K.STEEL_900, 0.9))
 	for i in LEGEND_ITEMS.size():
-		var col_i := i % 3
-		var row := i / 3
-		var lx := lg.position.x + 5.0 + col_i * (ms - 6.0) / 3.0
-		var ly := lg.position.y + 12.0 + row * 12.0
+		var lx: float = lg.position.x + 4.0 + ms * [0.0, 0.30, 0.65][i % 3]   # middle column holds the long name
+		var ly := lg.position.y + 4.0 + (i / 3 + 0.75) * LEGEND_ROW_H * sc
 		var it: Array = LEGEND_ITEMS[i]
-		if (it[1] as Color).a > 0.0:
-			draw_rect(Rect2(lx, ly - 7.0, 7, 7), it[1])
-			draw_string(font, Vector2(lx + 10.0, ly), it[0], HORIZONTAL_ALIGNMENT_LEFT, (ms - 6.0) / 3.0 - 10.0, 9, Color(1, 1, 1))
-		else:
-			_arrow_icon(Vector2(lx + 3.5, ly - 3.5), -PI / 2.0, 3.5, Color(1, 1, 1))
-			draw_string(font, Vector2(lx + 10.0, ly), "Offmap", HORIZONTAL_ALIGNMENT_LEFT, (ms - 6.0) / 3.0 - 10.0, 9, Color(1, 1, 1))
-	_text(font, Vector2(lg.position.x, lg.position.y - 3.0), "M  key     [  ]  zoom", 9, Color(1, 1, 1, 0.9), ms, HORIZONTAL_ALIGNMENT_RIGHT)
+		draw_rect(Rect2(lx, ly - sw - 0.5, sw, sw), it[1])
+		draw_string(font, Vector2(lx + sw + 3.0, ly), it[0], HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(1, 1, 1))
+	_text(font, Vector2(lg.position.x, lg.position.y - 4.0), "M key   [ ] zoom", int(roundf(11.0 * sc)), Color(1, 1, 1, 0.95), ms, HORIZONTAL_ALIGNMENT_RIGHT)
 
 
 func _unhandled_key_input(event: InputEvent) -> void:

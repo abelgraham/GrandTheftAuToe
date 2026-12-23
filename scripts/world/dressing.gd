@@ -357,10 +357,16 @@ func _bank(a: Vector3, b: Vector3, gaps: Array[Rect2]) -> void:
 				clear = false
 				break
 		if clear:
-			drift(p + Vector3(_rng.randf_range(-0.08, 0.08), 0.04, _rng.randf_range(-0.08, 0.08)), _rng.randf_range(2.0, 3.0),
-				_rng.randf_range(0.16, 0.34), _rng.randf_range(0.6, 0.95), yaw)
+			var at := p + Vector3(_rng.randf_range(-0.08, 0.08), 0.04, _rng.randf_range(-0.08, 0.08))
+			var wide := _rng.randf_range(2.0, 3.0)
+			var high := _rng.randf_range(0.16, 0.34)
+			var deep := _rng.randf_range(0.6, 0.95)
+			var k := fposmod(sin(p.x * 12.99 + p.z * 78.23) * 43758.5, 1.0)
+			# some stretches are tall heaps, some barely a skin; lumps face either way along the kerb
+			drift(at, wide * lerpf(0.85, 1.3, fposmod(k * 7.0, 1.0)), high * lerpf(0.35, 1.45, k * k),
+				deep * lerpf(0.75, 1.1, fposmod(k * 13.0, 1.0)), yaw + (PI if k > 0.5 else 0.0) + (fposmod(k * 31.0, 1.0) - 0.5) * 0.3)
 			if _rng.randf() < 0.16:   # road grit
-				ball(Color(0.45, 0.42, 0.4), p + Vector3(0.3, 0.2, 0.0), Vector3(0.5, 0.12, 0.3))
+				ball(Color(0.40, 0.44, 0.55), p + Vector3(0.3, 0.1, 0.0), Vector3(0.55, 0.08, 0.28))
 		t += _rng.randf_range(1.7, 2.3)
 
 
@@ -374,7 +380,8 @@ func _curb_snow() -> void:
 		var p: Vector3 = GameConfig.LOC[key]
 		gaps.append(Rect2(p.x - 3.0, p.z - 3.0, 6.0, 6.0))
 	for r in [[-56.0, -20.0, 18.0, 30.0], [-22.0, -4.0, 4.0, 10.0], [-18.0, -4.0, -16.0, -4.0], [90.0, 108.0, -12.0, 12.0],
-			[90.0, 108.0, -72.0, -48.0]]:
+			[90.0, 108.0, -72.0, -48.0],
+			[-56.0, -44.0, -23.5, -12.5], [-52.0, -48.0, -13.0, -3.0]]:   # Aaron's house and the walk up to his door
 		gaps.append(Rect2(r[0], r[2], r[1] - r[0], r[3] - r[2]))
 	for b: Array in wb.env_buildings:   # a break at every front door
 		var n: Vector3 = b[2]
@@ -1112,7 +1119,7 @@ func _building_trim(c: Vector3, s: Vector3, front: Vector3, sign_text: String) -
 		# gooseneck lamps over the sign board
 		var top := 3.85 + 1.5 + sign_text.count("\n") * 0.9 + 0.3
 		if top < h - 0.7:
-			var w := minf(span * 0.85, 14.0)
+			var w: float = wb.sign_board_width(sign_text, span)
 			for k in [-0.34, 0.0, 0.34]:
 				_lamp_arm(wall + t * (w * k) + Vector3(0, top, 0), n, 0.8)
 		# entry mat and spilled ice melt on the stoop (flat, walk-over)
@@ -1197,7 +1204,7 @@ func _street_detail() -> void:
 					# kerb stones with a skin of dirty slush
 					box(Color(0.5, 0.52, 0.56), base + out * side * 5.08 + Vector3(0, 0.06, 0), Vector3(1.96, 0.09, 0.2) if along_x else Vector3(0.2, 0.09, 1.96))
 					if _fine.randf() < 0.45:
-						ball(Color(0.42, 0.4, 0.38), base + out * side * 4.86 + Vector3(0, 0.07, 0), Vector3(1.1, 0.09, 0.3) if along_x else Vector3(0.3, 0.09, 1.1))
+						ball(Color(0.20, 0.22, 0.30), base + out * side * 4.93 + Vector3(0, 0.05, 0), Vector3(1.3, 0.06, 0.18) if along_x else Vector3(0.18, 0.06, 1.3))
 					# cracks and road salt on the walk
 					var at: Vector3 = base + out * side * _fine.randf_range(6.3, 8.6) + Vector3(0, 0.083, 0)
 					if _fine.randf() < 0.5:

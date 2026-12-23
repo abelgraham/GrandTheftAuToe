@@ -179,7 +179,10 @@ static func apply_all(tree: SceneTree, display := true) -> void:
 	RetroLook.load_setting()
 	apply_graphics(tree)
 	if display:
-		apply_display(tree)
+		# At startup, leave a window the player or compositor already made fullscreen or
+		# maximized (niri, --fullscreen) instead of forcing it back to a small window.
+		if bool(get_value("fullscreen")) or tree.root.mode in [Window.MODE_WINDOWED, Window.MODE_MINIMIZED]:
+			apply_display(tree)
 	apply_ui(tree)
 	if not _hooked:
 		_hooked = true

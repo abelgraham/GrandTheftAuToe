@@ -403,6 +403,14 @@
       "request_sha256": "198b84b32c2ce13f1b12c1380497629b1d5622f63d2fadeaf42eb55889ab17a1",
       "audio_sha256": "a9a5dba613e1a5de85a3a9e1591ab8d1a5b77f11b0460283b7643b2f8e5e7929",
       "mix": "speech-18"
+    },
+    {
+      "id": "script.okay_i_ll_save_it_then.aad1f9",
+      "text": "Okay. I'll save it, then.",
+      "audio": "res://assets/audio/voices/oz/script.okay_i_ll_save_it_then.aad1f9.res",
+      "request_sha256": "aefaefb6666fe9f1f757102c77de1c24df357518afc6f8de69b2b51a2eb022fe",
+      "audio_sha256": "62a69da0cf4f6b810af516d5c0243e0aa98251cbc9faef7494784a1345a890be",
+      "mix": "speech-18"
     }
   ]
 }

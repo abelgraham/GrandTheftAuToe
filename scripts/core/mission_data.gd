@@ -64,6 +64,45 @@ const PAST_DUE := {
 }
 
 
+## Quiet beats (see scripts/world/aaron_home.gd). Each plays once, when it happens.
+const HOME_ENDING := [
+	["Johnny", "That's two hundred. That's first month, chief."],
+	["Aaron", "...Huh."],
+	["Johnny", "You all right?"],
+	["Aaron", "First time my name's on a door and it isn't masking tape."],
+	["Johnny", "Well. Don't get weird. Put the coffee on."],
+	["Oz", "So this one's ours? We don't gotta be quiet in it?"],
+	["Aaron", "Bark at whatever you want, bud."],
+	["Oz", "Okay. I'll save it, then."],
+]
+const CHAIR_ENDING := [
+	["Johnny", "New bearings. Listen to that."],
+	["Aaron", "I don't hear anything."],
+	["Johnny", "Yeah. Isn't it great?"],
+	["Oz", "How am I s'posed to know you're comin', now?"],
+	["Johnny", "...You can ride up front."],
+]
+## Things to look at in Aaron's house: id -> exchanges before and after the home is his. They take turns.
+const HOME_LOOKS := {
+	"jersey": {
+		"before": [[["Aaron", "Granite, number seventeen. One whole shift."]], [["Oz", "Smells like a fella who tried real hard."]]],
+		"after": [[["Aaron", "Looks better, hanging in my own house."]]],
+	},
+	"board": {
+		"before": [[["Aaron", "'Do not say emu.'"], ["Oz", "Emu."], ["Johnny", "He can say it. He's a dog."]]],
+		"after": [[["Aaron", "I left 'get two hundred' up there. I like lookin' at it."]]],
+	},
+	"couch": {
+		"before": [[["Oz", "I'm not allowed up there. I'm up there a lot."]]],
+		"after": [[["Oz", "My couch. You can sit. Ask first."]]],
+	},
+	"bed": {
+		"before": [[["Aaron", "Sleeping in my coat. Just until it warms up. So, May."]]],
+		"after": [[["Aaron", "Slept right through the plow. First time in years."]], [["Oz", "He talked in his sleep. Did the weather."]]],
+	},
+}
+
+
 ## Builds a repeatable theft job for one of GameConfig.JOB_SPOTS.
 static func make_job(spot: Dictionary, payout: int) -> Dictionary:
 	return {

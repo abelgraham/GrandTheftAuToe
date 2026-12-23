@@ -70,6 +70,11 @@ var _say_ok_msec := 0
 var _far_t := 0.0
 var _rise_from := 0.0
 var _rise_y := 0.0
+const FAR_SIM := 40.0          # metres from the camera beyond which a calm walker is simulated coarsely
+const FAR_EVERY := 4           # physics ticks per step when far
+var _far := false
+var _far_wait := 0
+var _far_dt := 0.0
 
 
 func _ready() -> void:
@@ -446,6 +451,18 @@ func reset_state() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	# nobody can tell, at 40 m, that a walker steps fifteen times a second without collision or gestures
+	var cam := get_viewport().get_camera_3d()
+	_far = cam != null and _rag == null and act == "" and state in ["walk", "idle"] and role == "ped" \
+		and cam.global_position.distance_squared_to(global_position) > FAR_SIM * FAR_SIM and not has_node("TalkBox")
+	if _far:
+		_far_dt += delta
+		_far_wait += 1
+		if _far_wait < FAR_EVERY:
+			return
+		delta = _far_dt
+	_far_wait = 0
+	_far_dt = 0.0
 	_anim_t += delta
 	if _bark_t > 0.0:
 		_bark_t -= delta
@@ -458,7 +475,7 @@ func _physics_process(delta: float) -> void:
 		PedSocial.stop(self)
 	var spd := 0.0
 	set_meta("moving", 0.0)
-	var held := role == "ped" and PedSocial.tick(self, delta)
+	var held := not _far and role == "ped" and PedSocial.tick(self, delta)
 	match state:
 		"stagger":
 			_hit_t -= delta
@@ -560,6 +577,8 @@ func _physics_process(delta: float) -> void:
 					_face(Wanted.player.global_position, delta)
 				elif global_position.distance_to(home) > 1.0:
 					spd = _step_toward(home, 2.6, delta)
+	if _far:
+		return
 	if role != "johnny" and state != "down":
 		CharacterBuilder.animate(model, maxf(spd, float(get_meta("moving", 0.0))), _anim_t)
 		if role == "ped":
@@ -576,7 +595,10 @@ func _step_toward(goal: Vector3, spd: float, delta: float) -> float:
 	velocity.x = dir.x * spd
 	velocity.z = dir.z * spd
 	velocity.y = velocity.y if not is_on_floor() else -0.5
-	move_and_slide()
+	if _far:
+		global_position += Vector3(velocity.x, 0.0, velocity.z) * delta   # sidewalks are flat and clear
+	else:
+		move_and_slide()
 	model.rotation.y = lerp_angle(model.rotation.y, atan2(-dir.x, -dir.z), clampf(10.0 * delta, 0.0, 1.0))
 	return spd
 

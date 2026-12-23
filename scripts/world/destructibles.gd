@@ -72,7 +72,10 @@ func _obstacles(wb: Node3D) -> Array[Rect2]:
 	for n in wb.find_children("*", "Node3D", true, false):
 		var box: AABB
 		if n is CollisionShape3D and (n as CollisionShape3D).shape != null:
-			box = _rel(n, wb) * (n as CollisionShape3D).shape.get_debug_mesh().get_aabb()
+			var shape := (n as CollisionShape3D).shape
+			var local := AABB(-(shape as BoxShape3D).size * 0.5, (shape as BoxShape3D).size) if shape is BoxShape3D \
+				else shape.get_debug_mesh().get_aabb()   # building a debug mesh per box cost most of a second
+			box = _rel(n, wb) * local
 		elif n is MeshInstance3D and (n as MeshInstance3D).mesh != null:
 			box = _rel(n, wb) * (n as MeshInstance3D).get_aabb()
 			if box.size.x > 14.0 or box.size.z > 14.0:
@@ -138,10 +141,14 @@ func _place(wb: Node3D) -> void:
 				if kind == "fence" or kind == "bench":   # long thin ones: footprint follows the road
 					foot = Rect2(pos.x - r, pos.z - 0.35, r * 2.0, 0.7) if lane[0] else Rect2(pos.x - 0.35, pos.z - r, 0.7, r * 2.0)
 				var test := foot.grow(0.45)
-				var hits := blocked.filter(func(o: Rect2) -> bool: return o.intersects(test))
-				if not hits.is_empty():
+				var hit := -1
+				for i in blocked.size():   # first hit is enough (a filter() lambda here ran millions of times)
+					if blocked[i].intersects(test):
+						hit = i
+						break
+				if hit >= 0:
 					if OS.has_environment("PROPDBG"):
-						print(kind, " ", pos, " blocked by ", hits[0])
+						print(kind, " ", pos, " blocked by ", blocked[hit])
 					continue
 				blocked.append(foot.grow(0.6))
 				props.append({"type": kind, "pos": pos, "yaw": yaw, "down": false, "t": 0.0})

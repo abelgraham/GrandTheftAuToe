@@ -72,6 +72,92 @@ static func trim_vehicle(model: Node3D) -> void:
 			mi.visibility_range_end = CAR_END
 
 
+const PROXY_FROM := 18.0     # metres; nearer than this the car is drawn part by part
+static var _proxies := {}    # look key -> [ArrayMesh, casts shadow]
+
+
+## Draw-call LOD for driveable cars: beyond PROXY_FROM a car is one mesh with a surface per material instead
+## of thirty parts. The parts stay (wheels spin, dents deform) and take over up close via visibility_parent.
+## Lamps (per-car materials) and flashing lights are never folded in.
+static func proxy_vehicle(model: Node3D, key: String) -> void:
+	if not enabled:
+		return
+	var parts: Array[MeshInstance3D] = []
+	for n in model.find_children("*", "MeshInstance3D", true, false):
+		var mi := n as MeshInstance3D
+		var nm := String(mi.name)
+		if mi.mesh != null and mi.skin == null and not nm.begins_with("Light") and not nm.contains("Lamp") \
+				and _shown_within(mi, model):
+			parts.append(mi)
+	if parts.size() < 6:
+		return
+	if not _proxies.has(key):
+		_proxies[key] = _bake_proxy(model, parts)
+	var made: Array = _proxies[key]
+	if made[0] == null:
+		return
+	var proxy := MeshInstance3D.new()
+	proxy.name = "FarProxy"
+	proxy.mesh = made[0]
+	proxy.cast_shadow = made[1] as GeometryInstance3D.ShadowCastingSetting
+	proxy.visibility_range_begin = PROXY_FROM
+	proxy.visibility_range_end = CAR_END
+	model.add_child(proxy)
+	for mi in parts:
+		mi.visibility_parent = mi.get_path_to(proxy)
+
+
+## A dented or stripped car must be drawn from its parts at any distance.
+static func drop_proxy(model: Node3D) -> void:
+	var proxy := model.get_node_or_null("FarProxy")
+	if proxy == null:
+		return
+	for n in model.find_children("*", "MeshInstance3D", true, false):
+		(n as MeshInstance3D).visibility_parent = NodePath()
+	model.remove_child(proxy)
+	proxy.free()
+
+
+static func _shown_within(n: Node3D, top: Node3D) -> bool:
+	var at: Node = n
+	while at != null and at != top:
+		if at is Node3D and not (at as Node3D).visible:
+			return false
+		at = at.get_parent()
+	return true
+
+
+static func _bake_proxy(model: Node3D, parts: Array[MeshInstance3D]) -> Array:
+	var m := StaticMerge.new()
+	var casts := 0
+	for mi in parts:
+		var xf := mi.transform
+		var at := mi.get_parent() as Node3D
+		while at != model:
+			xf = at.transform * xf
+			at = at.get_parent() as Node3D
+		if mi.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF:
+			casts = 1
+		for s in mi.mesh.get_surface_count():
+			var src := mi.get_active_material(s)
+			if src == null or (mi.mesh is ArrayMesh and (mi.mesh as ArrayMesh).surface_get_primitive_type(s) != Mesh.PRIMITIVE_TRIANGLES):
+				continue
+			var mat := m._canon(src)
+			var tint: Variant = null
+			var b := src as StandardMaterial3D
+			if b != null and mat != null and not b.emission_enabled and not b.vertex_color_use_as_albedo:
+				var flat := m._flat_material(b)
+				if flat != null:
+					tint = b.albedo_color
+					mat = flat
+			m._append(mi, s, xf, mat if mat != null else src, tint, null, Vector2i.ZERO, 0.0, 0)
+	var mesh := ArrayMesh.new()
+	for b: Bin in m._bins.values():
+		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, _arrays_of(b))
+		mesh.surface_set_material(mesh.get_surface_count() - 1, b.mat)
+	return [mesh if mesh.get_surface_count() > 0 else null, casts]
+
+
 ## `xf`: node's parent in world space; `unit`: enclosing toggleable node; `inv`: world -> unit.
 func _walk(n: Node, xf: Transform3D, unit: Node3D, inv: Transform3D) -> void:
 	if _skip.has(n.get_instance_id()) or n is CollisionObject3D and not n is StaticBody3D or n is Skeleton3D:
@@ -123,7 +209,8 @@ func _take(mi: MeshInstance3D, xf: Transform3D, unit: Node3D, inv: Transform3D) 
 		var tint: Variant = null
 		# flat colours differ only by albedo: bake it into vertex colours so they share one draw call
 		var b := src as StandardMaterial3D
-		if b != null and b.albedo_texture == null and not b.emission_enabled:
+		# textured materials too: one tile in forty colours would otherwise be forty draw calls
+		if b != null and mat != null and not b.emission_enabled:
 			var coloured := mi.mesh is ArrayMesh and (mi.mesh as ArrayMesh).surface_get_format(s) & Mesh.ARRAY_FORMAT_COLOR
 			var flat := _flat_material(b) if not (b.vertex_color_use_as_albedo and coloured) else null
 			if flat != null:
@@ -146,7 +233,7 @@ func _take(mi: MeshInstance3D, xf: Transform3D, unit: Node3D, inv: Transform3D) 
 	var local := inv * xf
 	# details and glass cast no visible shadow, but each caster is one more draw per shadow split
 	var shadow := mi.cast_shadow
-	var flat_car: bool = is_car and (tints[0] != null or _glows(mats[0]) \
+	var flat_car: bool = is_car and ((tints[0] != null and (mats[0] as BaseMaterial3D).albedo_texture == null) or _glows(mats[0]) \
 		or mats[0] is BaseMaterial3D and (mats[0] as BaseMaterial3D).transparency != BaseMaterial3D.TRANSPARENCY_DISABLED)
 	if flat_car or box.get_longest_axis_size() < SMALL:
 		shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -168,9 +255,25 @@ func _flat_material(m: StandardMaterial3D) -> Material:
 	f.albedo_color = Color.WHITE
 	f.vertex_color_use_as_albedo = true
 	f.vertex_color_is_srgb = true
+	# vertex-lit, a dozen near-equal roughness values look alike but each was its own draw call per chunk
+	f.roughness = 0.35 if m.roughness < 0.5 else 0.9
 	var out := _canon(f)
 	_mat_ids[id] = out
 	return out
+
+
+static var _stored_names := {}   # material class -> saved property names (the list is slow to rebuild)
+
+
+static func _stored(m: Material) -> Array:
+	var cls := m.get_class()
+	if not _stored_names.has(cls):
+		var names := []
+		for p in m.get_property_list():
+			if p["usage"] & PROPERTY_USAGE_STORAGE and not String(p["name"]).begins_with("resource_"):
+				names.append(StringName(p["name"]))
+		_stored_names[cls] = names
+	return _stored_names[cls]
 
 
 ## One shared material per distinct look (many builders make a new identical material per part).
@@ -192,11 +295,11 @@ func _canon(m: Material) -> Material:
 				or b.blend_mode != BaseMaterial3D.BLEND_MODE_MIX or (b.uv1_triplanar and not b.uv1_world_triplanar):
 			out = null
 		elif not b.emission_enabled:
-			var sig := PackedStringArray()
-			for p in b.get_property_list():
-				if p["usage"] & PROPERTY_USAGE_STORAGE and not String(p["name"]).begins_with("resource_"):
-					sig.append(var_to_str(b.get(p["name"])) if typeof(b.get(p["name"])) != TYPE_OBJECT else str(b.get(p["name"])))
-			var key := "|".join(sig)
+			var sig := []
+			for p: StringName in _stored(b):
+				sig.append(b.get(p))
+			var key := var_to_str(sig) if not b.albedo_texture else var_to_str(sig.filter(func(v: Variant) -> bool: return not v is Object)) \
+				+ str(sig.filter(func(v: Variant) -> bool: return v is Object))
 			if not _mat_sigs.has(key):
 				_mat_sigs[key] = b
 			out = _mat_sigs[key]
@@ -208,7 +311,9 @@ func _canon(m: Material) -> Material:
 func _append(mi: MeshInstance3D, surf: int, xf: Transform3D, mat: Material, tint: Variant, unit: Node3D, cell: Vector2i, end: float, shadow: int) -> void:
 	var ak := Vector2i(mi.mesh.get_instance_id(), surf)
 	if not _arrays.has(ak):
-		_arrays[ak] = mi.mesh.surface_get_arrays(surf)
+		# primitives rebuild their arrays on the CPU; asking the renderer reads them back from the GPU,
+		# which stalls for a long time per mesh in a browser
+		_arrays[ak] = (mi.mesh as PrimitiveMesh).get_mesh_arrays() if mi.mesh is PrimitiveMesh else mi.mesh.surface_get_arrays(surf)
 	var a: Array = _arrays[ak]
 	var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
 	if v.is_empty() or a[Mesh.ARRAY_NORMAL] == null:
@@ -217,8 +322,11 @@ func _append(mi: MeshInstance3D, surf: int, xf: Transform3D, mat: Material, tint
 	var has_col: bool = a[Mesh.ARRAY_COLOR] != null and not (a[Mesh.ARRAY_COLOR] as PackedColorArray).is_empty()
 	if tint != null:
 		has_col = true
-		has_uv = false   # untextured
-	var has_tan: bool = a[Mesh.ARRAY_TANGENT] != null and not (a[Mesh.ARRAY_TANGENT] as PackedFloat32Array).is_empty()
+		if (mat as BaseMaterial3D).albedo_texture == null:
+			has_uv = false   # untextured
+	# tangents only feed normal maps; rewriting them per vertex was a large part of the load time
+	var has_tan: bool = a[Mesh.ARRAY_TANGENT] != null and not (a[Mesh.ARRAY_TANGENT] as PackedFloat32Array).is_empty() \
+		and (not mat is BaseMaterial3D or (mat as BaseMaterial3D).normal_enabled)
 	var key := [unit.get_instance_id() if unit else 0, mat.get_instance_id(), cell, shadow, mi.layers, end, has_uv, has_col, has_tan]
 	var b: Bin = _bins.get(key)
 	if b == null:
@@ -233,8 +341,9 @@ func _append(mi: MeshInstance3D, surf: int, xf: Transform3D, mat: Material, tint
 	b.verts.append_array(xf * v)
 	var nb := xf.basis.inverse().transposed()
 	var nn: PackedVector3Array = Transform3D(nb, Vector3.ZERO) * (a[Mesh.ARRAY_NORMAL] as PackedVector3Array)
-	for i in nn.size():
-		nn[i] = nn[i].normalized()
+	if not (is_equal_approx(nb.x.length_squared(), 1.0) and is_equal_approx(nb.y.length_squared(), 1.0) and is_equal_approx(nb.z.length_squared(), 1.0)):
+		for i in nn.size():
+			nn[i] = nn[i].normalized()
 	b.norms.append_array(nn)
 	if has_uv:
 		b.uvs.append_array(a[Mesh.ARRAY_TEX_UV])
@@ -254,6 +363,9 @@ func _append(mi: MeshInstance3D, surf: int, xf: Transform3D, mat: Material, tint
 	var ix: PackedInt32Array = a[Mesh.ARRAY_INDEX] if a[Mesh.ARRAY_INDEX] != null else PackedInt32Array()
 	var count := ix.size() if not ix.is_empty() else v.size()
 	var at := b.idx.size()
+	if base == 0 and not mirrored and not ix.is_empty():
+		b.idx = ix.duplicate()
+		return
 	b.idx.resize(at + count)
 	for i in count:
 		# mirrored transforms flip the winding: swap the 2nd and 3rd corner of each triangle
@@ -265,19 +377,8 @@ func _append(mi: MeshInstance3D, surf: int, xf: Transform3D, mat: Material, tint
 
 func _flush(wb: Node3D) -> void:
 	for b: Bin in _bins.values():
-		var a := []
-		a.resize(Mesh.ARRAY_MAX)
-		a[Mesh.ARRAY_VERTEX] = b.verts
-		a[Mesh.ARRAY_NORMAL] = b.norms
-		a[Mesh.ARRAY_INDEX] = b.idx
-		if not b.uvs.is_empty():
-			a[Mesh.ARRAY_TEX_UV] = b.uvs
-		if not b.cols.is_empty():
-			a[Mesh.ARRAY_COLOR] = b.cols
-		if not b.tans.is_empty():
-			a[Mesh.ARRAY_TANGENT] = b.tans
 		var mesh := ArrayMesh.new()
-		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, _arrays_of(b))
 		var mi := MeshInstance3D.new()
 		mi.mesh = mesh
 		mi.material_override = b.mat
@@ -286,3 +387,18 @@ func _flush(wb: Node3D) -> void:
 		mi.visibility_range_end = b.end
 		mi.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 		(b.parent if b.parent else wb).add_child(mi)
+
+
+static func _arrays_of(b: Bin) -> Array:
+	var a := []
+	a.resize(Mesh.ARRAY_MAX)
+	a[Mesh.ARRAY_VERTEX] = b.verts
+	a[Mesh.ARRAY_NORMAL] = b.norms
+	a[Mesh.ARRAY_INDEX] = b.idx
+	if not b.uvs.is_empty():
+		a[Mesh.ARRAY_TEX_UV] = b.uvs
+	if not b.cols.is_empty():
+		a[Mesh.ARRAY_COLOR] = b.cols
+	if not b.tans.is_empty():
+		a[Mesh.ARRAY_TANGENT] = b.tans
+	return a

@@ -114,6 +114,9 @@ func _shell(color: Color) -> void:
 	anchors["door"] = Vector3(0, 0, d * 0.5 + 1.0)
 	anchors["inside"] = Vector3(0, 0, d * 0.5 - 1.2)
 	var light := OmniLight3D.new()
+	light.distance_fade_enabled = true   # an indoor lamp is invisible from three blocks away
+	light.distance_fade_begin = 40.0
+	light.distance_fade_length = 10.0
 	light.light_color = Color(1.0, 0.8, 0.55)
 	light.light_energy = 1.4
 	light.omni_range = 11.0

@@ -35,6 +35,8 @@ var grade := ""
 var rng := RandomNumberGenerator.new()
 
 var _fresh := 0
+var _calls := 0          # callers heard this session
+var _quote := ""
 var _stunt_t := 0.0
 var _clock := 0.0
 var _flash := 0.0
@@ -221,7 +223,11 @@ func _pick(i: int) -> void:
 	state = "stunt"
 	_stunt_t = 0.0
 	_clear(_cards_row)
-	_say(Lines.STUNTS[picked][0])
+	_quote = ""
+	if picked == "caller":
+		_quote = Lines.CALLERS[(Economy.shows_done * 2 + _calls) % Lines.CALLERS.size()]
+		_calls += 1
+	_say(_quote if _quote != "" else Lines.STUNTS[picked][0])
 	_voice_line(["Aaron", Lines.CALL[picked]])
 	_play({"horn": "horn", "oz": "woof", "caller": "ring", "guitar": "guitar", "confetti": "boom", "hotdish": "tick",
 		"spin": "cash", "desk": "rim"}[picked])
@@ -255,7 +261,7 @@ func finish_stunt() -> void:
 		_say("MAXED! CASH IT!")
 		_set_buttons([["tv", "COMMERCIAL", 0]])
 	else:
-		_say("PUSH YOUR LUCK?")
+		_say(_quote if _quote != "" else "PUSH YOUR LUCK?")   # the caller stays up: no reading against a clock
 		_set_buttons([["play", "ONE MORE", mini(1 + stunts, 6)], ["tv", "COMMERCIAL", 0]])
 
 

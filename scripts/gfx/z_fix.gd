@@ -30,10 +30,10 @@ static func apply(root: Node3D) -> int:
 				break
 		var final := box.grow(chosen * STEP)
 		for f in _faces(final):
-			var key := Vector3i(f[0], f[1], f[2])
-			if not planes.has(key):
-				planes[key] = []
-			planes[key].append(f[3])
+			for key in _keys(f[0], f[1], f[2], f[3]):
+				if not planes.has(key):
+					planes[key] = []
+				planes[key].append(f[3])
 		if chosen > 0:
 			var size := mi.mesh.get_aabb().size
 			var s := xf.basis.get_scale()
@@ -59,7 +59,19 @@ static func _faces(b: AABB) -> Array:
 static func _clashes(planes: Dictionary, b: AABB) -> bool:
 	for f in _faces(b):
 		for d in [-1, 0, 1]:
-			for r: Rect2 in planes.get(Vector3i(f[0], f[1], f[2] + d), []):
-				if r.intersects(f[3]):
-					return true
+			for key in _keys(f[0], f[1], f[2] + d, f[3]):
+				for r: Rect2 in planes.get(key, []):
+					if r.intersects(f[3]):
+						return true
 	return false
+
+
+const TILE := 12.0   # faces in one plane are also split into tiles, so only neighbours are compared
+
+
+static func _keys(axis: int, side: int, level: int, rect: Rect2) -> Array[Vector4i]:
+	var out: Array[Vector4i] = []
+	for i in range(floori(rect.position.x / TILE), floori(rect.end.x / TILE) + 1):
+		for j in range(floori(rect.position.y / TILE), floori(rect.end.y / TILE) + 1):
+			out.append(Vector4i(axis * 2 + side, level, i, j))
+	return out

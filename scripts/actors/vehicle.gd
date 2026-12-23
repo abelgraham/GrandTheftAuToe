@@ -151,6 +151,10 @@ func _build() -> void:
 	_steer_pivots = model.find_children("SteerPivot*", "Node3D", true, false)
 	_collect_lamps()
 	StaticMerge.trim_vehicle(model)
+	StaticMerge.proxy_vehicle(model, "%s|%s|%s|%s" % [get_script().resource_path, style, body_color.to_html(), get("kind")])
+	var readout := model.find_child("RadioLabel", true, false) as Label3D
+	if readout != null:
+		readout.visibility_range_end = 12.0
 	if voice != "":
 		_turbo = _voice_player(AudioGen.whoosh(), -60.0, 40.0)
 		_squeal = _voice_player(AudioGen.squeal(), -60.0, 45.0)
@@ -256,7 +260,19 @@ func set_driver(d: Node, is_player: bool) -> void:
 	driver_changed.emit(d)
 
 
+var _quiet := 0                 # ticks a parked car has sat perfectly still
+var _quiet_at := Vector3.INF
+
+
 func _physics_process(delta: float) -> void:
+	# a parked car that has settled needs no physics until somebody drives it or moves it
+	if driver == null and not traffic and not ai_active and absf(speed) < 0.01 and global_position.distance_squared_to(_quiet_at) < 0.000001:
+		_quiet += 1
+		if _quiet > 45:
+			return
+	else:
+		_quiet = 0
+		_quiet_at = global_position
 	if player_driven:
 		throttle = Input.get_axis("move_back", "move_forward")
 		var steer_in := Input.get_axis("move_left", "move_right")

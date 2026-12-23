@@ -7,6 +7,7 @@ extends RefCounted
 
 const DIR := "res://assets/characters/ubc/"
 static var _scenes := {}
+static var _body_at := {}   # sex -> index of the body among the skeleton's meshes
 static var _meshes := {}
 static var _mats := {}
 static var _shader: Shader
@@ -75,9 +76,15 @@ static func apply(root: Node3D, parts: Dictionary, female: bool, spec: Dictionar
 		return null
 	var skel: Skeleton3D = skels[0]
 	var body: MeshInstance3D = null
-	for n in skel.find_children("*", "MeshInstance3D", true, false):
-		if body == null or (n as MeshInstance3D).mesh.get_faces().size() > body.mesh.get_faces().size():
-			body = n
+	var meshes := skel.find_children("*", "MeshInstance3D", true, false)
+	if not _body_at.has(sex):   # get_faces() copies the whole mesh: find the body once per sex
+		var most := -1
+		for i in meshes.size():
+			var faces: int = (meshes[i] as MeshInstance3D).mesh.get_faces().size()
+			if faces > most:
+				most = faces
+				_body_at[sex] = i
+	body = meshes[_body_at[sex]]
 	var clothed := _clothed_parts(sex, heavyset or build == "heavy")
 	if clothed.is_empty():
 		var key := sex + ("_heavyset" if heavyset else "")

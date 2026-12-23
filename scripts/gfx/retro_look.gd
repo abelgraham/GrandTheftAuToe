@@ -16,7 +16,7 @@ shader_type canvas_item;
 uniform sampler2D scr : hint_screen_texture, filter_linear, repeat_disable;
 uniform float levels = 28.0;
 uniform float dither = 0.55;
-uniform float saturation = 1.18;
+uniform float saturation = 1.12;
 uniform float contrast = 1.06;
 uniform float vignette = 0.38;
 uniform vec3 tint = vec3(1.03, 1.0, 0.95);
@@ -129,18 +129,17 @@ static func _env(env: Environment, on: bool) -> void:
 	var o: Dictionary = env.get_meta("retro_orig")
 	if on:
 		env.fog_enabled = true
-		env.fog_light_color = Color(0.78, 0.82, 0.88)   # pale winter haze
-		env.fog_density = 0.0085
+		env.fog_density = 0.0065   # haze colour comes from the world's own environment
 		env.glow_enabled = true
 		env.glow_intensity = 0.18
 		env.glow_strength = 0.9
 		env.glow_bloom = 0.0
 		env.glow_hdr_threshold = 1.5
 		env.adjustment_enabled = true
-		env.adjustment_saturation = 1.1
+		env.adjustment_saturation = 1.08
 		env.adjustment_contrast = 1.05
 		env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-		env.tonemap_exposure = 0.72
+		env.tonemap_exposure = 0.77
 	else:
 		env.fog_enabled = o["fog"]
 		env.fog_light_color = o["fog_color"]

@@ -136,6 +136,7 @@ static func label(parent: Node3D, text: String, pos: Vector3, size: float, color
 	l.modulate = color
 	l.outline_size = 6
 	l.position = pos
+	l.visibility_range_end = clampf(size * 180.0, 30.0, 220.0)   # beyond this the lettering is a couple of pixels tall
 	if face_back:
 		l.rotation.y = PI
 	parent.add_child(l)
@@ -443,10 +444,28 @@ static func _skin_ubc(root: Node3D, parts: Dictionary, traits: Dictionary, spec:
 	d.setup(root, skel, parts)
 	root.set_meta("skeleton", skel)
 	root.set_meta("skinned", true)
+	_lighten(skel)
 	if preset == "aaron":
 		root.name = "AaronModel"
 		_weigh_skeleton(root, 0.0)   # his everyday size, before a single basket of curds
 	return true
+
+
+## Draw-call budget for a dressed body: eyes, brows, trims and trinkets cast no visible shadow of their own
+## (each caster is one more draw per shadow split) and are too small to see across the street.
+static func _lighten(skel: Skeleton3D) -> void:
+	for n in skel.find_children("*", "MeshInstance3D", true, false):
+		var mi := n as MeshInstance3D
+		if mi.mesh == null:
+			continue
+		var nm := String(mi.name)
+		var tiny := nm.begins_with("Eye") or nm.contains("_trim") or nm.contains("_cuffs") \
+			or nm in ["glasses", "chain", "parka_extra"]
+		if not tiny and mi.skin == null and not nm.begins_with("Shoe"):
+			tiny = mi.mesh.get_aabb().size.length() * mi.scale.x < 0.3
+		if tiny:
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			mi.visibility_range_end = 28.0
 
 
 # ------------------------------------------------------------- humanoid rig
@@ -577,6 +596,8 @@ static var _paint_mats := {}
 
 
 static func _face_paint(head: Node3D, skin: Color, lip: Color, stubble := 0.0, age := 0.0, rosy := 0.4) -> void:
+	if use_skinned:
+		return   # skinning frees this shell, and painting its texture per pixel cost ~110 ms per person
 	var tex := _paint_tex(skin, lip, stubble, age, rosy)
 	if not _paint_mats.has(tex):
 		var m := StandardMaterial3D.new()

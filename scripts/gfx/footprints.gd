@@ -46,8 +46,12 @@ static func _ensure(tree: SceneTree) -> MultiMeshInstance3D:
 	return _field
 
 
+var _skip := randi() % 3
+
+
 func _physics_process(_dt: float) -> void:
-	if model == null or not model.is_visible_in_tree() or get_tree().current_scene == null or model.has_meta("no_prints"):
+	_skip = (_skip + 1) % 3   # a stride is 0.62 m: checking twenty times a second is plenty
+	if _skip != 0 or model == null or not model.is_visible_in_tree() or get_tree().current_scene == null or model.has_meta("no_prints"):
 		return
 	var at := model.global_position
 	if _last == Vector3.INF or _last.distance_to(at) > 3.0:

@@ -1,10 +1,9 @@
 class_name PauseMenu
 extends CanvasLayer
-## Pause overlay: resume, restart from checkpoint, unstick the car, controls, quit.
+## Pause overlay: resume, restart from checkpoint, controls, quit.
 
 signal resume_requested
 signal checkpoint_requested
-signal unstick_requested
 signal quit_requested
 
 var _root: Control
@@ -53,7 +52,6 @@ func _ready() -> void:
 	UiKit.spacer(_main, UiKit.SP_S)
 	_resume = UiKit.button(_main, "Resume", func() -> void: resume_requested.emit())
 	UiKit.button(_main, "Restart from checkpoint", func() -> void: checkpoint_requested.emit())
-	UiKit.button(_main, "Unstick Corey's Buick (return to street)", func() -> void: unstick_requested.emit())
 	_radio_row(_main)
 	_settings_btn = UiKit.button(_main, "Settings", func() -> void: _open_settings(0))
 	UiKit.button(_main, "Controls", func() -> void: _open_settings(5))

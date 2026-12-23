@@ -70,6 +70,10 @@ func _ready() -> void:
 	add_child(aaron_home)
 	aaron_home.setup(self)
 	add_child(preload("res://scripts/core/banter.gd").new())   # flavour chatter
+	var mods := preload("res://scripts/ui/mod_menu.gd").new()   # F12
+	mods.name = "ModMenu"
+	mods.game = self
+	add_child(mods)
 	var ambient := Timer.new()
 	ambient.wait_time = 100.0
 	ambient.timeout.connect(_ambient_comment)
@@ -975,7 +979,6 @@ func _build_ui() -> void:
 			and aaron_home.menu.visible) and player.input_enabled and get_tree().get_nodes_in_group("dialogue_open").is_empty()
 	add_child(keeper)
 	pause_menu.checkpoint_requested.connect(_restart_checkpoint)
-	pause_menu.unstick_requested.connect(_unstick)
 	pause_menu.quit_requested.connect(_quit_to_title)
 	music = AudioStreamPlayer.new()
 	music.stream = AudioGen.music()
@@ -1088,19 +1091,6 @@ func _toggle_pause() -> void:
 	get_tree().paused = p
 	pause_menu.visible = p
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if p else Input.MOUSE_MODE_CAPTURED
-
-
-func _unstick() -> void:
-	_reset_mission_car_forced()
-	_toggle_pause()
-	hud.show_hint("Corey's Buick is back on its street")
-
-
-func _reset_mission_car_forced() -> void:
-	if mission_car.driver != null:
-		mission_car.reset_to_road()
-	else:
-		mission_car.reset_home()
 
 
 func _quit_to_title() -> void:

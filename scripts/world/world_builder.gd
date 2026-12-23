@@ -44,7 +44,9 @@ func build(with_navigation := true) -> void:
 	_blocks()
 	_buildings()
 	if story_interiors:   # before Dressing and the nav bake, so both see Aaron's walls
-		_extra_nodes["aaron_home"] = preload("res://scripts/world/aaron_home.gd").build_shell(self)
+		var home: WalkInBuilding = preload("res://scripts/world/aaron_home.gd").build_shell(self)
+		_extra_nodes["aaron_home"] = home
+		preload("res://scripts/world/home_exterior.gd").dress(home)
 	_props()
 	MapDetail.build(self)
 	_river()
@@ -150,31 +152,31 @@ func _label(parent: Node3D, text: String, pos: Vector3, size: float, color := Co
 func _environment() -> void:
 	var env := Environment.new()
 	env.background_mode = Environment.BG_SKY
-	var sky := Sky.new()
-	var sm := ProceduralSkyMaterial.new()
-	sm.sky_top_color = Color(0.42, 0.5, 0.62)
-	sm.sky_horizon_color = Color(0.72, 0.78, 0.86)
-	sm.ground_horizon_color = Color(0.72, 0.78, 0.86)
-	sm.ground_bottom_color = Color(0.6, 0.66, 0.74)
-	sky.sky_material = sm
 	env.sky = SkyDome.make_sky()   # graded winter sky shader (see sky_dome.gd)
 	add_child(SkyDome.new())       # tree-line silhouette ring
-	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
-	env.ambient_light_energy = 0.9
+	# Late winter afternoon: a low amber sun against cool blue fill, so snow shadows go blue and lit windows read warm.
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_color = Color(0.55, 0.64, 0.90)
+	env.ambient_light_energy = 0.8
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	env.fog_enabled = true
-	env.fog_light_color = Color(0.7, 0.76, 0.85)
-	env.fog_density = 0.006
+	env.fog_light_color = Color(0.60, 0.62, 0.78)
+	env.fog_density = 0.0055
+	env.fog_sky_affect = 0.12   # keep the graded sky; fog only softens the distance
+	env.fog_sun_scatter = 0.18
 	var we := WorldEnvironment.new()
 	we.environment = env
 	add_child(we)
 	RetroLook.apply(we, get_viewport())
 	sun = DirectionalLight3D.new()
-	sun.light_color = Color(0.82, 0.88, 1.0)
-	sun.light_energy = 0.95
-	sun.rotation_degrees = Vector3(-52, 35, 0)
+	sun.light_color = Color(1.0, 0.72, 0.46)
+	sun.light_energy = 1.35
+	sun.rotation_degrees = Vector3(-32, -62, 0)   # low-ish west-southwest sun (any lower draws many more shadow casters)
 	sun.shadow_enabled = true
-	sun.directional_shadow_max_distance = 70.0
+	sun.directional_shadow_max_distance = 55.0
+	# two splits instead of four: each caster is drawn once per split, so this saves ~1000 draw calls downtown
+	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+	sun.directional_shadow_split_1 = 0.22
 	sun.shadow_blur = 1.6
 	sun.shadow_opacity = 0.75
 	add_child(sun)
@@ -395,7 +397,7 @@ func _building(cx: float, cz: float, w: float, h: float, d: float, color: Color,
 		_facade_detail(root, w, h, d, color, floor_h)
 		_roof_detail(root, w, h, d)
 	if collide:
-		_entrance(root, nrm, half, span_front, h, color, sign_text != "", storefront)
+		_entrance(root, nrm, half, span_front, h, color, sign_text, storefront)
 	if collide:
 		env_buildings.append([Vector3(cx, 0, cz), Vector3(w, h, d), nrm, sign_text, root])
 	if walk_in:
@@ -404,18 +406,28 @@ func _building(cx: float, cz: float, w: float, h: float, d: float, color: Color,
 		# Keep the bottom edge clear of the canopy even on multi-line signs.
 		var sign_height := 1.5 + sign_text.count("\n") * 0.9
 		var center := Vector3(0, -h * 0.5 + 3.85 + sign_height * 0.5, 0)
-		var panel := CharacterBuilder.box(Vector3(minf(span_front * 0.85, 14.0), sign_height, 0.2))
+		var bw := sign_board_width(sign_text, span_front)
+		var panel := CharacterBuilder.box(Vector3(bw, sign_height, 0.2))
 		var board := CharacterBuilder.mesh(root, panel, center + nrm * (half + 0.24), _mat(Color(0.1, 0.11, 0.14), 0.6))
 		board.rotation.y = yaw
-		var rim := CharacterBuilder.mesh(root, CharacterBuilder.box(Vector3(minf(span_front * 0.85, 14.0) + 0.3, sign_height + 0.3, 0.12)), center + nrm * (half + 0.2), _mat(Color(0.8, 0.8, 0.82), 0.5))
+		var rim := CharacterBuilder.mesh(root, CharacterBuilder.box(Vector3(bw + 0.3, sign_height + 0.3, 0.12)), center + nrm * (half + 0.2), _mat(Color(0.8, 0.8, 0.82), 0.5))
 		rim.rotation.y = yaw
 		for lx in [-1.0, 1.0]:   # bulb strip ends
-			var bulb := CharacterBuilder.mesh(root, CharacterBuilder.box(Vector3(0.14, sign_height + 0.3, 0.1)), center + nrm * (half + 0.35) + Vector3(nrm.z, 0, -nrm.x) * lx * (minf(span_front * 0.85, 14.0) * 0.5 + 0.1), _mat(Color(1.0, 0.85, 0.4), 0.4, 1.5))
+			var bulb := CharacterBuilder.mesh(root, CharacterBuilder.box(Vector3(0.14, sign_height + 0.3, 0.1)), center + nrm * (half + 0.35) + Vector3(nrm.z, 0, -nrm.x) * lx * (bw * 0.5 + 0.1), _mat(Color(1.0, 0.85, 0.4), 0.4, 1.5))
 			bulb.rotation.y = yaw
 		var lab := CharacterBuilder.label(root, sign_text, center + nrm * (half + 0.37), 0.9, Color(1.0, 0.86, 0.45))
 		lab.rotation.y = yaw
 		lab.outline_size = 10
 	return root
+
+
+## Width of a shop sign board: the lettering plus a margin (lettering shrinks to the board height first).
+static func sign_board_width(sign_text: String, span: float) -> float:
+	var lines := sign_text.count("\n")
+	var px := ThemeDB.fallback_font.get_multiline_string_size(sign_text, HORIZONTAL_ALIGNMENT_CENTER, -1, 48)
+	var text := (px + Vector2.ONE * 10.0) * (0.9 / 48.0)
+	var fit := minf(1.0, (1.5 + lines * 0.9) * 0.9 / text.y)
+	return clampf(text.x * fit / 0.9 + 1.1, 4.0, minf(span * 0.85, 14.0))
 
 
 ## Story mode: walls with a doorway instead of the solid box; Interiors swaps the far model for a hollow room.
@@ -517,16 +529,19 @@ func _roof_detail(root: Node3D, w: float, h: float, d: float) -> void:
 
 ## Door frame, glazed double doors, step, awning, wall light and (for shops)
 ## storefront windows. Built in a local frame: +Z is outward, +X lateral.
-func _entrance(root: Node3D, nrm: Vector3, half: float, span: float, h: float, color: Color, is_shop: bool, storefront: bool) -> void:
+func _entrance(root: Node3D, nrm: Vector3, half: float, span: float, h: float, color: Color, sign_text: String, storefront: bool) -> void:
+	var is_shop := sign_text != ""
+	var art := ShopWindow.kind_for(sign_text)
+	var always_lit := art == ShopWindow.RADIO   # the station never sleeps
 	var e := Node3D.new()
 	e.position = Vector3(0, -h * 0.5, 0) + nrm * half
 	e.rotation.y = atan2(nrm.x, nrm.z)
 	root.add_child(e)
 	var frame := _mat(color.darkened(0.55), 0.7)
 	var wood := _mat(Color(0.25, 0.14, 0.1), 0.7)
-	var glass_lit := _mat(Color(0.5, 0.36, 0.22), 0.3, 0.45)
+	var glass_lit := ShopWindow.material()
 	var glass_dark := _mat(Color(0.07, 0.1, 0.17), 0.2)
-	var glass := glass_lit if _rng.randf() < 0.6 else glass_dark
+	var glass := glass_lit if _rng.randf() < 0.6 or always_lit else glass_dark
 	var dw := 2.0 if is_shop else 1.6
 	# frame + lintel + transom
 	CharacterBuilder.mesh(e, CharacterBuilder.box(Vector3(0.25, 2.7, 0.3)), Vector3(-dw * 0.5 - 0.1, 1.35, 0.06), frame)
@@ -536,7 +551,7 @@ func _entrance(root: Node3D, nrm: Vector3, half: float, span: float, h: float, c
 		# double doors with glass and push bars
 		for sx in [-1, 1]:
 			CharacterBuilder.mesh(e, CharacterBuilder.box(Vector3(dw * 0.5 - 0.04, 2.4, 0.1)), Vector3(sx * dw * 0.25, 1.2, 0.04), wood)
-			CharacterBuilder.mesh(e, CharacterBuilder.box(Vector3(dw * 0.5 - 0.36, 1.45, 0.05)), Vector3(sx * dw * 0.25, 1.4, 0.1), glass)
+			_pane(e, Vector2(dw * 0.5 - 0.36, 1.45), Vector3(sx * dw * 0.25, 1.4, 0.1), glass, art)
 			CharacterBuilder.mesh(e, CharacterBuilder.box(Vector3(0.05, 0.5, 0.06)), Vector3(sx * 0.14, 1.1, 0.14), _mat(Color(0.8, 0.8, 0.85), 0.3))
 	else:
 		CharacterBuilder.mesh(e, CharacterBuilder.box(Vector3(dw, 2.4, 0.1)), Vector3(0, 1.2, 0.04), wood)
@@ -544,7 +559,7 @@ func _entrance(root: Node3D, nrm: Vector3, half: float, span: float, h: float, c
 		CharacterBuilder.mesh(e, CharacterBuilder.sphere(0.05), Vector3(0.6, 1.1, 0.12), _mat(Color(0.85, 0.7, 0.3), 0.3))  # knob
 		# small porch roof
 		CharacterBuilder.mesh(e, CharacterBuilder.box(Vector3(dw + 1.4, 0.12, 1.3)), Vector3(0, 3.0, 0.65), _mat(Color(0.3, 0.2, 0.18), 0.9), Vector3(0.12, 0, 0))
-	CharacterBuilder.mesh(e, CharacterBuilder.box(Vector3(dw + 0.3, 0.45, 0.04)), Vector3(0, 2.55, 0.1), glass)  # transom
+	_pane(e, Vector2(dw + 0.3, 0.45), Vector3(0, 2.55, 0.1), glass, art)  # transom
 	CharacterBuilder.mesh(e, CharacterBuilder.box(Vector3(0.04, 0.45, 0.06)), Vector3(0, 2.55, 0.13), frame)    # transom bar
 	CharacterBuilder.mesh(e, CharacterBuilder.box(Vector3(dw + 0.9, 0.1, 0.5)), Vector3(0, 0.16, 0.28), _mat(Color(0.5, 0.5, 0.53), 1.0))   # second step
 	CharacterBuilder.mesh(e, CharacterBuilder.box(Vector3(dw + 0.5, 0.08, 0.2)), Vector3(0, 2.92, 0.12), _mat(Color(0.85, 0.85, 0.88), 0.9))  # lintel cap
@@ -584,11 +599,19 @@ func _entrance(root: Node3D, nrm: Vector3, half: float, span: float, h: float, c
 		if gw > 1.4:
 			for sx in [-1, 1]:
 				var cx: float = sx * (dw * 0.5 + 1.2 + gw * 0.5)
-				var gm := glass_lit if _rng.randf() < 0.7 else glass_dark
+				var gm := glass_lit if _rng.randf() < 0.7 or always_lit else glass_dark
 				CharacterBuilder.mesh(e, CharacterBuilder.box(Vector3(gw + 0.3, 2.0, 0.14)), Vector3(cx, 1.55, 0.02), frame)
-				CharacterBuilder.mesh(e, CharacterBuilder.box(Vector3(gw, 1.75, 0.05)), Vector3(cx, 1.55, 0.1), gm)
+				_pane(e, Vector2(gw, 1.75), Vector3(cx, 1.55, 0.1), gm, art)
 				CharacterBuilder.mesh(e, CharacterBuilder.box(Vector3(gw + 0.4, 0.5, 0.1)), Vector3(cx, 0.25, 0.04), frame)  # kick plate
 				CharacterBuilder.mesh(e, CharacterBuilder.box(Vector3(0.06, 1.75, 0.07)), Vector3(cx, 1.55, 0.12), frame)  # mullion
+
+
+## A door or display pane: lit ones are flat quads so the whole painted interior shows once per pane.
+func _pane(parent: Node3D, size: Vector2, at: Vector3, glass: Material, art: int) -> void:
+	if glass != ShopWindow.material():
+		CharacterBuilder.mesh(parent, CharacterBuilder.box(Vector3(size.x, size.y, 0.05)), at, glass)
+		return
+	CharacterBuilder.mesh(parent, ShopWindow.quad(size, art), at + Vector3(0, 0, 0.027), glass)
 
 
 func _flush_windows() -> void:
@@ -692,7 +715,7 @@ func _props() -> void:
 	# graffiti wall on the pawn shop's west face
 	_label(self, "HOTDISH", Vector3(-39.1, 3.6, 12.5), 1.6, Color(0.9, 0.35, 0.55), -PI / 2.0)
 	# snow piles (plow berms)
-	for p in [Vector3(-50, 0, -10), Vector3(-10, 0, -11), Vector3(51, 0, -12),
+	for p in [Vector3(-41.3, 0, -10.5), Vector3(-10, 0, -11), Vector3(51, 0, -12),
 			Vector3(15, 0, 17), Vector3(-50, 0, 32), Vector3(12, 0, -12)]:
 		var pile := Node3D.new()   # its transform below shapes the pile; the drawn snow is crushable
 		add_child(pile)

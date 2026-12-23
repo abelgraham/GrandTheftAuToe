@@ -57,6 +57,8 @@ static func on_step(v: CharacterBody3D, pre_speed: float) -> void:
 
 ## Apply one hit at `local_point` (vehicle space) with the given impact speed (m/s). Returns the new damage 0..1.
 static func apply_hit(v: Node3D, local_point: Vector3, impact: float) -> float:
+	if v.get("model") is Node3D:
+		StaticMerge.drop_proxy(v.get("model"))   # before _state lists the body meshes
 	var st := _state(v)
 	var s := clampf(impact / FULL_IMPACT, 0.0, 1.2)
 	var dmg := clampf(damage_of(v) + s * 0.4, 0.0, 1.0)
@@ -147,7 +149,7 @@ static func _state(v: Node3D) -> Dictionary:
 	var model: Node = v.get("model") if v.get("model") != null else v
 	for mi in model.find_children("*", "MeshInstance3D", true, false):
 		var m := mi as MeshInstance3D
-		if _under(m, model, ["Wheel", "SteerPivot", "SteeringWheel", "RadioDisplay", "RadioLabel", "LightRed", "LightBlue"]):
+		if _under(m, model, ["Wheel", "SteerPivot", "SteeringWheel", "RadioDisplay", "RadioLabel", "LightRed", "LightBlue", "FarProxy"]):
 			continue
 		var mat := m.material_override as StandardMaterial3D
 		st["mat"][m] = m.material_override

@@ -86,13 +86,17 @@ func _stoneys() -> void:
 	StoneysInterior.build(b)
 	var fz := inner.y * 0.5 + WalkInBuilding.T + 0.03   # local z of the outside of the front wall
 	b.deco(Vector3(0, 3.05, fz + 0.45), Vector3(inner.x - 1.0, 0.18, 1.0), Color(0.55, 0.15, 0.2), 0.7)
-	b.deco(Vector3(0, 3.85, fz + 0.1), Vector3(8.4, 1.45, 0.2), Color(0.08, 0.08, 0.1), 0.6)
-	var lab := CharacterBuilder.label(b, "STONEY'S\nBAR AND GRILL", Vector3(0, 3.85, fz + 0.24), 0.42, Color(1.0, 0.8, 0.4))
-	lab.outline_size = 10
+	b.deco(Vector3(0, 3.96, fz + 0.1), Vector3(7.0, 1.56, 0.2), Color(0.08, 0.08, 0.1), 0.6)
+	for part: Array in [["STONEY'S", 4.24, 0.86], ["BAR  AND  GRILL", 3.52, 0.44]]:   # name big enough to read from the street
+		var lab := CharacterBuilder.label(b, part[0], Vector3(0, part[1], fz + 0.24), part[2], Color(1.0, 0.8, 0.4))
+		lab.outline_size = 10
 	for s in [-1.0, 1.0]:
-		b.deco(Vector3(s * 3.9, 1.8, fz + 0.04), Vector3(2.4, 1.5, 0.06), Color(1.0, 0.78, 0.45), 0.3, 1.1)
-		b.deco(Vector3(s * 3.9, 1.8, fz + 0.07), Vector3(2.5, 0.08, 0.04), Color(0.2, 0.2, 0.22), 0.5)
-	CharacterBuilder.label(b, "OPEN", Vector3(3.9, 2.55, fz + 0.12), 0.35, Color(0.4, 1.0, 0.5))
+		CharacterBuilder.mesh(b, ShopWindow.quad(Vector2(2.4, 1.5), ShopWindow.GOODS), Vector3(s * 3.9, 1.8, fz + 0.07), ShopWindow.material())
+		for bar: Array in [[Vector3(0, 0.78, 0), Vector3(2.56, 0.1, 0.1)], [Vector3(0, -0.78, 0), Vector3(2.7, 0.12, 0.2)],
+				[Vector3(-1.23, 0, 0), Vector3(0.1, 1.5, 0.1)], [Vector3(0, 0, 0), Vector3(0.07, 1.5, 0.06)], [Vector3(1.23, 0, 0), Vector3(0.1, 1.5, 0.1)]]:
+			b.deco(Vector3(s * 3.9, 1.8, fz + 0.08) + bar[0], bar[1], Color(0.2, 0.12, 0.1), 0.7)
+	b.deco(Vector3(3.9, 2.79, fz + 0.06), Vector3(1.0, 0.36, 0.08), Color(0.05, 0.08, 0.07), 0.6)   # dark backing so the neon reads
+	CharacterBuilder.label(b, "OPEN", Vector3(3.9, 2.79, fz + 0.12), 0.3, Color(0.4, 1.0, 0.5))
 	wb._extra_nodes["stoneys"] = b
 	_occupy(c.x, c.z, 15.0, 13.0)
 	# parking lot between Cross Street and the door
@@ -108,10 +112,11 @@ func _stoneys() -> void:
 		_lamp(Vector3(lot.end.x - 0.6, 0, lz))
 	# pylon at the Cross Street end of the lot
 	var px := lot.position.x + 0.6
-	wb._solid(Vector3(px, 2.0, -3.6), Vector3(0.3, 4.0, 0.3), STEEL)
-	wb._deco(Vector3(px, 4.4, -3.6), Vector3(0.3, 1.8, 3.8), Color(0.08, 0.08, 0.1), wb, 0.5)
-	wb._label(wb, "STONEY'S\nBAR & GRILL\nPARKING", Vector3(px - 0.2, 4.4, -3.6), 0.4, Color(1.0, 0.8, 0.4), -PI / 2.0)
-	wb._label(wb, "STONEY'S\nBAR & GRILL\nPARKING", Vector3(px + 0.2, 4.4, -3.6), 0.4, Color(1.0, 0.8, 0.4), PI / 2.0)
+	wb._solid(Vector3(px, 1.9, -3.6), Vector3(0.24, 3.8, 0.24), STEEL)
+	wb._deco(Vector3(px, 4.4, -3.6), Vector3(0.3, 1.4, 2.8), Color(0.08, 0.08, 0.1), wb, 0.5)
+	wb._deco(Vector3(px, 5.15, -3.6), Vector3(0.4, 0.14, 2.95), Color(0.95, 0.97, 1.0), wb, 1.0)   # snow on top
+	wb._label(wb, "STONEY'S\nBAR & GRILL\nPARKING", Vector3(px - 0.2, 4.4, -3.6), 0.3, Color(1.0, 0.8, 0.4), -PI / 2.0)
+	wb._label(wb, "STONEY'S\nBAR & GRILL\nPARKING", Vector3(px + 0.2, 4.4, -3.6), 0.3, Color(1.0, 0.8, 0.4), PI / 2.0)
 	# a sandwich board at the door
 	var dz := c.z + 3.2
 	_kit.sandwich_board(Vector3(TownLayout.STONEYS_DOOR.x - 0.6, 0, dz), PI * 0.5)

@@ -18,7 +18,7 @@ const TIPS := [
 	"Turn the radio on with T. Rockin' 101 has the best static on the Mississippi.",
 	"Nobody saw it? No heat. Witnesses are what call the cops, not the crime itself.",
 	"Busted costs you a fine, not your job. You respawn at the last checkpoint.",
-	"Pause (Esc) to change settings, retune the radio, or unstick the car.",
+	"Pause (Esc) to change settings, or retune the radio.",
 	"Doris's pie is worth the detour. Ask nicely and say thanks.",
 	"It is not a hill, it is a 'slight incline'. Take the sensible bridge, ope.",
 ]

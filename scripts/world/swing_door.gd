@@ -98,6 +98,7 @@ func _box(size: Vector3, at: Vector3, m: Material) -> void:
 	mi.mesh = mesh
 	mi.material_override = m
 	mi.position = at
+	mi.visibility_range_end = 75.0
 	_leaf.add_child(mi)
 
 

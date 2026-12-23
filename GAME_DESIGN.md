@@ -312,3 +312,9 @@ Keep vehicle add-ons in proportion: no flat snow slabs on the hood or trunk (roo
 
 ## World signs
 `scripts/gfx/sign_fit.gd` (SignFit) shrinks each fixed sign label to fit the board behind it, at build time (before StaticMerge). Non-BoxMesh boards: set_meta("sign_max", Vector2). Floating text: SignFit.back(). Check: tests/sign_fit_test.gd.
+
+## Quiet beats (story mode)
+- Home ending (`MissionData.HOME_ENDING`): plays once, after the show that crosses $200. Oz gets a bed by the couch and the whiteboard is ticked; both reappear on Continue.
+- Chair ending (`MissionData.CHAIR_ENDING`): plays once, when the last chip-in fills Johnny's $1,500 fund.
+- Four things to look at in Aaron's house (`MissionData.HOME_LOOKS`), different lines before and after the home is his. Callers on the show (`ShowLines.CALLERS`) are captions only and stay up until the player chooses.
+- Only Oz's last ending line is recorded; the other new lines are subtitles until there is quota. Test: `tests/story_beats_test.gd`.

@@ -22,6 +22,9 @@ var _on_air: Label3D
 var _live := false       # seated, show camera up
 var _paid := false       # this broadcast's tips are already banked
 var _celebrate := false
+var _settled := false    # the home is his: Oz's bed is down and the whiteboard says so
+var _board: Label3D
+var _look_n := {}        # thing id -> times looked at
 # stunt staging
 var _props: Array[Node] = []
 var _tweens: Array[Tween] = []
@@ -61,9 +64,12 @@ func setup(g: Node) -> void:
 	var mark := Node3D.new()
 	mark.position = CENTER + Vector3(0, 6.2, 0)
 	var l := MapMarkers._label("HOME", UiKit.GOLD_HI, 0.014)
+	l.visibility_range_begin = 38.0   # a wayfinder for the walk back; up close the house speaks for itself
 	mark.add_child(l)
 	add_child(mark)
+	_add_looks()
 	Missions.mission_completed.connect(_on_errand)
+	Economy.contributed.connect(_on_chair_money)
 	if GameConfig.start_mode == "new":   # a new game starts at home
 		game.player.teleport_to(SPAWN)
 		game.dog.place_near(SPAWN + Vector3(1.4, 0, 0))
@@ -73,6 +79,40 @@ func setup(g: Node) -> void:
 func _exit_tree() -> void:
 	if Missions.mission_completed.is_connected(_on_errand):
 		Missions.mission_completed.disconnect(_on_errand)
+	if Economy.contributed.is_connected(_on_chair_money):
+		Economy.contributed.disconnect(_on_chair_money)
+
+
+# ------------------------------------------------------------------ small discoveries and quiet endings
+func _add_looks() -> void:
+	for look: Array in [["jersey", "Look at the jersey", Vector3(-4.2, 0, -2.2), 1.2], ["board", "Read the whiteboard", Vector3(3.7, 0, -3.8), 1.1],
+			["couch", "Look at the couch", Vector3(3.4, 0, 2.2), 1.3], ["bed", "Look at the bed", Vector3(-2.3, 0, 2.4), 1.3]]:
+		var id: String = look[0]
+		var it: Interactable = game._make_interactable("home_" + id, look[1], house.to_global(look[2]), look[3])
+		it.availability_check = func() -> bool: return not _live and not menu.visible and Missions._say_timer <= 0.0
+		it.triggered.connect(func(_i: Interactable) -> void: look_at_thing(id))
+
+
+func look_at_thing(id: String) -> void:
+	var set_: Array = MissionData.HOME_LOOKS[id]["after" if Economy.show_earned >= GameConfig.SHOW_GOAL else "before"]
+	var n := int(_look_n.get(id, 0))
+	_look_n[id] = n + 1
+	Missions.say(set_[n % set_.size()])
+
+
+## Oz gets a bed once the home is Aaron's. Also applied on loading a save that already got there.
+func _settle() -> void:
+	_settled = true
+	var at := Vector3(2.7, 0, 2.9)
+	_cyl(at + Vector3(0, 0.19, 0), 0.5, 0.12, Color(0.2, 0.35, 0.55))
+	_cyl(at + Vector3(0, 0.26, 0), 0.36, 0.04, Color(0.85, 0.78, 0.62))
+	_text("OZ", at + Vector3(0, 0.6, 0), 0.16, Color(1.0, 0.86, 0.45), PI)
+	_board.text = _board.text.replace("- get $200", "- get $200  (done)")
+
+
+func _on_chair_money(amount: int) -> void:
+	if Economy.fund >= GameConfig.FUND_GOAL and Economy.fund - amount < GameConfig.FUND_GOAL:
+		Missions.say(MissionData.CHAIR_ENDING)
 
 
 ## Errands are fresh material: no waiting, and a warmer room.
@@ -149,7 +189,8 @@ func _on_closed() -> void:
 	_on_air.modulate = Color(0.45, 0.15, 0.15)
 	if _celebrate:
 		_celebrate = false
-		game.hud.show_banner("STEEL TOE MORNING SHOW: $%d" % GameConfig.SHOW_GOAL, "You did it. It's a real show. Keep broadcasting as long as you like.")
+		game.hud.show_banner("STEEL TOE MORNING SHOW: $%d" % GameConfig.SHOW_GOAL, "The house is yours. Keep broadcasting as long as you like.")
+		Missions.say(MissionData.HOME_ENDING)
 	elif _paid:
 		game.hud.show_hint("Johnny needs a minute. An errand gets you fresh material.")
 
@@ -190,6 +231,8 @@ func _process(delta: float) -> void:
 	if house == null:
 		return
 	Economy.show_cooldown = maxf(0.0, Economy.show_cooldown - delta)
+	if not _settled and not _live and Economy.show_earned >= GameConfig.SHOW_GOAL:
+		_settle()
 	desk_it.blocked_prompt = "Lose the cops before going on air" if Wanted.heat > 0 \
 		else "Off air for %ds. Run an errand for fresh material" % ceili(Economy.show_cooldown)
 	var p: Node3D = game.player
@@ -537,7 +580,7 @@ func _furnish() -> void:
 	house.deco(Vector3(0, 0.1, 0), Vector3(10, 0.06, 9), Color(0.36, 0.26, 0.18))   # floor above the block snow (top 0.11)
 	# flat, wheelchair-friendly entry (no step) and the name by the door
 	house.deco(Vector3(0, 0.1, 5.4), Vector3(3.0, 0.05, 1.8), Color(0.4, 0.42, 0.46))
-	_text("AARON'S  -  STEEL TOE HQ", Vector3(0, 3.15, 4.84), 0.085, Color(1.0, 0.86, 0.45))
+	_text("AARON'S  -  STEEL TOE HQ", Vector3(0, 3.22, 4.9), 0.27, Color(1.0, 0.86, 0.45))
 	# desk: open in front so the knees (and the chair) fit
 	house.solid(Vector3(0.2, 0.8, -2.3), Vector3(4.4, 0.08, 0.8), wood)
 	for x in [-1.95, 2.35]:
@@ -586,7 +629,7 @@ func _furnish() -> void:
 	_on_air.modulate = Color(0.45, 0.15, 0.15)
 	# whiteboard on the back wall
 	house.deco(Vector3(3.2, 1.85, -4.46), Vector3(2.0, 1.2, 0.05), white)
-	_text("TOMORROW\n- plow guy (again)\n- hotdish court\n- DO NOT say emu\n- get $200", Vector3(3.2, 1.85, -4.41), 0.14, Color(0.1, 0.2, 0.5))
+	_board = _text("TOMORROW\n- plow guy (again)\n- hotdish court\n- DO NOT say emu\n- get $200", Vector3(3.2, 1.85, -4.41), 0.14, Color(0.1, 0.2, 0.5))
 	# hockey jersey on the left wall
 	house.deco(Vector3(-4.95, 1.9, -2.2), Vector3(0.04, 1.0, 0.8), Color(0.1, 0.35, 0.22))
 	for z in [-2.73, -1.67]:
