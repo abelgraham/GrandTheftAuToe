@@ -44,7 +44,7 @@ func build(with_navigation := true) -> void:
 	_blocks()
 	_buildings()
 	if story_interiors:   # before Dressing and the nav bake, so both see Aaron's walls
-		var home: WalkInBuilding = preload("res://scripts/world/aaron_home.gd").build_shell(self)
+		var home: WalkInBuilding = load("res://scripts/world/aaron_home.gd").build_shell(self)
 		_extra_nodes["aaron_home"] = home
 		preload("res://scripts/world/home_exterior.gd").dress(home)
 	_props()
