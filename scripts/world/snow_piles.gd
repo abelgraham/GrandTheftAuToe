@@ -4,6 +4,8 @@ extends Node3D
 ## car crushes it flat (with a burst of powder and a crunch), and it slowly drifts back once nobody is around.
 
 const CELL := 48.0
+const GRID := 4.0          # lookup cell: a mover only ever tests the few piles around it
+const ACTIVE := 45.0       # nothing further than this from the camera is crushed (nobody can see it)
 const REGROW_AFTER := 45.0
 
 var _pending: Array = []                 # [transform, colour]
@@ -13,6 +15,10 @@ var _next_puff := 0
 var _crunch: AudioStreamPlayer3D
 var _clock := 0.0
 var _flat: Array = []                    # items currently below full height
+var _grid := {}                          # Vector2i(GRID cell) -> [items]
+var _movers: Array = []
+var _movers_at := -1.0
+var _tick := 0
 
 
 static func of(world: Node) -> SnowPiles:
@@ -61,7 +67,12 @@ func _flush() -> void:
 			mm.set_instance_transform(i, xf)
 			mm.set_instance_color(i, list[i][1])
 			var s := xf.basis.get_scale()
-			items.append({"t": xf, "r": (s.x + s.z) * 0.22, "squash": 1.0, "at": 0.0, "mm": mm, "i": i})
+			var item := {"t": xf, "r": (s.x + s.z) * 0.22, "squash": 1.0, "at": 0.0, "mm": mm, "i": i}
+			items.append(item)
+			var cell := Vector2i(floori(xf.origin.x / GRID), floori(xf.origin.z / GRID))
+			if not _grid.has(cell):
+				_grid[cell] = []
+			_grid[cell].append(item)
 		var mmi := MultiMeshInstance3D.new()
 		mmi.multimesh = mm
 		mmi.visibility_range_end = 160.0
@@ -102,20 +113,32 @@ func _ready() -> void:
 
 func _physics_process(delta: float) -> void:
 	_clock += delta
-	var movers: Array = []
-	for group in ["player", "oz", "pedestrians", "vehicles", "police_cars"]:
-		for n in get_tree().get_nodes_in_group(group):
-			if n is Node3D:
-				movers.append([n, 1.35 if group in ["vehicles", "police_cars"] else 0.32])
-	for m: Array in movers:
+	_tick += 1
+	if _tick % 4 != 0:
+		return   # fifteen checks a second is plenty for snow
+	delta *= 4.0
+	var cam := get_viewport().get_camera_3d()
+	if cam == null:
+		return
+	var eye := cam.global_position
+	if _clock - _movers_at > 0.5:   # who is near is re-read twice a second, not every tick
+		_movers_at = _clock
+		_movers.clear()
+		for group in ["player", "oz", "pedestrians", "vehicles", "police_cars"]:
+			for n in get_tree().get_nodes_in_group(group):
+				if n is Node3D and (n as Node3D).global_position.distance_squared_to(eye) < ACTIVE * ACTIVE:
+					_movers.append([n, 1.35 if group in ["vehicles", "police_cars"] else 0.32])
+	for m: Array in _movers:
+		if not is_instance_valid(m[0]):
+			continue
 		var at: Vector3 = (m[0] as Node3D).global_position
-		var key := Vector2i(floori(at.x / CELL), floori(at.z / CELL))
-		for dx in [-1, 0, 1]:
-			for dz in [-1, 0, 1]:
-				for item: Dictionary in _chunks.get(key + Vector2i(dx, dz), []):
+		var reach: float = float(m[1]) + 1.6
+		for gx in range(floori((at.x - reach) / GRID), floori((at.x + reach) / GRID) + 1):
+			for gz in range(floori((at.z - reach) / GRID), floori((at.z + reach) / GRID) + 1):
+				for item: Dictionary in _grid.get(Vector2i(gx, gz), []):
 					var o: Vector3 = (item["t"] as Transform3D).origin
-					var reach: float = float(item["r"]) + float(m[1])
-					if Vector2(at.x - o.x, at.z - o.z).length_squared() < reach * reach and absf(at.y - o.y) < 2.0:
+					var near: float = float(item["r"]) + float(m[1])
+					if (at.x - o.x) * (at.x - o.x) + (at.z - o.z) * (at.z - o.z) < near * near and absf(at.y - o.y) < 2.0:
 						_crush(item, at)
 	for i in range(_flat.size() - 1, -1, -1):
 		var item: Dictionary = _flat[i]
