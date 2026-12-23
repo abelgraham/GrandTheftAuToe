@@ -47,6 +47,7 @@ func _ready() -> void:
 	add_child(world)
 	world.build()
 	_spawn_player_and_dog()
+	_prewarm_police()
 	_spawn_vehicles()
 	# every parked car in the world becomes drivable as the player comes up to it (story only)
 	var scenery := preload("res://scripts/world/scenery_cars.gd").new()
@@ -1179,6 +1180,16 @@ func _respawn(pos: Vector3) -> void:
 
 
 # ------------------------------------------------------- police spawning
+## Building the first cruiser costs ~120 ms (meshes, siren). Pay it while loading, not mid-chase.
+func _prewarm_police() -> void:
+	var car := PoliceCar.new()
+	car.graph = world.graph
+	car.position = Vector3(0, -40, 0)
+	actors.add_child(car)
+	actors.remove_child(car)
+	car.queue_free()
+
+
 func spawn_police_car() -> void:
 	var g := world.graph
 	var id := g.far_end(player.global_position, GameConfig.UNIT_MIN_SPAWN_DISTANCE)
