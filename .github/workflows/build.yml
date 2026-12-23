@@ -1,10 +1,10 @@
 name: Build game
 
-# overnight-art (and manual runs elsewhere): build only, download the result from the run page.
-# Manual run on main: build and publish play.ergot.xyz with tools/publish-web.
+# Every push to main builds and publishes play.ergot.xyz with tools/publish-web.
+# Other branches only build when run by hand; download the result from the run page.
 on:
   push:
-    branches: [overnight-art]
+    branches: [main]
   workflow_dispatch:
 
 permissions:

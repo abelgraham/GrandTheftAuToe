@@ -34,12 +34,6 @@ Everything is on branch `overnight-art`. Nothing is published or deployed; play.
 - Separate render thread (Godot calls it experimental): speed test showed about +5 to +15 fps natively. Not enabled, does nothing for the web build.
 
 ## Publish
-Web, Linux and Windows all export cleanly from this branch. To publish:
+Every push to `main` now builds and deploys on GitHub Actions. To publish this branch:
 
-    git checkout main && git merge overnight-art
-
-The commit hook publishes on commit; a fast-forward merge does not run it, so then run:
-
-    tools/publish-web
-
-/tmp is nearly at quota, so use: `TMPDIR=~/publish-tmp tools/publish-web` (make the folder first).
+    git checkout main && git merge overnight-art && git push

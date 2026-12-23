@@ -28,7 +28,7 @@ godot --headless --path . -s tests/smoke_test.gd        # one suite at a time
 Driving, jitter and town-drive tests are load sensitive: run them alone.
 
 ## Ship
-- A commit on `main` runs `tools/publish-web`: homepage `/`, web game `/play/`, `/downloads/` (Windows and Linux zips).
+- Every push to `main` runs `tools/publish-web` on GitHub Actions (`.github/workflows/build.yml`): homepage `/`, web game `/play/`, `/downloads/` (Windows and Linux zips).
 - Server: `server/package`, copy to the host, run `install` (keeps releases under `~/.local/share/autoe/`).
 - Voices: see `tools/VOICE_WORKFLOW.md`. Character meshes: `tools/blender/`.
 
