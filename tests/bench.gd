@@ -317,6 +317,14 @@ func _run() -> void:
 		book["ticks"] = 0
 		if driver:
 			driver.reset_stats()
+		var born := {}   # what was added during the current frame, for naming slow frames
+		var note := func(n: Node) -> void:
+			var key := n.get_class()
+			if n.get_script() != null:
+				key = (n.get_script() as Script).resource_path.get_file()
+			born[key] = int(born.get(key, 0)) + 1
+		if "slow" in OS.get_cmdline_user_args():
+			node_added.connect(note)
 		var start := Time.get_ticks_usec()
 		var last := start
 		while last - start < int(secs * 1e6):
@@ -328,6 +336,10 @@ func _run() -> void:
 			await process_frame
 			var now := Time.get_ticks_usec()
 			times.append((now - last) / 1000.0)
+			if "slow" in OS.get_cmdline_user_args() and now - last > 40000:
+				print("SLOW %.0f ms proc=%.0f phys=%.0f added=%s" % [(now - last) / 1000.0,
+					Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0, Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000.0, born])
+			born.clear()
 			last = now
 			if spin:
 				rig.set("yaw", yaw0 + TAU * (now - start) / (secs * 1e6))
@@ -336,6 +348,8 @@ func _run() -> void:
 			var d := int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME))
 			draws += d
 			max_draws = maxi(max_draws, d)
+		if node_added.is_connected(note):
+			node_added.disconnect(note)
 		var n := times.size()
 		var total := (last - start) / 1000.0
 		times.sort()

@@ -1217,6 +1217,17 @@ func _police_variant() -> String:
 
 
 ## Two parked cruisers across the road 55-130 m ahead of the player, with an officer or two.
+func _roadblock_car(pos: Vector3, yaw: float) -> void:
+	var cop := PoliceCar.new()
+	cop.graph = world.graph
+	cop.variant = "state" if Wanted.heat >= 6 else "cruiser"
+	cop.position = pos
+	cop.rotation.y = yaw
+	actors.add_child(cop)
+	cop.dismount()
+	cop.add_to_group("police_roadblock")
+
+
 func spawn_roadblock() -> bool:
 	var g := world.graph
 	var car := player.in_vehicle
@@ -1250,18 +1261,19 @@ func spawn_roadblock() -> bool:
 	if best_score <= 0.0:
 		return false
 	var side := Vector3(-best_dir.z, 0, best_dir.x)
+	# one unit per beat: two cruisers and two officers built in one frame froze the game for ~100 ms
+	var jobs: Array[Callable] = []
 	for s: float in [-1.0, 1.0]:
-		var cop := PoliceCar.new()
-		cop.graph = g
-		cop.variant = "state" if Wanted.heat >= 6 else "cruiser"
-		cop.position = best + side * s * 2.7 + best_dir * s * 0.4 + Vector3(0, 0.1, 0)
-		cop.rotation.y = atan2(-side.x, -side.z) + s * 0.12
-		actors.add_child(cop)
-		cop.dismount()
-		cop.add_to_group("police_roadblock")
+		jobs.append(_roadblock_car.bind(best + side * s * 2.7 + best_dir * s * 0.4 + Vector3(0, 0.1, 0), atan2(-side.x, -side.z) + s * 0.12))
 	var room := int(GameConfig.MAX_OFFICERS[Wanted.heat]) - get_tree().get_nodes_in_group("officers").size()
 	for i in mini(room, 2):
-		spawn_officer(best + side * (2.0 if i == 0 else -2.0) + best_dir * signf(best_dir.dot(fwd)) * 2.6)
+		jobs.append(spawn_officer.bind(best + side * (2.0 if i == 0 else -2.0) + best_dir * signf(best_dir.dot(fwd)) * 2.6))
+	jobs[0].call()
+	for i in range(1, jobs.size()):
+		var job := jobs[i]
+		get_tree().create_timer(0.08 * i, false).timeout.connect(func() -> void:
+			if Wanted.heat > 0:   # cleared or arrested meanwhile: no stragglers
+				job.call())
 	return true
 
 
