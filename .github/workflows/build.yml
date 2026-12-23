@@ -1,0 +1,76 @@
+name: Build game
+
+# Every push to main builds and publishes play.ergot.xyz with tools/publish-web.
+# Other branches only build when run by hand; download the result from the run page.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  GODOT_VERSION: 4.8-stable
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: ${{ github.ref == 'refs/heads/main' && '0' || '1' }}
+
+      - name: Install Godot and export templates
+        run: |
+          base=https://github.com/godotengine/godot/releases/download/$GODOT_VERSION
+          curl -fsSL -o "$RUNNER_TEMP/godot.zip" "$base/Godot_v${GODOT_VERSION}_linux.x86_64.zip"
+          curl -fsSL -o "$RUNNER_TEMP/templates.tpz" "$base/Godot_v${GODOT_VERSION}_export_templates.tpz"
+          unzip -q "$RUNNER_TEMP/godot.zip" -d "$RUNNER_TEMP/godot"
+          dest="$HOME/.local/share/godot/export_templates/${GODOT_VERSION/-/.}"
+          mkdir -p "$dest"
+          unzip -q -j "$RUNNER_TEMP/templates.tpz" -d "$dest"
+          rm "$RUNNER_TEMP/templates.tpz"
+          echo "GODOT_BIN=$RUNNER_TEMP/godot/Godot_v${GODOT_VERSION}_linux.x86_64" >> "$GITHUB_ENV"
+
+      - name: Build and publish
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          mkdir -p build
+          tools/publish-web
+          # pushes made with the workflow token do not start a Pages build by themselves
+          gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds"
+
+      - name: Build only
+        if: github.ref != 'refs/heads/main'
+        run: |
+          mkdir -p out/web out/linux out/windows
+          log=out/export.log
+          run() { "$GODOT_BIN" --headless --path . "$@" >>"$log" 2>&1 || { tail -50 "$log"; exit 1; }; }
+          run --import
+          run --export-release Web out/web/index.html
+          run --export-release Linux out/linux/GrandTheftAuToe.x86_64
+          run --export-release Windows out/windows/GrandTheftAuToe.exe
+          if grep -E '^(SCRIPT ERROR|ERROR):' "$log"; then exit 1; fi
+          for ext in html js pck wasm; do test -s "out/web/index.$ext"; done
+          chmod +x out/linux/GrandTheftAuToe.x86_64
+
+      - uses: actions/upload-artifact@v4
+        if: github.ref != 'refs/heads/main'
+        with:
+          name: builds
+          path: |
+            out/web
+            out/linux
+            out/windows
+          retention-days: 7
