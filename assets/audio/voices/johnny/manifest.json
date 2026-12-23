@@ -354,6 +354,55 @@
       "audio": "res://assets/audio/voices/johnny/show3.warned.res",
       "request_sha256": "f4ac7e9e1afd41256dde5f8806b8690a653df10240801b2ed3ffec75581d4cc8",
       "audio_sha256": "4cee1872da54ad6248866d6bad0cdd75486e4aad75b86f927917016f5ac31337"
+    },
+    {
+      "id": "script.that_s_two_hundred_that_s_first_month_ch.9ba4e5",
+      "text": "That's two hundred. That's first month, chief.",
+      "audio": "res://assets/audio/voices/johnny/script.that_s_two_hundred_that_s_first_month_ch.9ba4e5.res",
+      "request_sha256": "caa782ecb66955e9ab5f0d3d54cfc83b4169c780439737a2fe41a964331455bc",
+      "audio_sha256": "8f85db7041b9b3cff0a5442fb289f372379bb924c4a68a7729a7e35840c456cc"
+    },
+    {
+      "id": "script.you_all_right.1befca",
+      "text": "You all right?",
+      "audio": "res://assets/audio/voices/johnny/script.you_all_right.1befca.res",
+      "request_sha256": "1edf80bef64417f67da920b319206642cdfeb8bfacedcc676b142ffd33c3459a",
+      "audio_sha256": "a82b217ddb6a0a89f4aed6f9dd27d9f6ab55c791b87f899a74898eb6b96f9d7d"
+    },
+    {
+      "id": "script.well_don_t_get_weird_put_the_coffee_on.2b3d3f",
+      "text": "Well. Don't get weird. Put the coffee on.",
+      "audio": "res://assets/audio/voices/johnny/script.well_don_t_get_weird_put_the_coffee_on.2b3d3f.res",
+      "request_sha256": "1c520a073a1c1c146da544bca76bf557f4d504a3361df65a1693ac81b5833f45",
+      "audio_sha256": "9dd35770061b7035785f152b9af12d54663fa3f064d690eb20c3898cb263e01a"
+    },
+    {
+      "id": "script.new_bearings_listen_to_that.a67893",
+      "text": "New bearings. Listen to that.",
+      "audio": "res://assets/audio/voices/johnny/script.new_bearings_listen_to_that.a67893.res",
+      "request_sha256": "04b105858f71117438667f29fe00f9462bf51e33e6f9bfe43c38783016f7e351",
+      "audio_sha256": "eca589cd44efe4574ab816d0e1c22faa83d13c569042f45840397249f5bebd90"
+    },
+    {
+      "id": "script.yeah_isn_t_it_great.5cc366",
+      "text": "Yeah. Isn't it great?",
+      "audio": "res://assets/audio/voices/johnny/script.yeah_isn_t_it_great.5cc366.res",
+      "request_sha256": "cc090f804393c9ae61d5e0c9cfb99cf81dd55b9c06a4eb1f13935b60733f6d8b",
+      "audio_sha256": "9185e15eb1ab86cc60c4f36d7ce1613eb6a904c98134af595117d2becf3957af"
+    },
+    {
+      "id": "script.you_can_ride_up_front.517b8b",
+      "text": "...You can ride up front.",
+      "audio": "res://assets/audio/voices/johnny/script.you_can_ride_up_front.517b8b.res",
+      "request_sha256": "4070cc905f57fef5756feacc93882372c96a1b032b3f32741ca2c62165254c24",
+      "audio_sha256": "07d0e72bc0ebc88e164c6096b89b4a91f428bc955c7b53cd1de1dd7f6cf4a95b"
+    },
+    {
+      "id": "script.he_can_say_it_he_s_a_dog.b6cda5",
+      "text": "He can say it. He's a dog.",
+      "audio": "res://assets/audio/voices/johnny/script.he_can_say_it_he_s_a_dog.b6cda5.res",
+      "request_sha256": "5e64e0fac3c50f9a98ceb2a70ec37c2f6dc6819d7b82243a4fa0450b48de4a53",
+      "audio_sha256": "4d6b5acd4cf3c33c6499b4ff377680c1906d966d3076d32d08b86f3d50509c43"
     }
   ]
 }

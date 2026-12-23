@@ -411,6 +411,62 @@
       "request_sha256": "aefaefb6666fe9f1f757102c77de1c24df357518afc6f8de69b2b51a2eb022fe",
       "audio_sha256": "62a69da0cf4f6b810af516d5c0243e0aa98251cbc9faef7494784a1345a890be",
       "mix": "speech-18"
+    },
+    {
+      "id": "script.so_this_one_s_ours_we_don_t_gotta_be_qui.8ce0a2",
+      "text": "So this one's ours? We don't gotta be quiet in it?",
+      "audio": "res://assets/audio/voices/oz/script.so_this_one_s_ours_we_don_t_gotta_be_qui.8ce0a2.res",
+      "request_sha256": "96ae0b87461eaf21d091981706f7a3c0d59cc10c00bf8a6ce12dc44f9561d6f0",
+      "audio_sha256": "c7fce7ed015edde88fd17f31663d01cc3641d70f7d46e44c82537249c8ccf971",
+      "mix": "speech-18"
+    },
+    {
+      "id": "script.how_am_i_s_posed_to_know_you_re_comin_no.559c7d",
+      "text": "How am I s'posed to know you're comin', now?",
+      "audio": "res://assets/audio/voices/oz/script.how_am_i_s_posed_to_know_you_re_comin_no.559c7d.res",
+      "request_sha256": "0f898c65b9c536b7838e7695c3154e2bad596aecd58c6d4d9b108bcf25dd090c",
+      "audio_sha256": "7d0a0b114bd401a161a1ac1122a699e4ea77490fccc82f30649a0635f41b1cec",
+      "mix": "speech-18"
+    },
+    {
+      "id": "script.smells_like_a_fella_who_tried_real_hard.3da8ca",
+      "text": "Smells like a fella who tried real hard.",
+      "audio": "res://assets/audio/voices/oz/script.smells_like_a_fella_who_tried_real_hard.3da8ca.res",
+      "request_sha256": "900e62e715a37a9400a9a561882bcc18a4afb85f2a6fc9d13d2d0a3763ba97ec",
+      "audio_sha256": "ccb0d6110a2b48e380ff78921346b8dd67eca0c517fd16319fe660f13a723ad2",
+      "mix": "speech-18"
+    },
+    {
+      "id": "script.emu.acbe35",
+      "text": "Emu.",
+      "audio": "res://assets/audio/voices/oz/script.emu.acbe35.res",
+      "request_sha256": "4415e078f7115c6e473c3ba32208930c8a8d31a6976e80b3c732a9a8b236b37a",
+      "audio_sha256": "c4bf33cf3d6ed7cde23c811fcd48306d0ab3717b3c42692c0018fff98f053678",
+      "mix": "speech-18"
+    },
+    {
+      "id": "script.i_m_not_allowed_up_there_i_m_up_there_a_.0eebb4",
+      "text": "I'm not allowed up there. I'm up there a lot.",
+      "audio": "res://assets/audio/voices/oz/script.i_m_not_allowed_up_there_i_m_up_there_a_.0eebb4.res",
+      "request_sha256": "60fad5d0f5b0afa093248d74b2571d5284242be87d7cd64ab7ce44cd32fbc7fc",
+      "audio_sha256": "5f8f87c65aa6ec76760f0b151ce7f15ac6ee7714522f45707010b51e5d2bfb67",
+      "mix": "speech-18"
+    },
+    {
+      "id": "script.my_couch_you_can_sit_ask_first.44933d",
+      "text": "My couch. You can sit. Ask first.",
+      "audio": "res://assets/audio/voices/oz/script.my_couch_you_can_sit_ask_first.44933d.res",
+      "request_sha256": "3b0b6e31cd680a28a36eaaa8c6071e51912f735e6f4a5579990c7bfa2ebf4cb0",
+      "audio_sha256": "a174e59efb02fe065a03c0ebfb89376d3848e359aca33bdca3c7287a7c98f2fc",
+      "mix": "speech-18"
+    },
+    {
+      "id": "script.he_talked_in_his_sleep_did_the_weather.01f8d4",
+      "text": "He talked in his sleep. Did the weather.",
+      "audio": "res://assets/audio/voices/oz/script.he_talked_in_his_sleep_did_the_weather.01f8d4.res",
+      "request_sha256": "da40c47bb33eed2926c73c6ff70b4e7c2e49fcb3d3f538295777d8605a127fc2",
+      "audio_sha256": "16ecd397b746b2563ad3068cbb195a9e198f22c815d46b83c522a8f03fd60742",
+      "mix": "speech-18"
     }
   ]
 }

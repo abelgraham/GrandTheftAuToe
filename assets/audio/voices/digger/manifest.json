@@ -45,6 +45,34 @@
       "audio": "res://assets/audio/voices/digger/script.johnny_says_you_do_a_radio_show_that_s_r.8d28bd.res",
       "request_sha256": "dc3f7b7ac2d3ba8b1d79281adfd1e90e4ec69287ee38d504ebf6e24431b57fc6",
       "audio_sha256": "d5ff61af83d355c18d910227ab2f3d67f1cdfd407e9f22d67429232a0b76ea49"
+    },
+    {
+      "id": "digger.visit.0",
+      "text": "Make yourself at home, eh. I did, back in March.",
+      "audio": "res://assets/audio/voices/digger/digger.visit.0.res",
+      "request_sha256": "003b9e22c8c180eb6e41e84c82b06f3bcaaa522cf1623373f59f2001f34e7647",
+      "audio_sha256": "a79ce40893e167cf0fbfc1c1f21cb99f9b15ec442b04c312d6fbd52f0c256cae"
+    },
+    {
+      "id": "digger.visit.1",
+      "text": "Johnny calls this a visit. I get mail here now.",
+      "audio": "res://assets/audio/voices/digger/digger.visit.1.res",
+      "request_sha256": "23160a26eb122d58c991edb37fe1aedb6500833b2d98f902ec00fd220ab9c51e",
+      "audio_sha256": "aaf53489d04de385ca6a4cebad1b66c982bb23b273cb5400f2a4b901ea5b838d"
+    },
+    {
+      "id": "digger.visit.2",
+      "text": "He leaves the porch light on for me. Never says a word.",
+      "audio": "res://assets/audio/voices/digger/digger.visit.2.res",
+      "request_sha256": "0d3cc15f60379e0799717d29898525124ac4eea873242ef86e96b17f000baac1",
+      "audio_sha256": "20bcae1c7e8f8c8f42f4f690d149392783983304d48407318b3db7da794d7926"
+    },
+    {
+      "id": "digger.visit.3",
+      "text": "I fed your dog. He said you never do.",
+      "audio": "res://assets/audio/voices/digger/digger.visit.3.res",
+      "request_sha256": "fdb691d1250d2528b64ba641f0bf528951acd44fe89a314df846a65e002ffcc8",
+      "audio_sha256": "adabc28d59e7aaeddb3fa162bde655c9fb66b9fb572556f79238e23b0bffe6af"
     }
   ]
 }

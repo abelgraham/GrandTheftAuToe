@@ -23,7 +23,7 @@ Everything is on branch `overnight-art`. Nothing is published or deployed; play.
 - "Unstick Corey's Buick" removed. A fullscreen window now stays fullscreen at startup.
 
 ## Known gaps
-- 59 lines have no voice; ElevenLabs credits are used up. The "spare key" clip still says "Gary's".
+- All checked lines are now voiced (688 of 688). Nobody has listened to the new clips; check Aaron's "spare key" line first.
 - Car cabin test fails: Aaron's model reaches 4 cm above the height limit in the Buick.
 - ped_rig test is written for the old character models and fails.
 - town_drive test does not finish within 5 minutes.

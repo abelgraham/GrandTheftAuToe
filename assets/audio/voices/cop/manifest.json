@@ -150,6 +150,83 @@
       "audio": "res://assets/audio/voices/cop/cop.lost.2.res",
       "request_sha256": "0c6e74ef861ce1f4fde266b12d472442b036c4de35a0dc7af9990b6d9212a111",
       "audio_sha256": "2ae5cdfeca01650d91ee21c8636a15158a037768be16fb07649490396440f597"
+    },
+    {
+      "id": "cop.heat_low.0",
+      "text": "Sir, could ya pull over when it's handy?",
+      "audio": "res://assets/audio/voices/cop/cop.heat_low.0.res",
+      "request_sha256": "79d2021824ebe05a81c4701d632c95d8f179a3b0a8c2b840a41a5c510ac88572",
+      "audio_sha256": "ce193d1b8f3538531d8299d6e1bc307140e60091044996add281f0eb3434fa9d"
+    },
+    {
+      "id": "cop.heat_low.1",
+      "text": "It's just a warning. So far.",
+      "audio": "res://assets/audio/voices/cop/cop.heat_low.1.res",
+      "request_sha256": "bc507c8dd90c5436ea4323e08a16bc928bbb7685275d3013462ca88ed49b9715",
+      "audio_sha256": "ac83f33ef1e304a3a7e0a8559df6137b313c59d3fa0ca7d6484a188e423884cc"
+    },
+    {
+      "id": "cop.heat_low.2",
+      "text": "I got paperwork. Don't make it two pages.",
+      "audio": "res://assets/audio/voices/cop/cop.heat_low.2.res",
+      "request_sha256": "d1763b56873b2c2c53fa1f0862ff7b5d7b8f1c59ec3e43baf03fd2ba548ec0ab",
+      "audio_sha256": "f71053bbfee4d4dbf5228af85d81ae00ac5de8adfa8136fbf427c71ca7416264"
+    },
+    {
+      "id": "cop.heat_low.3",
+      "text": "Excuse me! Hi! Police! Hello?",
+      "audio": "res://assets/audio/voices/cop/cop.heat_low.3.res",
+      "request_sha256": "b842d13823981322f3f15d78ce79cfd59e70608ddeb55d8f92cef38e98435ba6",
+      "audio_sha256": "a48fe839373f90776c8dd53d64a8d57874fe39be93647524ad3c09747db0f7a9"
+    },
+    {
+      "id": "cop.heat_mid.0",
+      "text": "Okay, now I'm gettin' a little upset!",
+      "audio": "res://assets/audio/voices/cop/cop.heat_mid.0.res",
+      "request_sha256": "9cac8874d202a80ad88f60fa81c502e97d2b7137f657ca908c3cf1d184250354",
+      "audio_sha256": "4ddf89236497e66fc5b2fedd6f4a734e2c9f0dc4c20660ad89bb7de5509e5902"
+    },
+    {
+      "id": "cop.heat_mid.1",
+      "text": "Knock it off! My coffee's gettin' cold!",
+      "audio": "res://assets/audio/voices/cop/cop.heat_mid.1.res",
+      "request_sha256": "a2c031a6b12392ba1122a508ccd9ce5d29cfb135ab82f8d95a9ace9fc78bce03",
+      "audio_sha256": "0d8387897fa977282362e1616e30413ae9eb2998a1eadf40b96db3b594721286"
+    },
+    {
+      "id": "cop.heat_mid.2",
+      "text": "Backup! And somebody bring bars!",
+      "audio": "res://assets/audio/voices/cop/cop.heat_mid.2.res",
+      "request_sha256": "7df8a2f0ea69a27b8163236c5e0e8be9e652bb35777f62b15fd77cea54088966",
+      "audio_sha256": "2abc009c3508a1579804d16ff3096dcde3ed50cb9cbff49bc79f2ffe7507753c"
+    },
+    {
+      "id": "cop.heat_high.0",
+      "text": "The whole county's here! Even Gary!",
+      "audio": "res://assets/audio/voices/cop/cop.heat_high.0.res",
+      "request_sha256": "42b63002ecd0967a35cc18bb2ac1c08a8106a7eb6b1800e724712cbc69eb1f36",
+      "audio_sha256": "1ef13ed7cb6304db4988b6ebc31ea855f8e8579874480fd8da9d2f5ae78afddb"
+    },
+    {
+      "id": "cop.heat_high.1",
+      "text": "This is way past a stern talking-to!",
+      "audio": "res://assets/audio/voices/cop/cop.heat_high.1.res",
+      "request_sha256": "4936f0d86c6dbac5d05c5784b65b2f91fc05cbd8b922e9bdf8569dc3df229b9a",
+      "audio_sha256": "54686d58ed7758595a3f7bd2fbe73231622486253b1542c26244978789fcbbc9"
+    },
+    {
+      "id": "cop.heat_high.2",
+      "text": "My shift ended an hour ago! Stop!",
+      "audio": "res://assets/audio/voices/cop/cop.heat_high.2.res",
+      "request_sha256": "a4a8edfb2b0f027efb3dde944534c72f0d8b3ff5be4073e69b09c73833cba7e8",
+      "audio_sha256": "344943706dc6d50ef2e59f6b08203fd19b567eff8f64f91919ee6c9d847dafd4"
+    },
+    {
+      "id": "cop.heat_high.3",
+      "text": "Somebody call my wife, I'm gonna be late!",
+      "audio": "res://assets/audio/voices/cop/cop.heat_high.3.res",
+      "request_sha256": "be6feef5ed02462000c7cf939b24c34a23342f0992953dc1e2d58646a9cf11b9",
+      "audio_sha256": "19afc7c817630b933ad8fe4f108642120804721866d6966c6b48f3a804ea6f24"
     }
   ]
 }

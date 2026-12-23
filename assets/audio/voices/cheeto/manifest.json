@@ -199,6 +199,27 @@
       "audio": "res://assets/audio/voices/cheeto/cheeto.hotdish.1.res",
       "request_sha256": "8a460956ded7ef52ef0889cfbd82a2e6b29e2c35916fed5d07e94b759e1d6a10",
       "audio_sha256": "13dc04a69cfc3b345976ad232da0b28e9847d7cf362851cdc1451a12ef6016b2"
+    },
+    {
+      "id": "cheeto.loiter.0",
+      "text": "You look like a fella with a story. I got till close.",
+      "audio": "res://assets/audio/voices/cheeto/cheeto.loiter.0.res",
+      "request_sha256": "c1b2bea040624eefd1ff2349647f332118517fa108c548c6d55c75e7f313ccd3",
+      "audio_sha256": "67272f50e2c2d5f553500936d5e1e1bd5e4030f6380b6de56690010c5e61e6ce"
+    },
+    {
+      "id": "cheeto.loiter.1",
+      "text": "Peanuts are free. The bowl ain't.",
+      "audio": "res://assets/audio/voices/cheeto/cheeto.loiter.1.res",
+      "request_sha256": "8914fbb56fc6f01c275eac92a3648196f14bd08bfd49bd8ff108508294d089e3",
+      "audio_sha256": "03e2e2dd80f9d18470a3e62feccd10fbcbd74e397cb7a868da499a5dcb8ee2d8"
+    },
+    {
+      "id": "cheeto.loiter.2",
+      "text": "Jukebox takes quarters. Not Canadian ones. Tell Digger.",
+      "audio": "res://assets/audio/voices/cheeto/cheeto.loiter.2.res",
+      "request_sha256": "966bcc11a5ebf584314a67d5845379de1d640fb33fadd970b43533e62b1fda55",
+      "audio_sha256": "d02588397fe28ebf25c36623fa009a8aad8cd073f5fb3ce35493d820125eb822"
     }
   ]
 }

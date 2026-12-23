@@ -64,8 +64,8 @@
       "id": "interaction.car",
       "text": "And now, a word from our sponsor. Corey's spare key.",
       "audio": "res://assets/audio/voices/aaron/interaction.car.res",
-      "request_sha256": "b8d52a4558845fed6dce03d853001feeed59c8216b17a023037c33247bc73ab7",
-      "audio_sha256": "816083c0b4f603af10ed50e8ba3447bcf41202cfb89d8f0aae494d9f07efdc63"
+      "request_sha256": "779cd6054600911ea88a5ce58d587790f0f7eadb119c272770210a34bf9d01c7",
+      "audio_sha256": "fd45324a4b430ed3b3c1fdaa291af2187499eaa423fe98f7741433cc645964cd"
     },
     {
       "id": "ambient.snow",
@@ -647,6 +647,76 @@
       "audio": "res://assets/audio/voices/aaron/aaron.idle.5.res",
       "request_sha256": "f933bbc446b59859b8af071ae5ee21425bedbf2385e000dcc26189a6819c555f",
       "audio_sha256": "c928b924423c4284f5d9ce28591c889fc94d1d7ca558c4e3f9a0679fbd11ecea"
+    },
+    {
+      "id": "script.huh.fb03c9",
+      "text": "...Huh.",
+      "audio": "res://assets/audio/voices/aaron/script.huh.fb03c9.res",
+      "request_sha256": "241ff773492ed43c99244989447c9e2495bfc0c9b5cbdf420686002c2e30da2b",
+      "audio_sha256": "9cc76ae6eb83d2c6d08816a9b355251f2865423d5b203cf4415b159ed7c6dd6f"
+    },
+    {
+      "id": "script.first_time_my_name_s_on_a_door_and_it_is.3ec656",
+      "text": "First time my name's on a door and it isn't masking tape.",
+      "audio": "res://assets/audio/voices/aaron/script.first_time_my_name_s_on_a_door_and_it_is.3ec656.res",
+      "request_sha256": "9d23fa4b134070a86ee20402e9bfac9fcb815d81613653e250650ddda591b803",
+      "audio_sha256": "8599a324a58b4add7ed027d6702db7119ebad99893a06094285d027387b0ef49"
+    },
+    {
+      "id": "script.bark_at_whatever_you_want_bud.e10ab0",
+      "text": "Bark at whatever you want, bud.",
+      "audio": "res://assets/audio/voices/aaron/script.bark_at_whatever_you_want_bud.e10ab0.res",
+      "request_sha256": "79f8f71aed931ef05a969fff75a2c30706ceed535d35e02bc141a109e67e1eab",
+      "audio_sha256": "d6ae7c93b1bf33698d583ae5784ff588e348176c1964a3c64dd6856e4371a06e"
+    },
+    {
+      "id": "script.i_don_t_hear_anything.c5c854",
+      "text": "I don't hear anything.",
+      "audio": "res://assets/audio/voices/aaron/script.i_don_t_hear_anything.c5c854.res",
+      "request_sha256": "277f8c2bd59ab15eaab06c4d73a319dceb824a3db6fa1984416c0f74aa7112b8",
+      "audio_sha256": "d4726ebb46441376153102c969d1088d0fd064eee161a14b1bb48ca03a95d4dc"
+    },
+    {
+      "id": "script.granite_number_seventeen_one_whole_shift.7894d4",
+      "text": "Granite, number seventeen. One whole shift.",
+      "audio": "res://assets/audio/voices/aaron/script.granite_number_seventeen_one_whole_shift.7894d4.res",
+      "request_sha256": "5096e98298d94af77cf5c87aff9ef0395cd8af9e6527fc4384c8abc536612964",
+      "audio_sha256": "f146b2d2f9ef392f4b60f934af54ceef055bc4eb8416a368a86ec07e8a835818"
+    },
+    {
+      "id": "script.looks_better_hanging_in_my_own_house.5d64d4",
+      "text": "Looks better, hanging in my own house.",
+      "audio": "res://assets/audio/voices/aaron/script.looks_better_hanging_in_my_own_house.5d64d4.res",
+      "request_sha256": "6fe38a50e4e9de2455110c36bdd9dd7d08d3723ca7869bdb21fc24190debdb5c",
+      "audio_sha256": "4d40ce5b7c5738bbff0ead5946e73437ef0dc4d9dbe1f91cd858ae276bbeaad3"
+    },
+    {
+      "id": "script.do_not_say_emu.3c6f10",
+      "text": "'Do not say emu.'",
+      "audio": "res://assets/audio/voices/aaron/script.do_not_say_emu.3c6f10.res",
+      "request_sha256": "0bfae73d450be55316d94903746788d03557c01032de2e097a29005e2134490c",
+      "audio_sha256": "d3f297459136be6f0a04a5c871118e986c53235c4958d173a86590ca643a41b7"
+    },
+    {
+      "id": "script.i_left_get_two_hundred_up_there_i_like_l.afe99b",
+      "text": "I left 'get two hundred' up there. I like lookin' at it.",
+      "audio": "res://assets/audio/voices/aaron/script.i_left_get_two_hundred_up_there_i_like_l.afe99b.res",
+      "request_sha256": "76c8612cc2941d0b9ad4a20f17555200c2f07b0eee7194887d11d7d2a7d6a631",
+      "audio_sha256": "f07768d528a47a2252c2510ea69013c27e70417e70230a2792de8be4bb8c9d56"
+    },
+    {
+      "id": "script.sleeping_in_my_coat_just_until_it_warms_.12604b",
+      "text": "Sleeping in my coat. Just until it warms up. So, May.",
+      "audio": "res://assets/audio/voices/aaron/script.sleeping_in_my_coat_just_until_it_warms_.12604b.res",
+      "request_sha256": "55c79c1b97791e68cd1e33ab48ff6b063a483b066e3f9cfe80fcb1816e13d59e",
+      "audio_sha256": "b3024e95edd64d8849022526fcdab1e0996093a55085c060ad21241e2c7f4fa4"
+    },
+    {
+      "id": "script.slept_right_through_the_plow_first_time_.7e3050",
+      "text": "Slept right through the plow. First time in years.",
+      "audio": "res://assets/audio/voices/aaron/script.slept_right_through_the_plow_first_time_.7e3050.res",
+      "request_sha256": "22371864746c86934379d4e2d918a3842ff0c89da30969ea78b069b5715a2e17",
+      "audio_sha256": "2e7654d9b705428df9712ffdd907179c866ee85ba0ee09f848bf43045db25a74"
     }
   ]
 }

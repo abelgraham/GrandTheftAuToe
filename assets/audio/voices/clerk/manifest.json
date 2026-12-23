@@ -157,6 +157,34 @@
       "audio": "res://assets/audio/voices/clerk/script.easy_sweetheart_i_ve_got_a_spatula_and_i.157078.res",
       "request_sha256": "5457f2b7760a33ebe0fdab01f3b80894f624933c42066ff8e3ae91d873cff61e",
       "audio_sha256": "796b9a677ab91bf084870f3b3b4bdb43aa61c33998341caec96382806ae910d9"
+    },
+    {
+      "id": "clerk.loiter.0",
+      "text": "Take your time, hon. I got till spring.",
+      "audio": "res://assets/audio/voices/clerk/clerk.loiter.0.res",
+      "request_sha256": "3529844f73f99c211b707d7df6c8d8a2856adafff23794fffeca40f7131861d5",
+      "audio_sha256": "5a30611ae35be85b3b9737d102ffc4c54b349e8f2d87777e4e88a664982d0131"
+    },
+    {
+      "id": "clerk.loiter.1",
+      "text": "You gonna buy somethin' or just thaw?",
+      "audio": "res://assets/audio/voices/clerk/clerk.loiter.1.res",
+      "request_sha256": "e83726c0a3c5c9df90d206f6391a5a40f5471d4c690a0a611a17f17593d3b6ab",
+      "audio_sha256": "4905567f4febacd264be8ace802395c3819b8dfa62029dfbeeb093af855e14d7"
+    },
+    {
+      "id": "clerk.loiter.2",
+      "text": "Fresh batch. I'm not sayin' anything else.",
+      "audio": "res://assets/audio/voices/clerk/clerk.loiter.2.res",
+      "request_sha256": "fa2ae4427bc0c59b55ae88538d41cf9a78fba06e6aee25998d671e8ffd65a114",
+      "audio_sha256": "8e61471e02b6b3d0e05bf5760d65dd54a13ef7c75bdea195c3bd4d78ce6fd35e"
+    },
+    {
+      "id": "clerk.loiter.3",
+      "text": "That jacket's drippin' on my floor, there.",
+      "audio": "res://assets/audio/voices/clerk/clerk.loiter.3.res",
+      "request_sha256": "6fbdf1e8ad472f0426818a434a882d780dcdda749bd346e887c9085d17a5f0a5",
+      "audio_sha256": "e1a85c2cf361184b8ce7833d9cf6b05d4d82322f66522f9e319dc67ac9e073de"
     }
   ]
 }

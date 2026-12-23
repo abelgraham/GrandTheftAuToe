@@ -584,6 +584,48 @@
       "audio": "res://assets/audio/voices/ped_m/ped_m.car2.0.res",
       "request_sha256": "1d3e96444143c11b7b81fff2518103017934d247bc85bd9add8ab6a12e06081e",
       "audio_sha256": "74c728cfc194efa091db075e9e4c223bea104cebf95bd49e559a9785d619d4fe"
+    },
+    {
+      "id": "ped_m.car2.1",
+      "text": "You park like my brother-in-law.",
+      "audio": "res://assets/audio/voices/ped_m/ped_m.car2.1.res",
+      "request_sha256": "5d12f63b218ff8baab51443c19de618cf75791074dc72b3dfb7ceb001d8c30bd",
+      "audio_sha256": "cb3f69c6ad5a5abf3b497cfe7676b13c0e16009b7c11c3eae924e51d04cc294e"
+    },
+    {
+      "id": "ped_m.car2.2",
+      "text": "Heard ya comin' from two counties over.",
+      "audio": "res://assets/audio/voices/ped_m/ped_m.car2.2.res",
+      "request_sha256": "bef95b9e619f8a6903e5f4d3dfca4e6f541e3bf3220dc22cb3bd836de2067386",
+      "audio_sha256": "f472ad34c7b6185b3fb5503d08fbb2c63f63511b30ca197306bc89cfb08c5bc9"
+    },
+    {
+      "id": "ped_m.gun2.0",
+      "text": "That's a lotta hardware for a Tuesday.",
+      "audio": "res://assets/audio/voices/ped_m/ped_m.gun2.0.res",
+      "request_sha256": "a901008a6f3a6df3e446cb7e4019cab3676ce68ec36dcf158225b65736b2dcf4",
+      "audio_sha256": "243b2ed7b4044e44fa43e2a434bf52a2a3de7102f1db68a21abe68a9ae43db13"
+    },
+    {
+      "id": "ped_m.big.0",
+      "text": "Somebody's been to the fish fry. Weekly.",
+      "audio": "res://assets/audio/voices/ped_m/ped_m.big.0.res",
+      "request_sha256": "38635f1ea971715a7d3a77aaed3798579069b347c919127f97c874b5490332e9",
+      "audio_sha256": "88aa386f29d4751eccd52f637d5e7040ddd02a0da6e560704f82a2b1e6ade52c"
+    },
+    {
+      "id": "ped_m.oz.0",
+      "text": "Now that's a good-lookin' dog, there.",
+      "audio": "res://assets/audio/voices/ped_m/ped_m.oz.0.res",
+      "request_sha256": "1e1e78da5fb479fc2922d256151a77f733ca65e4735ed594be5d13f245ec7470",
+      "audio_sha256": "d058f9a700433ac860c0dd02ebd22b22a873df0e5c6ea18aeec04fa71c20ccdc"
+    },
+    {
+      "id": "ped_m.oz.1",
+      "text": "Does he bite? Or just talk?",
+      "audio": "res://assets/audio/voices/ped_m/ped_m.oz.1.res",
+      "request_sha256": "9a36565bba11e6c460039fdddac855162c01f673ea0f87d7ec74061ddcdfac2e",
+      "audio_sha256": "bf332c3e3f84baa85efaf67c685fd98045431d8e5b59955abd4f43ac9492abfd"
     }
   ]
 }

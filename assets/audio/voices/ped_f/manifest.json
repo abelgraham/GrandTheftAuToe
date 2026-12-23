@@ -542,6 +542,48 @@
       "audio": "res://assets/audio/voices/ped_f/script.okay_okay_easy_now.6e763e.res",
       "request_sha256": "6f1c40f1493aa010170c21e2c10e1379694b4f8dbb2124f665d60d8441932a41",
       "audio_sha256": "681077f35df14be6fd5d042dd2026b8a2b1ea583121e739147f38826d9cd13ff"
+    },
+    {
+      "id": "ped_f.car2.0",
+      "text": "Nice wheels, hon. Signal next time.",
+      "audio": "res://assets/audio/voices/ped_f/ped_f.car2.0.res",
+      "request_sha256": "cdb7541cf632de6a43fbc99e53ff350281f252597de08268261397681cc7b2bb",
+      "audio_sha256": "8e9a4c29d69553069c9a6445a5bcc7419bde6f6decf8fd3ef7378aabc939e0b4"
+    },
+    {
+      "id": "ped_f.gun2.0",
+      "text": "Is that loaded? Are you? Be careful.",
+      "audio": "res://assets/audio/voices/ped_f/ped_f.gun2.0.res",
+      "request_sha256": "3871fb40cc7014b830e72c75b6e8bf392dee7fab786d41950b3bc3e93f64202b",
+      "audio_sha256": "be475ffea9505c39b17108b49bea1f83400ea949ec9e8e9c3ffe0cc60d12d1a5"
+    },
+    {
+      "id": "ped_f.big.0",
+      "text": "You look healthy! That's a compliment here.",
+      "audio": "res://assets/audio/voices/ped_f/ped_f.big.0.res",
+      "request_sha256": "6b1c894416c2771706771a97d73681aba8a37f7ff3b401590f7f6f8ae7f195af",
+      "audio_sha256": "17fb1c6c4c8d2b5851a685ce3c3829d4671d2f2af8f42e7b2f86c1bcec8036d4"
+    },
+    {
+      "id": "ped_f.big.1",
+      "text": "Somebody's ready for winter!",
+      "audio": "res://assets/audio/voices/ped_f/ped_f.big.1.res",
+      "request_sha256": "baf31c5299ab69b69d27451a029fe0863c18608690038945d464496d930c2597",
+      "audio_sha256": "df2670282df435b5c0a9a306327df5f410f80d3b12ebc80bd4ce3ea5c32d2150"
+    },
+    {
+      "id": "ped_f.oz.0",
+      "text": "Oh, who's a good boy? Not you, Aaron.",
+      "audio": "res://assets/audio/voices/ped_f/ped_f.oz.0.res",
+      "request_sha256": "f88a1740a336e90202feee39837918bcaae75790c147f076e2409cb43b8fe94c",
+      "audio_sha256": "f04ebce65294e5e0646287317d94a1352988ba1af11c5e6bce15dc000d72124c"
+    },
+    {
+      "id": "ped_f.oz.1",
+      "text": "Look at that sweet face. I'd take him home.",
+      "audio": "res://assets/audio/voices/ped_f/ped_f.oz.1.res",
+      "request_sha256": "48ab1e01d8a414d8863e00297f82382a2e5f53dcba544ef112954f71c8e57780",
+      "audio_sha256": "2bd5210814e511937399a14765574d4fa04ae7a5047756a580264d21eb7e2997"
     }
   ]
 }
