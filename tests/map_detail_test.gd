@@ -11,6 +11,7 @@ func _count_bodies(n: Node) -> int:
 	return c
 
 func _run() -> void:
+	StaticMerge.enabled = false   # this test inspects individual props
 	var w := WorldBuilder.new()
 	root.add_child(w)
 	w.build(false)
@@ -95,7 +96,11 @@ func _roads_open(world: Node) -> bool:
 		if node.get_parent() is StaticBody3D and node.shape is BoxShape3D:
 			bounds.append(node.global_transform * AABB(-node.shape.size / 2, node.shape.size))
 	for pile in get_nodes_in_group("plow_berms"):
-		bounds.append(pile.global_transform * pile.get_aabb())
+		if pile is VisualInstance3D:
+			bounds.append(pile.global_transform * pile.get_aabb())
+		else:
+			for part: VisualInstance3D in pile.find_children("*", "VisualInstance3D", true, false):
+				bounds.append(part.global_transform * part.get_aabb())
 	var ok := true
 	for b in bounds:
 		if b.end.y <= 0.2 or b.position.y >= 3.0:

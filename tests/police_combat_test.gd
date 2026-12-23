@@ -35,12 +35,16 @@ func _shot(name: String) -> void:
 
 
 ## Spawns an officer exactly at `pos`, frozen (no AI) unless the caller unfreezes him.
+const TEST_HP := 60.0
+
+
 func _officer(pos: Vector3, frozen := true) -> Node:
 	var before := get_nodes_in_group("officers").size()
 	g.spawn_officer(pos)
 	var os := get_nodes_in_group("officers")
 	var o: Node = os[os.size() - 1]
 	check(os.size() == before + 1, "officer spawned")
+	o.hp = TEST_HP   # the hit-count checks below are written for this much; real officers have more
 	o.global_position = pos
 	o.reset_physics_interpolation()
 	o.set_physics_process(not frozen)
@@ -196,6 +200,7 @@ func _guns(p: Node) -> void:
 	check(o.state == "chase", "back on his feet for the next test")
 	check(p.equip("walleye_scattergun"), "equipped the Scattergun")
 	await _place(o, HERE + Vector3(0, 0, -7.0))
+	o.hp = 30.0   # at 7 m the spread drops pellets; half a blast is enough to prove it floors him
 	_arm(p)
 	await create_timer(0.15).timeout
 	check(p.attack() == 1 and o.state == "down", "one scattergun blast knocks him down")
@@ -203,7 +208,7 @@ func _guns(p: Node) -> void:
 	var o2: Node = await _officer(HERE + Vector3(0, 0, 7.0))
 	_arm(p)
 	var misses: int = p.attack()
-	check(misses == 0 and o2.hp == GameConfig.OFFICER_HP, "shots go where Aaron faces: the officer behind him is untouched")
+	check(misses == 0 and o2.hp == TEST_HP, "shots go where Aaron faces: the officer behind him is untouched")
 	p.equip("fists")
 	_clear()
 

@@ -155,7 +155,7 @@ func _run() -> void:
 		await _wait(0.3)
 		if p.prompt.begins_with("[E] Carjack"):
 			p.carjack(car)
-			await _wait(0.2)
+			await _wait(0.8)   # the jack animation takes 0.5 s
 			if p.in_vehicle == car:
 				jacked += 1
 				p.exit_vehicle()

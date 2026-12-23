@@ -75,7 +75,7 @@ func _run() -> void:
 	W.reset()
 	check(W.heat == 0 and W._points == 0.0, "reset wipes crime points")
 	W._set_heat(3)
-	check(not W.armed(), "level 3 officers hold fire unprovoked")
+	check(W.armed() == (3 >= GameConfig.ARMED_HEAT), "level 3 officers follow ARMED_HEAT")
 	W._set_heat(4)
 	check(W.armed(), "level 4 officers are armed")
 
@@ -109,6 +109,7 @@ func _run() -> void:
 	W.enabled = true
 	g.player.teleport_to(Vector3(20, 0.1, 0))
 	for level in ([6] if shots != "" else [1, 2, 5, 6]):  # software rendering is slow
+		W._spawn_timer = 0.0   # do not inherit the previous level's spawn delay
 		W._set_heat(level)
 		var t := 0.0
 		while t < 20.0:
@@ -116,6 +117,7 @@ func _run() -> void:
 			t += 0.5
 			W.report_sighting(g.player.global_position)
 			W._arrest_t = 0.0  # keep the suspect free for the whole measurement
+			W._arrest_hold = 1.0  # and their corks from ending the chase: officers are armed from one star
 			var driven := get_nodes_in_group("police_cars").filter(func(c): return c.has_driver)
 			if t >= 10.0 and (level < 5 or not get_nodes_in_group("police_air").is_empty()):
 				break
