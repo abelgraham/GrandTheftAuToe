@@ -277,7 +277,12 @@ func _advance(dt: float) -> void:
 	_fade = minf(1.0, _fade + dt / BLEND)
 	var upper := action if (action != "" and not full and _anims.has(action)) else ""
 	var upper_t := 0.0
-	if upper != "":
+	var gun_pose: String = model.get_meta("gun_pose", "") if upper == "" and not full else ""
+	if gun_pose != "" and _anims.has(gun_pose):
+		upper = gun_pose
+	if upper != "" and upper == gun_pose:
+		upper_t = fposmod(_t, maxf(0.05, _anims[upper].length))
+	elif upper != "":
 		var a: Variant = model.get_meta("action") if model.has_meta("action") else null
 		upper_t = (Time.get_ticks_msec() - int(a[2])) / 1000.0 if a != null else _anims[upper].length * 0.5
 	# hands up, carrying, eating: the pivots say so and the arms obey them

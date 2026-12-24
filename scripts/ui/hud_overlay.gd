@@ -361,7 +361,7 @@ static func badge_rect(view: Vector2) -> Rect2:
 	var sc := _sc(view)
 	var sr := safe_rect(view)
 	var h := 50.0 * sc
-	return Rect2(Vector2(sr.position.x, sr.end.y - h), Vector2(_left_w(view, 250.0), h))
+	return Rect2(Vector2(sr.position.x, sr.end.y - h), Vector2(_left_w(view, 284.0), h))
 
 
 static func radio_rect(view: Vector2, driving: bool) -> Rect2:
@@ -782,11 +782,11 @@ func _draw_weapon_badge() -> void:
 	draw_rect(Rect2(r.position, Vector2(3.0, r.size.y)), Color(accent, a))
 	draw_rect(r, Color(0, 0, 0, 0.5 * a), false, 1.0)
 	var fs := int(15 * sc)
-	draw_string(K.bold_font(), r.position + Vector2(14.0 * sc, 6.0 * sc + fs), Weapons.label(id).to_upper(), HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 80.0 * sc, fs, Color(K.SNOW, a))
+	draw_string(K.bold_font(), r.position + Vector2(14.0 * sc, 6.0 * sc + fs), Weapons.label(id).to_upper(), HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 96.0 * sc, fs, Color(K.SNOW, a))
 	if gun and ammo >= 0:
 		var low := ammo <= 3
 		var col := K.DANGER if ammo == 0 else (Color("#e8a84a") if low else K.GOLD_HI)
-		var txt := "EMPTY" if ammo == 0 else str(ammo)
+		var txt := "EMPTY" if ammo == 0 else player.gun.ammo_text(id)
 		draw_string(K.display_font(), r.position + Vector2(0, 8.0 * sc + fs * 1.45), txt, HORIZONTAL_ALIGNMENT_RIGHT, r.size.x - 12.0 * sc, int(22 * sc), Color(col, a))
 	if gun and ammo == 0:
 		draw_string(ThemeDB.fallback_font, r.position + Vector2(14.0 * sc, r.size.y - 7.0 * sc), "Buy ammo at the gun counter", HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 20.0 * sc, int(12 * sc), Color(K.STEEL_200, a))

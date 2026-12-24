@@ -29,6 +29,7 @@ var last_jacked: Vehicle = null   # the car most recently taken by force (Getawa
 var aiming := false         # right mouse held with a gun: aim pose, tighter camera, slower walk
 var tumble: PlayerTumble    # health, ragdoll exits and passing out
 var home_spot := Vector3.ZERO
+var gun: PlayerGun          # magazines, reload, recoil and the gun in his hand
 const AIM_WALK_FACTOR := 0.45
 var _burn_accum := 0.0
 var _weight_shown := -1.0
@@ -82,6 +83,9 @@ func _ready() -> void:
 	tumble = PlayerTumble.new()
 	tumble.player = self
 	add_child(tumble)
+	gun = PlayerGun.new()
+	gun.player = self
+	add_child(gun)
 	collision_layer = 2
 	collision_mask = 1 | 4
 	floor_snap_length = 0.3
@@ -629,18 +633,20 @@ func equip(id: String) -> bool:
 	return true
 
 
+func held_gun() -> Node3D:
+	return _held if _held != null and is_instance_valid(_held) else null
+
+
 func _refresh_held() -> void:
+	if gun != null:
+		gun.cancel()
 	if _held != null and is_instance_valid(_held):
 		_held.queue_free()
 		_held = null
 	if not Weapons.is_gun(weapon_id):
 		return
-	var armR: Node3D = (model.get_meta("parts", {}) as Dictionary).get("elbowR", null)
-	if armR == null:
-		return
 	_held = WeaponBuilder.build(weapon_id)  # gun model in hand space, see weapon_builder.gd
-	_held.position = Vector3(0, -0.3, -0.02)
-	armR.add_child(_held)
+	model.add_child(_held)                  # PlayerGun keeps it in the hand each frame
 
 
 ## Hold the wheel key to open it; the mouse picks a sector, releasing equips it.
@@ -711,7 +717,11 @@ func _update_combat(delta: float) -> void:
 		if Input.is_action_just_pressed("attack") and not get_tree().paused:
 			hint.emit("The clerk glares at you. No fighting in here.")
 		return
-	if wheel_open or get_tree().paused or _attack_cd > 0.0:
+	if wheel_open or get_tree().paused:
+		return
+	if Input.is_action_just_pressed("reset_vehicle"):
+		gun.reload()   # R: reload on foot, reset the car while driving
+	if _attack_cd > 0.0:
 		return
 	if Input.is_action_just_pressed("attack") or (weapon_id == "hotdish_hose" and Input.is_action_pressed("attack")):
 		attack()
@@ -722,12 +732,15 @@ func attack() -> int:
 	var def: Dictionary = Weapons.DEFS[weapon_id]
 	_attack_cd = float(def["cooldown"])
 	_punch_t = 0.25
-	UbcDriver.play(model, "Punch_Cross" if randi() % 2 == 0 else "Punch_Jab")
+	if not Weapons.is_gun(weapon_id):
+		UbcDriver.play(model, "Punch_Cross" if randi() % 2 == 0 else "Punch_Jab")
 	var fwd := facing_forward()
 	var hit := 0
 	if Weapons.is_gun(weapon_id):
 		if ammo_of(weapon_id) <= 0:
 			hint.emit("%s is empty" % Weapons.label(weapon_id))
+			return 0
+		if not gun.take_round(weapon_id):
 			return 0
 		return _fire_gun(def)
 	for n in get_tree().get_nodes_in_group("pedestrians"):
@@ -938,8 +951,6 @@ func _set_aiming(on: bool) -> void:
 
 
 func _apply_aim_pose() -> void:
-	if _held != null and is_instance_valid(_held):
-		_held.rotation.x = -1.55 if aiming else 0.25  # barrel follows the forearm when aimed, low-ready otherwise
 	if not aiming or not model.has_meta("parts"):
 		return
 	var parts: Dictionary = model.get_meta("parts")
