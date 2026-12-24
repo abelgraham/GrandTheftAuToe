@@ -467,6 +467,54 @@
       "request_sha256": "da40c47bb33eed2926c73c6ff70b4e7c2e49fcb3d3f538295777d8605a127fc2",
       "audio_sha256": "16ecd397b746b2563ad3068cbb195a9e198f22c815d46b83c522a8f03fd60742",
       "mix": "speech-18"
+    },
+    {
+      "id": "oz.bail.0",
+      "text": "What the hell are you doing?!",
+      "audio": "res://assets/audio/voices/oz/oz.bail.0.res",
+      "mix": "speech-18",
+      "request_sha256": "c8f5d2bf044da1a1ba56843037717b2fe412e8938cdea8732cb7fc58c6a9a6cd",
+      "audio_sha256": "fd5e9ba93a12ba77ffb7468910cce8df729f61aa33e81675e30c2ee0585b8282"
+    },
+    {
+      "id": "oz.bail.1",
+      "text": "What the hell are you doing? We were going someplace!",
+      "audio": "res://assets/audio/voices/oz/oz.bail.1.res",
+      "mix": "speech-18",
+      "request_sha256": "c11dea61aed3df81f04c49cf93bf21d18dd90c52316f603627091b15610fd1bb",
+      "audio_sha256": "1ee341b140723ee2e95a4496aee7577f876939ef3f463a3ba65098a5629a0e20"
+    },
+    {
+      "id": "oz.bail.2",
+      "text": "The door's for when it's stopped, bud!",
+      "audio": "res://assets/audio/voices/oz/oz.bail.2.res",
+      "mix": "speech-18",
+      "request_sha256": "0b40c6f0f2beba602f5c1aa22ee5a9d664e630e21c819e44028450a0c148d018",
+      "audio_sha256": "bd07bb901e14eb46cb854e0ab8b979a98fcc71a327c04fb867d61d100a1c26ae"
+    },
+    {
+      "id": "oz.windshield.0",
+      "text": "What the hell are you doing out there?!",
+      "audio": "res://assets/audio/voices/oz/oz.windshield.0.res",
+      "mix": "speech-18",
+      "request_sha256": "6c9ecd6aebdb68774b32928f64559020201cc878cead8caeb929a0499045eed2",
+      "audio_sha256": "3c797f914acff426896635415bd12e0681c6fe51e7be377974d6bcf157f5d5d0"
+    },
+    {
+      "id": "oz.windshield.1",
+      "text": "You went through the window! People don't do that!",
+      "audio": "res://assets/audio/voices/oz/oz.windshield.1.res",
+      "mix": "speech-18",
+      "request_sha256": "56a569406a203f3a9450f195320f89b1edc4f03b78f822380f17ba4e00ee96f6",
+      "audio_sha256": "12a66a738da5f15efeb5fd46fc07c0e48aecc56056ce8feec74157d1a3a38fcb"
+    },
+    {
+      "id": "oz.down.0",
+      "text": "Get up, bud. Please get up.",
+      "audio": "res://assets/audio/voices/oz/oz.down.0.res",
+      "mix": "speech-18",
+      "request_sha256": "b777cd5ce445edee282e1294759808f05068e7ea2fdc58f26b5c5a2e6a0ebe71",
+      "audio_sha256": "5fa48300285f6071da5e3101907c1960401d6e1267763691644dbe4c95258496"
     }
   ]
 }

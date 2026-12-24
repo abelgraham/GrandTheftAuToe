@@ -70,6 +70,7 @@ func setup(g: Node) -> void:
 	_add_looks()
 	Missions.mission_completed.connect(_on_errand)
 	Economy.contributed.connect(_on_chair_money)
+	game.player.home_spot = SPAWN
 	if GameConfig.start_mode == "new":   # a new game starts at home
 		game.player.teleport_to(SPAWN)
 		game.dog.place_near(SPAWN + Vector3(1.4, 0, 0))

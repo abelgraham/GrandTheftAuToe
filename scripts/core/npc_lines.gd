@@ -780,6 +780,18 @@ const BANK := {
 		"Was that the mailman? Please say yes.",
 		"I'm okay! Are you okay? Are snacks okay?",
 	],
+	"oz.bail": [
+		"What the hell are you doing?!",
+		"What the hell are you doing? We were going someplace!",
+		"The door's for when it's stopped, bud!",
+	],
+	"oz.windshield": [
+		"What the hell are you doing out there?!",
+		"You went through the window! People don't do that!",
+	],
+	"oz.down": [
+		"Get up, bud. Please get up.",
+	],
 	"oz.jump": [
 		"My ears are flying! Look at my ears!",
 		"Again! No. Wait. Yes, again!",

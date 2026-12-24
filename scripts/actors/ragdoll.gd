@@ -9,6 +9,8 @@ const LAYER := 256
 const MAX_SPEED := 12.0
 const SETTLE_SPEED := 0.35
 
+var limit := MAX_SPEED     # raised for a windshield exit
+
 # [name, parent pivot key, parent body, joint (x lo, x hi, y, z in degrees), mass, capsule radius, capsule height, centre offset]
 const DEF := [
 	["torso", "torso", "", [0, 0, 0, 0], 28.0, 0.19, 0.7, Vector3(0, 0.30, 0)],
@@ -37,7 +39,7 @@ static func live_count(tree: SceneTree) -> int:
 	return tree.get_nodes_in_group("ragdolls").size()
 
 
-static func start(model: Node3D, vel: Vector3, spin := Vector3.ZERO) -> Ragdoll:
+static func start(model: Node3D, vel: Vector3, spin := Vector3.ZERO, max_speed := MAX_SPEED) -> Ragdoll:
 	if model == null or not model.has_meta("parts"):
 		return null
 	var parts: Dictionary = model.get_meta("parts")
@@ -50,6 +52,7 @@ static func start(model: Node3D, vel: Vector3, spin := Vector3.ZERO) -> Ragdoll:
 	var host: Node = model.get_tree().current_scene
 	if host == null:
 		host = model.get_tree().root
+	r.limit = max_speed
 	host.add_child(r)
 	r._build(model, parts, vel, spin)
 	return r
@@ -59,8 +62,8 @@ func _build(model: Node3D, parts: Dictionary, vel: Vector3, spin: Vector3) -> vo
 	_model = model
 	active = true
 	var v := vel
-	if v.length() > MAX_SPEED:
-		v = v.normalized() * MAX_SPEED
+	if v.length() > limit:
+		v = v.normalized() * limit
 	# bodies first (positions follow the current animated pose), then reparent the meshes, then joints
 	for d in DEF:
 		var piv: Node3D = parts[d[1]]
@@ -144,8 +147,8 @@ func _physics_process(delta: float) -> void:
 		if late:
 			rb.linear_damp = 3.0
 			rb.angular_damp = 8.0
-		if rb.linear_velocity.length() > MAX_SPEED:
-			rb.linear_velocity = rb.linear_velocity.normalized() * MAX_SPEED
+		if rb.linear_velocity.length() > limit:
+			rb.linear_velocity = rb.linear_velocity.normalized() * limit
 		if rb.angular_velocity.length() > 14.0:
 			rb.angular_velocity = rb.angular_velocity.normalized() * 14.0
 		if rb.global_position.y < -3.0:  # fell out of the world: park above ground

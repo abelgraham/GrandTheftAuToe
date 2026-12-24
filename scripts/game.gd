@@ -50,6 +50,7 @@ func _ready() -> void:
 	add_child(lights)
 	lights.setup(world.graph)
 	_spawn_player_and_dog()
+	player.home_spot = player.global_position
 	_prewarm_police()
 	_spawn_vehicles()
 	# every parked car in the world becomes drivable as the player comes up to it (story only)

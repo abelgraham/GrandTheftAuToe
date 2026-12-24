@@ -38,6 +38,7 @@ var _slow := 0.0
 
 
 func _ready() -> void:
+	add_to_group("banter")
 	process_mode = Node.PROCESS_MODE_PAUSABLE
 	game = get_parent()
 	game.player.vehicle_changed.connect(_on_vehicle)

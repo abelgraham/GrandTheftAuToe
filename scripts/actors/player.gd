@@ -27,6 +27,8 @@ var input_enabled := true
 var combat_locked := false  # inside a shop: no punching or shooting
 var last_jacked: Vehicle = null   # the car most recently taken by force (Getaway job)
 var aiming := false         # right mouse held with a gun: aim pose, tighter camera, slower walk
+var tumble: PlayerTumble    # health, ragdoll exits and passing out
+var home_spot := Vector3.ZERO
 const AIM_WALK_FACTOR := 0.45
 var _burn_accum := 0.0
 var _weight_shown := -1.0
@@ -77,6 +79,9 @@ const WHEEL_REACH := 140.0
 
 
 func _ready() -> void:
+	tumble = PlayerTumble.new()
+	tumble.player = self
+	add_child(tumble)
 	collision_layer = 2
 	collision_mask = 1 | 4
 	floor_snap_length = 0.3
@@ -491,9 +496,24 @@ func exit_vehicle() -> bool:
 	if v == null:
 		return false
 	if absf(v.speed) > GameConfig.EXIT_MAX_SPEED:
-		hint.emit("Slow down before getting out")
-		return false
-	var spot := _exit_spot(v)
+		tumble.bail(v)   # moving: throw yourself out and take what comes
+		return true
+	leave_car(v, door_spot(v))
+	_car_door_feel()
+	UbcDriver.play(model, "Sitting_Exit")   # climbs out rather than appearing on his feet
+	return true
+
+
+func door_spot(v: Vehicle) -> Vector3:
+	return _exit_spot(v)
+
+
+func set_solid(on: bool) -> void:
+	_col.disabled = not on
+
+
+## Takes Aaron out of the seat and stands him at `spot`; the car keeps whatever speed it had.
+func leave_car(v: Vehicle, spot: Vector3) -> void:
 	v.set_driver(null, false)
 	in_vehicle = null
 	global_position = spot
@@ -502,11 +522,8 @@ func exit_vehicle() -> bool:
 	_seat_out(v.rotation.y)
 	_col.disabled = false
 	cam_rig.set_target(self, false)
-	_car_door_feel()
-	UbcDriver.play(model, "Sitting_Exit")   # climbs out rather than appearing on his feet
 	if dog:
 		dog.leave_vehicle(v)
-	return true
 
 
 func _car_door_feel() -> void:
@@ -566,6 +583,8 @@ func _vehicle_controls() -> void:
 
 ## Teleports Aaron (used by checkpoints/arrest). Leaves any vehicle.
 func teleport_to(pos: Vector3) -> void:
+	if tumble != null:
+		tumble.cancel()
 	if in_vehicle != null:
 		var v := in_vehicle
 		v.set_driver(null, false)

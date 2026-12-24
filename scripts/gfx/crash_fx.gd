@@ -46,7 +46,16 @@ static func on_step(v: CharacterBody3D, pre_speed: float) -> void:
 			_sound(v, 0.25)
 		if impact >= HIT_MIN and now - float(st["hit_t"]) > COOLDOWN:
 			st["hit_t"] = now
-			apply_hit(v, v.to_local(c.get_position()), impact)
+			var at := v.to_local(c.get_position())
+			apply_hit(v, at, impact)
+			var who: Object = v.get("driver")
+			var tumble: Variant = who.get("tumble") if who != null else null   # only Aaron has one
+			if tumble != null:
+				if impact >= EJECT_SPEED and pre_speed > 0.0 and at.z < -1.0:
+					_burst_windshield(v)
+					tumble.eject.call_deferred(v, impact)
+					return
+				tumble.hurt((impact - 9.0) * 2.4)
 			var seat: Node3D = v.get("driver_seat")
 			if seat != null:   # whoever is at the wheel flinches
 				for body in seat.get_children():
@@ -55,13 +64,23 @@ static func on_step(v: CharacterBody3D, pre_speed: float) -> void:
 			return
 
 
+const EJECT_SPEED := 19.0   # m/s head-on (about 43 mph): out through the glass
+
+
+static func _burst_windshield(v: Node3D) -> void:
+	for g: MeshInstance3D in _state(v)["glass"]:
+		if g.visible and g.position.z < 0.2:
+			_shatter(v, g)
+			g.visible = false
+
+
 ## Apply one hit at `local_point` (vehicle space) with the given impact speed (m/s). Returns the new damage 0..1.
 static func apply_hit(v: Node3D, local_point: Vector3, impact: float) -> float:
 	if v.get("model") is Node3D:
 		StaticMerge.drop_proxy(v.get("model"))   # before _state lists the body meshes
 	var st := _state(v)
 	var s := clampf(impact / FULL_IMPACT, 0.0, 1.2)
-	var dmg := clampf(damage_of(v) + s * 0.4, 0.0, 1.0)
+	var dmg := clampf(damage_of(v) + s * 0.6, 0.0, 1.0)
 	v.set_meta("crash_damage", dmg)
 	st["damage"] = dmg
 	var inward := Vector3(-local_point.x, 0.0, -local_point.z)
@@ -78,7 +97,7 @@ static func apply_hit(v: Node3D, local_point: Vector3, impact: float) -> float:
 		var d: Vector4 = def.get(mi, Vector4.ZERO)   # xyz = push, w = crumple amount
 		var ax := absf(inward.x) > absf(inward.z)
 		var seed_f := fposmod(p.x * 7.3 + p.z * 3.1, 1.0) - 0.5
-		var push := inward * w * 0.32
+		var push := inward * w * 0.46
 		var hood := p.y > 0.8 and p.y < 1.2 and absf(p.z) > 0.8 and (p.z < 0.0) == front
 		var bumper := absf(p.z) > 2.2 and p.y < 0.62 and (p.z < 0.0) == front
 		d.x += push.x
@@ -113,7 +132,7 @@ static func apply_hit(v: Node3D, local_point: Vector3, impact: float) -> float:
 				_spawn_debris(v, l, inward, true)
 	sparks(v, local_point, int(6 + 14 * s))
 	_sound(v, clampf(0.4 + s, 0.0, 1.0))
-	_shake(v, s)
+	_shake(v, s * 1.7)
 	_smoke(v, st, front)
 	return dmg
 
