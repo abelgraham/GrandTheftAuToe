@@ -149,7 +149,7 @@ static func _state(v: Node3D) -> Dictionary:
 	var model: Node = v.get("model") if v.get("model") != null else v
 	for mi in model.find_children("*", "MeshInstance3D", true, false):
 		var m := mi as MeshInstance3D
-		if _under(m, model, ["Wheel", "SteerPivot", "SteeringWheel", "RadioDisplay", "RadioLabel", "LightRed", "LightBlue", "FarProxy", "NearBody"]):
+		if _under(m, model, ["Wheel", "SteerPivot", "SteeringWheel", "RadioDisplay", "RadioLabel", "LightRed", "LightBlue", "FarProxy"]):
 			continue
 		var mat := m.material_override as StandardMaterial3D
 		st["mat"][m] = m.material_override
