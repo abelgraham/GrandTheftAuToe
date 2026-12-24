@@ -105,6 +105,52 @@ static func proxy_vehicle(model: Node3D, key: String) -> void:
 	model.add_child(proxy)
 	for mi in parts:
 		mi.visibility_parent = mi.get_path_to(proxy)
+	_merge_near(model, parts, key)
+
+
+## Up close the fixed bodywork is one mesh too. Wheels, steering, radio and anything that glows (lamps
+## change material) stay separate parts; a dent puts every part back (drop_proxy).
+static func _merge_near(model: Node3D, parts: Array[MeshInstance3D], key: String) -> void:
+	var still: Array[MeshInstance3D] = []
+	for mi in parts:
+		if not _moves(mi, model) and not _lit(mi):
+			still.append(mi)
+	if still.size() < 6:
+		return
+	var near_key := "near|" + key
+	if not _proxies.has(near_key):
+		_proxies[near_key] = _bake_proxy(model, still)
+	var made: Array = _proxies[near_key]
+	if made[0] == null:
+		return
+	var body := MeshInstance3D.new()
+	body.name = "NearBody"
+	body.mesh = made[0]
+	body.cast_shadow = made[1] as GeometryInstance3D.ShadowCastingSetting
+	body.visibility_range_end = PROXY_FROM
+	model.add_child(body)
+	for mi in still:
+		mi.visible = false
+	model.set_meta("merged_parts", still)
+
+
+static func _moves(n: Node, top: Node) -> bool:
+	var at := n
+	while at != null and at != top:
+		var nm := String(at.name)
+		for tag in ["Wheel", "Steer", "Radio", "Door"]:
+			if nm.contains(tag):
+				return true
+		at = at.get_parent()
+	return false
+
+
+static func _lit(mi: MeshInstance3D) -> bool:
+	for surface in mi.mesh.get_surface_count():
+		var m := mi.get_active_material(surface) as StandardMaterial3D
+		if m != null and m.emission_enabled:
+			return true
+	return false
 
 
 ## A dented or stripped car must be drawn from its parts at any distance.
@@ -116,6 +162,12 @@ static func drop_proxy(model: Node3D) -> void:
 		(n as MeshInstance3D).visibility_parent = NodePath()
 	model.remove_child(proxy)
 	proxy.free()
+	var body := model.get_node_or_null("NearBody")
+	if body != null:
+		for mi: MeshInstance3D in model.get_meta("merged_parts", []):
+			mi.visible = true
+		model.remove_child(body)
+		body.free()
 
 
 static func _shown_within(n: Node3D, top: Node3D) -> bool:

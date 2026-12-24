@@ -781,6 +781,11 @@ func _traffic_ai(delta: float) -> void:
 		if _path.size() < 2:
 			throttle = 0.0
 			return
+	if TrafficLights.current != null and TrafficLights.current.must_stop(global_position, -global_transform.basis.z, speed):
+		_blocked_t = 0.0   # waiting at a light is not being stuck
+		throttle = -1.0 if speed > 0.5 else 0.0
+		steer = 0.0
+		return
 	# brake for obstacles ahead
 	var space := get_world_3d().direct_space_state
 	var from := global_position + Vector3(0, 0.8, 0) - global_transform.basis.z * 2.6

@@ -46,6 +46,9 @@ func _ready() -> void:
 	world.name = "World"
 	add_child(world)
 	world.build()
+	var lights := TrafficLights.new()
+	add_child(lights)
+	lights.setup(world.graph)
 	_spawn_player_and_dog()
 	_prewarm_police()
 	_spawn_vehicles()
