@@ -64,13 +64,9 @@ func _run() -> void:
 	await _start(1)
 	check(M.is_active() and M.active["id"] == "job_curds_run" and M.current_step_id() == "curds_enter", "Johnny hands out the Curds Run")
 	var door: Vector3 = GameConfig.BUILDINGS["curd_shop"]["door"]
-	p.teleport_to(door + Vector3(0, 0.1, 0))
-	await create_timer(0.5).timeout
-	await _tap("interact")
-	await _until(func(): return g.interior_id == "curd_shop", 5.0)
-	await create_timer(0.4).timeout
+	await _walk_into("curd_shop")
 	check(M.current_step_id() == "curds_buy", "entering the Emporium advances the job (step %s)" % M.current_step_id())
-	g.open_shop("curd_shop")
+	g.open_shop("curd_shop", true)
 	var cash0: int = EC.cash
 	g.shop_menu._buttons["curds_basket"].pressed.emit()
 	check(g._carrying_curds and EC.cash == cash0 - 6 and SM.weight == 0.0, "the basket is bagged, paid for, not eaten")
@@ -86,13 +82,12 @@ func _run() -> void:
 	await _start(1)
 	p.teleport_to(door + Vector3(0, 0.1, 0))
 	await create_timer(0.5).timeout
-	await _tap("interact")
-	await _until(func(): return g.interior_id == "curd_shop", 5.0)
+	await _walk_into("curd_shop")
 	await create_timer(0.4).timeout
-	g.open_shop("curd_shop")
+	g.open_shop("curd_shop", true)
 	g.shop_menu._buttons["curds_basket"].pressed.emit()
 	var cash1: int = EC.cash
-	g.open_shop("curd_shop")
+	g.open_shop("curd_shop", true)
 	g.shop_menu._buttons["curds_beer"].pressed.emit()
 	check(fenced.has("job_curds_run") and not M.is_active(), "buying food while carrying the delivery fails the job")
 	check(not g._carrying_curds and EC.cash == cash1 - 9, "reset: flag cleared, no reward")
@@ -317,3 +312,13 @@ func _jack_with_job(p: Node) -> Node:
 	await _tap("interact")
 	car.set_physics_process(true)
 	return car
+
+
+## Shops are walk-in: step off the street into the building.
+func _walk_into(id: String) -> void:
+	var door: Vector3 = GameConfig.BUILDINGS[id]["door"]
+	for site: Dictionary in g.world.interiors.sites:
+		if g.world.interiors.distance_to_site(site, door) <= 3.0:
+			g.player.teleport_to((site["xf"] as Transform3D) * Vector3(0, 0.1, 0))
+			await create_timer(1.0).timeout
+			return

@@ -31,7 +31,7 @@ static func note_event(event: InputEvent) -> bool:
 static func key_text(ev: InputEventKey) -> String:
 	var code: Key = ev.physical_keycode if ev.physical_keycode != KEY_NONE else ev.keycode
 	var s := ""
-	if ev.physical_keycode != KEY_NONE and DisplayServer.get_name() != "headless":
+	if ev.physical_keycode != KEY_NONE and DisplayServer.get_name() != "headless" and not OS.has_feature("web"):   # web cannot map layouts
 		s = OS.get_keycode_string(DisplayServer.keyboard_get_keycode_from_physical(ev.physical_keycode))
 	if s == "":
 		s = OS.get_keycode_string(code)

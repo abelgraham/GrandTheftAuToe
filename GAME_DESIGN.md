@@ -341,3 +341,11 @@ Keep vehicle add-ons in proportion: no flat snow slabs on the hood or trunk (roo
 - **Sound.** Non-voice sound rebuilt in `audio_gen.gd`. Judged from waveforms only; nobody has listened to it.
 - **Also.** FPS counter (on in test builds), footprints no longer drop from cars, textures and quality presets.
 - **Release page.** `tools/publish-web` builds stable from `main` and beta from a `beta` branch (web, Linux, Windows). Beta uses its own save folder and private servers only (`tools/site/HOSTING.txt`).
+
+### Checks before the Dec. 26 deploy
+- Server: 102 Python tests pass against the newly exported map.
+- Game: 46 gameplay tests run. Fixed tonight: stale shop entry in `side_jobs`, the curved Highway 10 check, a freed-sun error.
+- Still failing, the same way on the previously live code: `side_jobs` (getaway car, skip-when-broke; 7 checks), `oz_distract`, `stool`, `jukebox`, `car_cabin`.
+- Beta web build loaded and driven in Chromium. Not checked: audio by ear, gamepad, a human playthrough, Firefox.
+- Oz has his own parachute; aircraft show altitude, speed and stall warnings and turn back at the map edge.
+- Known: one white square wall light on the main street.
