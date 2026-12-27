@@ -318,3 +318,17 @@ Keep vehicle add-ons in proportion: no flat snow slabs on the hood or trunk (roo
 - Chair ending (`MissionData.CHAIR_ENDING`): plays once, when the last chip-in fills Johnny's $1,500 fund.
 - Four things to look at in Aaron's house (`MissionData.HOME_LOOKS`), different lines before and after the home is his. Callers on the show (`ShowLines.CALLERS`) are captions only and stay up until the player chooses.
 - Only Oz's last ending line is recorded; the other new lines are subtitles until there is quota. Test: `tests/story_beats_test.gd`.
+
+## Dec. 26 evening pass (branch `cooking`, not published)
+
+**Flying.** Bush plane and helicopter at Sky Central and MSP. Thrust, drag, stall below about 17 m/s, banked turns, flare assist on gentle approaches. Hard landings, sloppy dives and flying into things wreck the aircraft; it is hauled home later. Leaving in the air gives freefall, then a steerable parachute (Space opens, A/D turn, W dive, S brake). Oz rides along.
+
+**Airfields** are restricted: trespass 2 stars at Sky Central, 3 at MSP; taking an aircraft 3 or 4.
+
+**On foot.** Vault or climb obstacles 0.45 to 2 m high, variable jump height, no chained rolls, fall damage above 10 m/s.
+
+**Weapons** are Blender models (`tools/blender/weapons.py`) held with two-bone arm reach. New: hockey stick, Opener Rifle, Tater Tot Mortar.
+
+**Also.** M opens a full map (story pauses), L toggles the minimap legend. Snow, road and concrete have their own footstep and tyre noise. Car doors swing as Aaron gets in and out. The Reimbursables: three clues, each naming the next door, $150 once. Mods: see `MODDING.md`.
+
+**How it was checked.** Headless tests under `tests/` with isolated saves (`aircraft_*`, `fall_damage`, `vault`, `surface_sound`, `full_map`, `mod_loader`, `south_metro`, `gun_handling`, `wheel_spin`). Flying, parachute, vault and door animations have not been played by a person.

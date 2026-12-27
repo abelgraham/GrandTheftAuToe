@@ -4,16 +4,16 @@ extends Node
 
 const FAR := 32.0
 const ACTS := {
-	"clerk": ["Interact", "Interact", "Idle_Talking_Loop", "PickUp_Table"],
+	"clerk": ["Interact", "Interact", "Idle_Talking_Loop", "PickUp_Table", "Phone_Talk", "Drink"],
 	"bartender": ["Interact", "PickUp_Table", "Idle_Talking_Loop", "Interact"],
 	"cheeto": ["Idle_Talking_Loop", "Interact", "sip"],
 	"bank": ["Interact", "Interact", "Idle_Talking_Loop"],
 	"patron": ["sip", "sip", "Idle_Talking_Loop"],
 	"vendor": ["blow", "shiver", "Idle_Talking_Loop", "Interact"],
-	"ped": ["shiver", "blow", "shiver", "shovel", "Idle_Talking_Loop"],
+	"ped": ["shiver", "blow", "shiver", "shovel", "Idle_Talking_Loop", "Phone_Look", "Drink"],
 	"cook": ["Interact", "PickUp_Table", "Fixing_Kneeling"],
 	"work": ["Interact", "Fixing_Kneeling", "PickUp_Table"],
-	"sit": ["Sitting_Talking_Loop"],
+	"sit": ["Sitting_Talking_Loop", "Drink", "Eat", "Phone_Look", "Sitting_Talking_Loop"],
 	"stand": ["Idle_Talking_Loop", "Interact", "Dance_Loop", "sip"],
 }
 
@@ -81,7 +81,9 @@ func _free() -> bool:
 
 func act(what: String) -> void:
 	match what:
-		"sip", "blow":
+		"sip":
+			UbcDriver.play(model, "Drink")
+		"blow":
 			_pose = what
 			_pose_t = 2.2
 			model.set_meta("pose_arms", true)
@@ -102,9 +104,8 @@ func _pose_step(dt: float) -> void:
 	var lift := 0.0 if done else minf(1.0, minf(2.2 - _pose_t, _pose_t) * 3.0)
 	(parts["armR"] as Node3D).rotation.x = 0.75 * lift
 	(parts["elbowR"] as Node3D).rotation.x = 2.0 * lift
-	if _pose == "blow":   # both hands cupped at the mouth
-		(parts["armL"] as Node3D).rotation.x = 0.7 * lift
-		(parts["elbowL"] as Node3D).rotation.x = 2.0 * lift
+	(parts["armL"] as Node3D).rotation.x = 0.7 * lift   # both hands cupped at the mouth
+	(parts["elbowL"] as Node3D).rotation.x = 2.0 * lift
 	if done:
 		_pose_t = 0.0
 		model.remove_meta("pose_arms")

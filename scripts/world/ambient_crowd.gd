@@ -4,7 +4,7 @@ extends Node
 ##  - A fixed budget of BUDGET walkers near the player; density is per local area, so a bigger
 ##    world does not mean more peds.
 ##  - They walk the sidewalk grid of both banks and cross roads only at junction crosswalks.
-##  - Spawn at a random sidewalk point SPAWN_MIN..SPAWN_MAX m away, outside the camera frustum;
+##  - Spawn at a random nearby sidewalk point SPAWN_MIN..SPAWN_MAX m away, outside the camera frustum;
 ##    despawn beyond DESPAWN_DIST m when out of view.
 ##  - Only peds this system made (group "ambient_peds") are ever moved or removed, and never while
 ##    scared, hit, downed, calling the police, carjacked, protected or in conversation.
@@ -22,6 +22,16 @@ const WEST_Z := [-67.0, -53.0, -7.0, 7.0, 53.0, 66.0]
 const EAST_X := [179.0, 193.0]      # sidewalk pads either side of Benton Drive (x = 186 +- 7)
 const EAST_Z := [-88.0, -67.0, -53.0, -30.0, -7.0, 7.0, 30.0, 55.0]
 const CROSS_Z := [-67.0, -53.0, -7.0, 7.0]   # Benton may only be crossed beside a junction
+## Districts beyond the old town, as [sidewalk xs, sidewalk zs, z lines that may cross a road]. The crowd is one
+## pool round the player, so a district costs nothing until he is near it.
+const DISTRICTS := [
+	[[89.0, 103.0, 179.0, 193.0, 273.0, 287.0, 369.0, 383.0, 465.0, 479.0], [305.0, 319.0, 365.0, 379.0, 437.0, 451.0, 513.0, 527.0], []],   # downtown Minneapolis
+	[[200.0, 240.0, 270.0], [693.0, 697.0], []], [[290.0, 320.0, 360.0], [693.0, 697.0], []],       # MSP kerbside
+	[[296.0, 336.0, 376.0], [-54.5, -71.0], []],                                                    # Sky Central, landside
+	[[262.0, 281.0], [-50.0, -30.0, -8.0], []], [[232.0, 262.0, 283.0], [-7.0, 7.0], []],          # and the road to it
+	[[-505.0, -475.0, -447.0, -433.0, -404.0, -385.0], [17.0, 31.0], []],                           # Rockville Main Street
+	[[-447.0, -433.0], [-40.0, -12.0, 17.0, 31.0, 50.0], [17.0, 31.0]],                             # Cross Street
+]
 const LINE_CATEGORIES := ["ambient_ped", "ambient_chat", "bystander_idle"]
 
 var player: Node3D
@@ -37,6 +47,9 @@ var spawned_total := 0
 var despawned_total := 0
 var enabled := true
 var _pair_at := 0
+var _near_edges := PackedInt32Array()   # edges within reach of the player
+var _near_cum := PackedFloat32Array()
+var _near_at := Vector3.INF
 
 
 func setup(p_player: Node3D, p_actors: Node, seed_value := 0) -> void:
@@ -72,6 +85,19 @@ func _build_graph() -> void:
 	edges.clear()
 	_grid(WEST_X, WEST_Z, [])
 	_grid(EAST_X, EAST_Z, CROSS_Z)
+	for d: Array in DISTRICTS:
+		_grid(d[0], d[1], d[2])
+	# the winding streets: a chain of sidewalk down each side, broken at the airport road
+	for street: float in SouthMetro.SIDE_STREETS:
+		for side: float in [-6.0, 6.0]:
+			for span: Array in [[106.0, 273.0], [287.0, 454.0]]:
+				var prev := -1
+				for i in 7:
+					var x := lerpf(span[0], span[1], i / 6.0)
+					var id := _add_node(Vector3(x, 0.0, SouthMetro.street_z(x, street) + side))
+					if prev >= 0:
+						_link(prev, id)
+					prev = id
 	var total := 0.0
 	_edge_cum.resize(edges.size())
 	for i in edges.size():
@@ -108,11 +134,39 @@ static func on_road(p: Vector3) -> bool:
 			return true
 	if absf(p.x - TownLayout.BENTON_X) < HW and p.z > TownLayout.BENTON_Z0 - 4.0 and p.z < TownLayout.BENTON_Z1 + 4.0:
 		return true
+	var at := Vector2(p.x, p.z)
+	if p.z > 100.0 or p.x > 228.0:
+		for street: float in SouthMetro.SIDE_STREETS:
+			if p.x >= SouthMetro.SIDE_X0 and p.x <= SouthMetro.SIDE_X1 and absf(p.z - SouthMetro.street_z(p.x, street)) < HW:
+				return true
+		for c: Array in SouthMetro.curves().slice(0, 3):   # highway and the two airport ramps
+			if SouthMetro.distance_to(c[0], at) < float(c[1]) * 0.5 + 0.3:
+				return true
+		for r: Rect2 in SouthMetro.road_rects():
+			if (r.size.x > 20.0 or r.size.y > 20.0) and r.grow(HW - 5.0).has_point(at):
+				return true
+	if absf(p.z - TownLayout.ROCKVILLE_Z) < HW and p.x < TownLayout.ROCKVILLE_X_EAST and p.x > TownLayout.ROCKVILLE_X_WEST:
+		return true
+	return absf(p.x - TownLayout.ROCKVILLE_CROSS_X) < HW and p.z > -50.0 and p.z < 58.0
+
+
+## Inside one of the outlying districts (with a little slack).
+static func in_district(p: Vector3) -> bool:
+	for street: float in SouthMetro.SIDE_STREETS:
+		if p.x >= SouthMetro.SIDE_X0 and p.x <= SouthMetro.SIDE_X1 and absf(p.z - SouthMetro.street_z(p.x, street)) < 8.0:
+			return true
+	for d: Array in DISTRICTS:
+		var xs: Array = d[0]
+		var zs: Array = d[1]
+		if p.x >= float(xs.min()) - 1.0 and p.x <= float(xs.max()) + 1.0 and p.z >= float(zs.min()) - 1.0 and p.z <= float(zs.max()) + 1.0:
+			return true
 	return false
 
 
 ## Terrain rules shared by spawning and the tests: where a walker may never be placed.
 static func bad_ground(p: Vector3) -> String:
+	if in_district(p) and p.y >= -1.0:
+		return "road" if on_road(p) else ""
 	if p.x >= 290.0 or p.z >= 290.0 or p.y < -1.0:
 		return "interior"
 	if TownLayout.in_water(p):
@@ -179,20 +233,41 @@ func spawn_refusal(p: Vector3) -> String:
 	return ""
 
 
+## Spawns are only picked from sidewalk near the player: the whole map is far too big to sample blind.
+func _nearby(here: Vector3) -> void:
+	_near_at = here
+	_near_edges.clear()
+	_near_cum.clear()
+	var total := 0.0
+	for i in edges.size():
+		var a := nodes[edges[i][0]]
+		var b := nodes[edges[i][1]]
+		var closest := Geometry3D.get_closest_point_to_segment(Vector3(here.x, 0, here.z), a, b)
+		if Vector2(closest.x - here.x, closest.z - here.z).length() < SPAWN_MAX + 8.0:
+			total += a.distance_to(b)
+			_near_edges.append(i)
+			_near_cum.append(total)
+
+
 ## A random sidewalk point: {"pos", "a", "b"} (edge ends) or {} if none this try.
 func random_sidewalk_point() -> Dictionary:
 	if edges.is_empty():
 		return {}
-	var r := rng.randf() * _edge_cum[_edge_cum.size() - 1]
+	var here := player.global_position if player != null else Vector3.ZERO
+	if here.distance_to(_near_at) > 8.0:
+		_nearby(here)
+	if _near_edges.is_empty():
+		return {}
+	var r := rng.randf() * _near_cum[_near_cum.size() - 1]
 	var lo := 0
-	var hi := edges.size() - 1
+	var hi := _near_edges.size() - 1
 	while lo < hi:
 		var mid := (lo + hi) >> 1
-		if _edge_cum[mid] < r:
+		if _near_cum[mid] < r:
 			lo = mid + 1
 		else:
 			hi = mid
-	var e: Array = edges[lo]
+	var e: Array = edges[_near_edges[lo]]
 	var a := nodes[e[0]]
 	var b := nodes[e[1]]
 	var p := a.lerp(b, rng.randf())

@@ -89,9 +89,9 @@ static func on_bridge(p: Vector3) -> bool:
 
 ## True where the player or a car would be standing in the river (off the decks).
 static func in_water(p: Vector3) -> bool:
-	if p.x > RIVER_X0 and p.x < RIVER_X1 and p.z > Z_MIN and not on_bridge(p):
+	if p.x > RIVER_X0 and p.x < RIVER_X1 and p.z > Z_MIN and p.z < Z_MAX + 32.0 and not on_bridge(p):
 		return true
-	return p.z > SOUTH_RIVER_Z and p.x < RIVER_X1
+	return p.z > SOUTH_RIVER_Z and p.z < Z_MAX + 32.0 and p.x < RIVER_X1   # further south is dry land again (SouthMetro)
 
 
 # ------------------------------------------------ Rockville town centre (added by RockvilleTown, do not rename)

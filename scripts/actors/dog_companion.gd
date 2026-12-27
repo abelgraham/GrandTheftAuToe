@@ -260,6 +260,47 @@ func board_vehicle(v: Vehicle) -> bool:
 	return true
 
 
+## Oz flies co-pilot, head out the window.
+func board_aircraft(a: Node3D) -> bool:
+	if mode == Mode.IN_CAR:
+		return true
+	if mode == Mode.STAY or global_position.distance_to(a.global_position) > 30.0:
+		player.hint.emit("Oz stays on the ground. Press Q to call him first.")
+		return false
+	mode = Mode.IN_CAR
+	_col.disabled = true
+	velocity = Vector3.ZERO
+	reparent(a, false)
+	position = Vector3(0.56, 1.42, -0.9) if a.get("kind") == "plane" else Vector3(0.78, 1.1, -0.7)
+	rotation = Vector3.ZERO
+	model.rotation = Vector3.ZERO
+	reset_physics_interpolation()
+	return true
+
+
+## Out again beside Aaron, or strapped to his chest for the jump.
+func leave_aircraft(jumping: bool) -> void:
+	if mode != Mode.IN_CAR or vehicle != null:
+		return
+	if jumping:
+		reparent(player, false)
+		position = Vector3(0.0, 0.72, -0.34)
+		rotation = Vector3.ZERO
+		reset_physics_interpolation()
+	else:
+		land_beside(player.global_position)
+
+
+func land_beside(at: Vector3) -> void:
+	reparent(world_root if world_root else get_tree().current_scene, false)
+	global_position = at + Vector3(0.9, 0.2, 0.4)
+	reset_physics_interpolation()
+	rotation = Vector3.ZERO
+	_col.disabled = false
+	mode = Mode.FOLLOW
+	_last_pos = global_position
+
+
 func leave_vehicle(v: Vehicle) -> void:
 	if mode != Mode.IN_CAR:
 		return

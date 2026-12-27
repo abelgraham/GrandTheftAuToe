@@ -84,6 +84,18 @@ static func landmark_defs() -> Array:
 	out.append({"id": "st_augusta_stop", "name": "ST. AUGUSTA STOP", "pos": TownLayout.ST_AUGUSTA_STOP, "kind": "stop"})
 	out.append({"id": "farm_stand", "name": "FARM STAND", "pos": TownLayout.FARM_STAND, "kind": "stop"})
 	out.append({"id": "venue_parking", "name": "PARKING", "pos": TownLayout.VENUE_PARKING, "kind": "parking"})
+	var purple := Color(0.72, 0.5, 1.0)
+	out.append({"id": "stc", "name": "SKY CENTRAL AIRPORT", "pos": Vector3(334.0, 0, -44.0), "kind": "air", "h": 14.0, "color": ROAD_COLOR})
+	out.append({"id": "msp", "name": "MSP AIRPORT", "pos": Vector3(280.0, 0, 704.0), "kind": "air", "h": 14.0, "color": ROAD_COLOR})
+	out.append({"id": "stadium", "name": "SKOL STADIUM", "pos": Vector3(424.0, 0, 408.0), "kind": "place", "h": 30.0, "color": purple})
+	for p: Array in [["lake_george", "LAKE GEORGE", Vector3(-134, 0, -62), "park"], ["scsu", "ST. CLOUD STATE", Vector3(-136, 0, 50), "place"],
+			["gardens", "MUNSINGER GARDENS", Vector3(166, 0, 46), "park"], ["quarry", "GRANITE QUARRY", Vector3(-384, 0, -66), "place"],
+			["ids", "IDS CENTER", Vector3(233, 0, 408), "place"], ["city_hall", "CITY HALL", Vector3(214, 0, 342), "place"],
+			["mill_city", "MILL CITY", Vector3(424, 0, 352), "place"], ["ballpark", "TARGET FIELD", Vector3(328, 0, 486), "place"],
+			["loring", "LORING PARK", Vector3(141, 0, 483), "park"], ["arch", "STONE ARCH BRIDGE", Vector3(330, 0, 257), "bridge"],
+			["cedar", "CEDAR-RIVERSIDE", Vector3(424, 0, 470), "place"], ["mn23", "MN 23", Vector3(-226, 0, 0), "road"],
+			["us10", "US 10", Vector3(186, 0, 160), "road"]]:
+		out.append({"id": p[0], "name": p[1], "pos": p[2], "kind": p[3]})
 	return out
 
 

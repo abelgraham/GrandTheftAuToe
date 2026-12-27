@@ -105,16 +105,20 @@ func _process(delta: float) -> void:
 			yaw = lerp_angle(yaw, a.rotation.y, clampf(2.5 * delta, 0.0, 1.0))
 		want_dist = 15.0
 		height = 2.4
+	if target is Player and (target as Player).chute != null and (target as Player).chute.active:
+		want_dist = 11.0   # far enough to have the canopy in frame
+		height = 3.0
 	cam.far = lerpf(cam.far, 800.0 if target is Aircraft or target.global_position.y > 8.0 else 400.0, 1.0)
 	_aim_k = move_toward(_aim_k, 1.0 if (aiming and not driving) else 0.0, 6.0 * delta)
 	want_dist = lerpf(want_dist, 2.9, _aim_k)
 	cam.fov = lerpf(cam.fov, 56.0, _aim_k * clampf(8.0 * delta, 0.0, 1.0))
 	distance = lerpf(distance, want_dist, 4.0 * delta)
 	var tp := target.get_global_transform_interpolated().origin
-	if _pivot_smooth.distance_to(tp) > 4.0:   # teleport: never drag the camera through the world
+	# (the limit sits well above the lag at top speed, or a fast ride snaps back and forth)
+	if _pivot_smooth.distance_to(tp) > 9.0:   # teleport: never drag the camera through the world
 		_pivot_smooth = tp
 		_arm = 1.0
-	_pivot_smooth = _pivot_smooth.lerp(tp, 1.0 - exp(-GameConfig.CAM_FOLLOW * delta))
+	_pivot_smooth = tp if target is Aircraft else _pivot_smooth.lerp(tp, 1.0 - exp(-GameConfig.CAM_FOLLOW * delta))   # aircraft are too fast to trail
 	var look_k := 1.0 - exp(-GameConfig.CAM_LOOK_SMOOTH * delta)
 	_cy = lerp_angle(_cy, yaw, look_k)
 	_cp = lerpf(_cp, pitch, look_k)
@@ -168,6 +172,8 @@ func _sweep(a: Vector3, b: Vector3) -> float:
 	q.collision_mask = 1
 	q.transform = Transform3D(Basis.IDENTITY, a)
 	q.motion = b - a
+	if target is Aircraft:
+		q.exclude = [(target as Aircraft).get_rid()]   # its own fuselage is not a wall
 	return get_world_3d().direct_space_state.cast_motion(q)[0]
 
 

@@ -1,6 +1,7 @@
 class_name GameSettings
 extends RefCounted
 ## Player settings: one place that loads/saves user://settings.cfg and applies it to the engine.
+## Graphics quality: PRESETS (Low/Medium/High) over msaa, render_scale, shadows, draw_distance, texture_quality.
 ## Sections: [audio] [graphics] [display] [input] [subtitles] [ui] (+ [graphics] retro_look shared with RetroLook).
 ## Audio: master/music/sfx/voice are linear 0..1. Music/SFX/Voice buses live in default_bus_layout.tres (web playback needs
 ## them to exist from the start; ensure_buses only fills gaps)
@@ -15,10 +16,29 @@ const MSAA_NAMES := ["Off", "2x", "4x", "8x"]
 const RESOLUTIONS := [Vector2i(1280, 720), Vector2i(1600, 900), Vector2i(1920, 1080), Vector2i(2560, 1440), Vector2i(3440, 1440)]
 const SUBTITLE_SIZES := [0.85, 1.0, 1.3]
 const SUBTITLE_NAMES := ["Small", "Medium", "Large"]
+const PRESET_NAMES := ["Low", "Medium", "High", "Custom"]
+## What each preset writes. Medium is the default and matches the game's original picture.
+const PRESETS := [
+	{"msaa": 0, "render_scale": 0.75, "shadows": 1, "draw_distance": 0, "texture_quality": 0},
+	{"msaa": 2, "render_scale": 1.0, "shadows": 2, "draw_distance": 1, "texture_quality": 1},
+	{"msaa": 2, "render_scale": 1.0, "shadows": 3, "draw_distance": 2, "texture_quality": 2},
+]
+const SHADOW_NAMES := ["Off", "Low", "Medium", "High"]
+const SHADOW_ATLAS := [2048, 2048, 4096, 4096]
+const SHADOW_REACH := [0.0, 35.0, 55.0, 80.0]   # metres
+const DISTANCE_NAMES := ["Near", "Normal", "Far"]
+const DISTANCE_FAR := [300.0, 0.0, 0.0]         # camera far clamp; 0 = leave the camera alone
+const DETAIL_RANGE := [0.65, 1.0, 1.5]          # multiplies every visibility_range_end in the world
+const TEXTURE_NAMES := ["Low", "Medium", "High"]
+const ANISO := [0, 2, 4]                        # Viewport.ANISOTROPY_DISABLED / 4X / 16X
+const MIP_BIAS := [0.5, 0.0, -0.3]
+const FPS_CAPS := [0, 30, 60, 90, 120, 144]
+const FPS_NAMES := ["Off", "30", "60", "90", "120", "144"]
 
 const DEFAULTS := {
 	"master": 1.0, "music": 0.8, "sfx": 1.0, "voice": 1.0,
 	"msaa": 2, "render_scale": 1.0, "vsync": true,
+	"shadows": 2, "draw_distance": 1, "texture_quality": 1, "fps_cap": 0,
 	"fullscreen": false, "resolution": 2,
 	"mouse_sens": 1.0, "pad_sens": 1.0, "pad_invert_y": false,
 	"subtitles": true, "subtitle_size": 1, "subtitle_speakers": true,
@@ -31,6 +51,7 @@ const RANGES := {
 const SECTIONS := {
 	"master": "audio", "music": "audio", "sfx": "audio", "voice": "audio",
 	"msaa": "graphics", "render_scale": "graphics", "vsync": "graphics",
+	"shadows": "graphics", "draw_distance": "graphics", "texture_quality": "graphics", "fps_cap": "graphics",
 	"fullscreen": "display", "resolution": "display",
 	"mouse_sens": "input", "pad_sens": "input", "pad_invert_y": "input",
 	"subtitles": "subtitles", "subtitle_size": "subtitles", "subtitle_speakers": "subtitles",
@@ -57,6 +78,10 @@ static func sanitize(key: String, value: Variant) -> Variant:
 			"msaa": return clampi(n, 0, MSAA_VALUES.size() - 1)
 			"resolution": return clampi(n, 0, RESOLUTIONS.size() - 1)
 			"subtitle_size": return clampi(n, 0, SUBTITLE_SIZES.size() - 1)
+			"shadows": return clampi(n, 0, SHADOW_NAMES.size() - 1)
+			"draw_distance": return clampi(n, 0, DISTANCE_NAMES.size() - 1)
+			"texture_quality": return clampi(n, 0, TEXTURE_NAMES.size() - 1)
+			"fps_cap": return clampi(n, 0, FPS_CAPS.size() - 1)
 		return n
 	var r: Array = RANGES.get(key, [0.0, 1.0])
 	var f := float(value)
@@ -97,6 +122,24 @@ static func save_all() -> void:
 static func reset_defaults() -> void:
 	v = DEFAULTS.duplicate()
 	_loaded = true
+
+
+# ------------------------------------------------------------------ quality presets
+## Index into PRESET_NAMES for the current values (3 = Custom).
+static func preset() -> int:
+	for i in PRESETS.size():
+		var same := true
+		for k: String in PRESETS[i]:
+			same = same and is_equal_approx(float(get_value(k)), float(PRESETS[i][k]))
+		if same:
+			return i
+	return PRESETS.size()
+
+
+static func set_preset(i: int) -> void:
+	if i >= 0 and i < PRESETS.size():
+		for k: String in PRESETS[i]:
+			set_value(k, PRESETS[i][k])
 
 
 # ------------------------------------------------------------------ audio
@@ -140,7 +183,76 @@ static func apply_graphics(tree: SceneTree) -> void:
 	root.msaa_3d = MSAA_VALUES[int(get_value("msaa"))] as Viewport.MSAA
 	if not is_web():
 		DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED if bool(get_value("vsync")) else DisplayServer.VSYNC_DISABLED)
+	Engine.max_fps = FPS_CAPS[int(get_value("fps_cap"))]
 	reapply_scale(tree)
+	apply_quality(tree)
+
+
+## Textures, shadows and draw distance: the viewport, every sun and everything already in the world.
+static func apply_quality(tree: SceneTree) -> void:
+	var tq := int(get_value("texture_quality"))
+	tree.root.anisotropic_filtering_level = ANISO[tq] as Viewport.AnisotropicFiltering
+	tree.root.texture_mipmap_bias = MIP_BIAS[tq]
+	var sh := int(get_value("shadows"))
+	RenderingServer.directional_shadow_atlas_set_size(SHADOW_ATLAS[sh], true)
+	for n in tree.root.find_children("*", "DirectionalLight3D", true, false):
+		apply_sun(n as DirectionalLight3D)
+	for n in tree.root.find_children("*", "GeometryInstance3D", true, false):
+		apply_range(n as GeometryInstance3D)
+	if DISTANCE_FAR[int(get_value("draw_distance"))] > 0.0 and tree.root.get_node_or_null("FarClamp") == null:
+		var clamp_node := FarClamp.new()
+		clamp_node.name = "FarClamp"
+		tree.root.add_child.call_deferred(clamp_node)
+
+
+static func apply_sun(sun: DirectionalLight3D) -> void:
+	if not is_instance_valid(sun):
+		return
+	if not sun.has_meta("gs_shadow"):
+		sun.set_meta("gs_shadow", sun.shadow_enabled)
+	var sh := int(get_value("shadows"))
+	sun.shadow_enabled = bool(sun.get_meta("gs_shadow")) and sh > 0
+	if sun.shadow_enabled:
+		sun.directional_shadow_max_distance = SHADOW_REACH[sh]
+
+
+static func apply_range(g: GeometryInstance3D) -> void:
+	if not is_instance_valid(g) or g.visibility_range_end <= 0.0:
+		return
+	var f: float = DETAIL_RANGE[int(get_value("draw_distance"))]
+	if not g.has_meta("gs_range"):
+		if f == 1.0:
+			return
+		# not on car proxies or other begin..end pairs that must not cross over
+		if g.visibility_range_end * f <= g.visibility_range_begin:
+			return
+		g.set_meta("gs_range", g.visibility_range_end)
+	g.visibility_range_end = float(g.get_meta("gs_range")) * f
+
+
+## Suns and ranged meshes that appear after the settings were applied (the world is built after boot).
+static func _on_node_added(node: Node) -> void:
+	route_audio(node)
+	if node is DirectionalLight3D:
+		apply_sun.call_deferred(node)
+	elif node is GeometryInstance3D and int(get_value("draw_distance")) != 1:
+		apply_range.call_deferred(node)
+
+
+## Runs after the camera rig each frame and pulls the far plane in on short draw distance.
+class FarClamp extends Node:
+	func _init() -> void:
+		process_priority = 1000
+		process_mode = Node.PROCESS_MODE_ALWAYS
+
+	func _process(_delta: float) -> void:
+		var limit: float = GameSettings.DISTANCE_FAR[int(GameSettings.get_value("draw_distance"))]
+		var cam := get_viewport().get_camera_3d()
+		if limit <= 0.0 or cam == null:
+			return
+		if cam.global_position.y > 12.0:
+			limit *= 2.0   # flying: keep the town below in view
+		cam.far = minf(cam.far, limit)
 
 
 ## Re-run RetroLook for every world environment (it combines retro scaling with render_scale).
@@ -186,7 +298,7 @@ static func apply_all(tree: SceneTree, display := true) -> void:
 	apply_ui(tree)
 	if not _hooked:
 		_hooked = true
-		tree.node_added.connect(route_audio)
+		tree.node_added.connect(_on_node_added)
 
 
 static func load_all_if_needed() -> void:

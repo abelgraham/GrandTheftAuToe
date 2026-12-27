@@ -191,6 +191,55 @@ static func squeal() -> AudioStreamWAV:
 	return _squeal_loop
 
 
+static var _prop_loop: AudioStreamWAV
+static var _rotor_loop: AudioStreamWAV
+
+
+## Bush plane: a lazy radial engine under a propeller's blade buzz. Every tone completes whole cycles
+## in the two seconds, so the loop has no seam.
+static func propeller() -> AudioStreamWAV:
+	if _prop_loop != null:
+		return _prop_loop
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 185
+	var s := PackedFloat32Array()
+	s.resize(RATE * 2)
+	var air := 0.0
+	for i in s.size():
+		var t := float(i) / RATE
+		var blade := 0.0
+		for h in range(1, 9):   # 52 Hz blade pass and its overtones
+			blade += sin(TAU * 52.0 * h * t + h * h * 0.7) / pow(float(h), 1.15)
+		var fire := sin(TAU * 39.0 * t) + 0.5 * sin(TAU * 78.0 * t + 1.3)
+		air = lerpf(air, rng.randf_range(-1, 1), 0.2)
+		var chop := 0.75 + 0.25 * sin(TAU * 52.0 * t)
+		var lope := 1.0 + 0.08 * sin(TAU * 6.5 * t)
+		s[i] = (0.2 * blade + 0.16 * fire + 0.16 * air * chop) * lope
+	_prop_loop = _make(s, true)
+	return _prop_loop
+
+
+## Helicopter: eleven blade slaps a second, a soft turbine whine behind them.
+static func rotor() -> AudioStreamWAV:
+	if _rotor_loop != null:
+		return _rotor_loop
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 206
+	var s := PackedFloat32Array()
+	s.resize(RATE * 2)
+	var low := 0.0
+	for i in s.size():
+		var t := float(i) / RATE
+		var phase := fposmod(t * 11.0, 1.0)
+		var slap := exp(-7.0 * phase) * (1.0 - exp(-90.0 * phase))
+		low = lerpf(low, rng.randf_range(-1, 1), 0.09)
+		var thump := sin(TAU * 55.0 * t) * 0.55 + low * 1.5
+		var whine := 0.035 * sin(TAU * 410.0 * t) + 0.02 * sin(TAU * 823.0 * t)
+		s[i] = thump * slap * 0.85 + low * 0.18 + whine
+	_rotor_loop = _make(s, true)
+	return _rotor_loop
+
+
 ## One exhaust pop / crackle (not looped).
 static func pop() -> AudioStreamWAV:
 	if _pop_one != null:
@@ -234,11 +283,50 @@ static func _burst(key: String, secs: float, lp: float, decay: float, tone: floa
 
 static func step(surface: String, variant: int) -> AudioStreamWAV:
 	match surface:
-		"wood":
+		"wood":   # hollow knock of boards
 			return _burst("wood%d" % variant, 0.12, 0.12, 38.0, 115.0 + variant * 14.0, 0.45, 0.8)
-		"hard":
-			return _burst("hard%d" % variant, 0.09, 0.45, 55.0, 190.0 + variant * 20.0, 0.12, 0.6)
-	return _burst("snow%d" % variant, 0.17, 0.55, 17.0, 70.0, 0.1, 0.75, 0.85)
+		"hard":   # cleared pavement and concrete: a sharp, bright click of the heel
+			return _burst("hard%d" % variant, 0.07, 0.3, 85.0, 420.0 + variant * 45.0, 0.3, 0.55)
+		"road":   # plowed asphalt: a duller slap with grit and road salt under it
+			return _burst("road%d" % variant, 0.11, 0.85, 34.0, 120.0 + variant * 12.0, 0.18, 0.7, 0.35)
+	return _burst("snow%d" % variant, 0.2, 0.55, 14.0, 62.0, 0.1, 0.8, 0.9)   # snow: a long soft crunch
+
+
+static var _tyre := {}
+
+
+## Rolling noise under a car: packed snow creaks and crunches, asphalt hisses, concrete hums.
+static func tyres(surface: String) -> AudioStreamWAV:
+	if _tyre.has(surface):
+		return _tyre[surface]
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 4040
+	var s := PackedFloat32Array()
+	s.resize(RATE)
+	var low := 0.0
+	var grain := 0.0
+	for i in s.size():
+		var t := float(i) / RATE
+		var white := rng.randf_range(-1, 1)
+		match surface:
+			"snow":
+				if rng.randf() < 0.004:
+					grain = rng.randf_range(0.5, 1.0)
+				grain *= 0.992
+				low = lerpf(low, white, 0.16)
+				s[i] = low * (0.45 + grain * 1.5)
+			"road":
+				low = lerpf(low, white, 0.5)
+				s[i] = (white - low) * 0.22 + low * 0.18
+			_:
+				low = lerpf(low, white, 0.08)
+				s[i] = low * 0.9 + 0.07 * sin(TAU * 96.0 * t)
+	for i in 1500:   # blend the tail into the head so the loop does not click
+		var k := float(i) / 1500.0
+		s[i] = s[i] * k + s[s.size() - 1500 + i] * (1.0 - k)
+	s.resize(s.size() - 1500)
+	_tyre[surface] = _make(s, true)
+	return _tyre[surface]
 
 
 static func thud() -> AudioStreamWAV:

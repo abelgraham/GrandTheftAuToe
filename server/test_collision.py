@@ -249,7 +249,8 @@ class World(unittest.TestCase):
             self.run_ticks(1, {driver: dict(x=0, z=-1)})
             hits += [e for e in self.events(victim) if e["type"] == "hit"]
             self.assertLessEqual(math.hypot(*victim.kick), serve.KNOCK_MAX+1e-6)
-            self.assertEqual(victim.body["y"], .07)
+            self.assertLess(victim.body["y"], 1.)   # a hard hit lifts them off their feet, a little
+        self.assertEqual(victim.body["y"], .07)
         self.assertEqual(len(hits), 1, hits)
         self.assertEqual((hits[0]["src"], hits[0]["by"]), ("car", driver.body["id"]))
         self.assertEqual(victim.hp, serve.MAX_HP-hits[0]["dmg"])
@@ -288,7 +289,8 @@ class World(unittest.TestCase):
             self.assertGreater(c1["z"] - c2["z"], 2.0)
         self.assertLess(d1.hp, serve.MAX_HP)
         self.assertLess(d2.hp, serve.MAX_HP)
-        self.assertLessEqual(serve.MAX_HP-min(d1.hp, d2.hp), serve.CRASH_MAX)
+        self.assertLessEqual(serve.MAX_HP-d2.hp, serve.CRASH_MAX)   # the one who was rammed
+        self.assertEqual(d1.body["car"], 0, "30 m/s nose first: out through the windshield")
 
     def test_down_respawn_and_invulnerability(self):
         v = self.add("Vic", 0, 0)

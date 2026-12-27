@@ -40,7 +40,13 @@ func _enter_tree() -> void:
 	_mouse("attack", MOUSE_BUTTON_LEFT)
 	_mouse("wheel_cancel", MOUSE_BUTTON_RIGHT)
 	GameSettings.apply_all(get_tree())
+	_add_map.call_deferred()
 	_mouse("aim", MOUSE_BUTTON_RIGHT)   # hold to aim a gun; the weapon wheel still uses it to cancel
+
+
+## Loaded at run time: the map reads the world scripts, which need the other autoloads to exist.
+func _add_map() -> void:
+	get_tree().root.add_child(load("res://scripts/ui/full_map.gd").new())
 
 
 func _mouse(action: String, button: MouseButton) -> void:

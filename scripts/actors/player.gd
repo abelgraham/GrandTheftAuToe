@@ -84,6 +84,10 @@ func _ready() -> void:
 	tumble.player = self
 	add_child(tumble)
 	gun = PlayerGun.new()
+	chute = Parachute.new()
+	chute.player = self
+	add_child(chute)
+	chute.top_level = false
 	gun.player = self
 	add_child(gun)
 	collision_layer = 2
@@ -128,14 +132,30 @@ func _on_cash_changed() -> void:
 					dog.celebrate())
 
 
+const ROLL_FALL := 7.5        # m/s; a flat jump lands below this
+const ROLL_COOLDOWN_MS := 4000
+var _rolled_at := -ROLL_COOLDOWN_MS
+const FALL_SAFE := 10.0   # m/s; an ordinary jump lands at about half this
+
+
 func _tick_landing(delta: float) -> void:
 	if not is_on_floor():
 		_air_t += delta
 		_fall_speed = -velocity.y
 		return
-	if _air_t > 0.3 and _fall_speed > 3.0:
+	if _air_t > 0.45 and _fall_speed > FALL_SAFE:   # about a storey and a half: the legs stop coping
+		if tumble != null:
+			tumble.hurt((_fall_speed - FALL_SAFE) * 7.0)
+		if cam_rig != null:
+			cam_rig.add_kick(0.07, minf(0.18, (_fall_speed - FALL_SAFE) * 0.02))
+		if feel != null:
+			feel.play("car_door", -4.0)
+		UbcDriver.play(model, "Roll", 0.9)
+	elif _air_t > 0.3 and _fall_speed > 3.0:
 		var flat := Vector2(velocity.x, velocity.z).length()
-		if flat > 5.0 or _fall_speed > 11.0:
+		# a roll is for coming off a height at pace, not something to chain by hopping down the street
+		if flat > 5.0 and _fall_speed > ROLL_FALL and Time.get_ticks_msec() - _rolled_at > ROLL_COOLDOWN_MS:
+			_rolled_at = Time.get_ticks_msec()
 			UbcDriver.play(model, "Roll", 0.9)
 		elif flat < 1.0:
 			UbcDriver.play(model, "Jump_Land", 0.45)
@@ -166,12 +186,20 @@ var _safe_pos := Vector3.INF
 
 
 func _physics_process(delta: float) -> void:
+	if vault.active:
+		global_position = vault.step(delta)
+		if not vault.active:
+			_col.disabled = false
+			velocity = Vector3.ZERO if vault.climbing else Vector3(-sin(model.rotation.y), 0, -cos(model.rotation.y)) * GameConfig.WALK_SPEED
+			_air_t = 0.0
+			_fall_speed = 0.0
+		return
 	if flying != null:
 		global_position = flying.global_position
 		if Input.is_action_just_pressed("interact") and Engine.get_physics_frames() > flying._boarded_frame + 2:
 			leave_aircraft()
 		return
-	if _chute:
+	if chute.active:
 		_chute_fall(delta)
 		return
 	if not input_enabled:
@@ -233,6 +261,13 @@ func _walk(delta: float) -> void:
 	if aiming:
 		spd = GameConfig.WALK_SPEED * AIM_WALK_FACTOR
 	var want := dir * spd
+	var heading := dir if dir.length() > 0.1 else Vector3(0, 0, -1).rotated(Vector3.UP, model.rotation.y)
+	if Input.is_action_just_pressed("jump") and is_on_floor() and not aiming and vault.plan(self, heading):
+		_col.disabled = true
+		model.rotation.y = atan2(-heading.x, -heading.z)
+		UbcDriver.play(model, "Jump_Start" if vault.climbing else "Jump_Loop", 0.55)
+		_jump_buf = 0.0
+		return
 	var on_floor := is_on_floor()
 	var cur := Vector2(velocity.x, velocity.z)
 	var goal := Vector2(want.x, want.z)
@@ -249,13 +284,19 @@ func _walk(delta: float) -> void:
 		velocity.y = -0.5
 	elif not on_floor:
 		velocity.y -= GameConfig.GRAVITY * delta
-	if _jump_buf > 0.0 and _coyote > 0.0:
+	_hop_wait = maxf(0.0, _hop_wait - delta) if on_floor else HOP_WAIT
+	if _jump_buf > 0.0 and _coyote > 0.0 and (_hop_wait <= 0.0 or not on_floor):
 		velocity.y = GameConfig.JUMP_VELOCITY
 		_jump_buf = 0.0
 		_coyote = 0.0
 		floor_snap_length = 0.0
 	else:
 		floor_snap_length = 0.3
+	# let go early for a hop; he comes down quicker than he goes up
+	if velocity.y > 2.0 and Input.is_action_just_released("jump"):
+		velocity.y *= 0.55
+	elif not on_floor and velocity.y < 0.0 and velocity.y > -6.0:
+		velocity.y -= GameConfig.GRAVITY * 0.35 * delta
 	var before := global_position
 	move_and_slide()
 	_tick_landing(delta)
@@ -306,7 +347,7 @@ func _update_interaction(delta: float) -> void:
 			best_score = score
 	for n in get_tree().get_nodes_in_group("aircraft"):
 		var a := n as Aircraft
-		if a.pilot == null and not a.airborne() and global_position.distance_to(a.global_position) < 4.5:
+		if a.pilot == null and not a.wrecked and not a.airborne() and global_position.distance_to(a.global_position) < 4.5:
 			var line := "[E] Fly the %s" % a.display_name
 			if line != prompt:
 				prompt = line
@@ -458,11 +499,18 @@ func carjack(v: Vehicle) -> void:
 
 
 var flying: Aircraft = null
+var vault := Vault.new()
+const HOP_WAIT := 0.22
+var _hop_wait := 0.0
 
 
 func enter_aircraft(a: Aircraft) -> void:
 	flying = a
 	a.board(self)
+	if dog:
+		dog.board_aircraft(a)
+	for security in get_tree().get_nodes_in_group("airport_security"):
+		security.stolen(a)
 	model.visible = false
 	_col.disabled = true
 	velocity = Vector3.ZERO
@@ -482,9 +530,7 @@ func leave_aircraft() -> void:
 	flying = null
 	a.pilot = null
 	var spot := a.door_spot()
-	if a.airborne():
-		_chute = true
-		hint.emit("Parachute. Steer with W, A, S and D.")
+	var jumping := a.airborne()
 	global_position = spot
 	model.visible = true
 	model.rotation = Vector3(0, a.rotation.y, 0)
@@ -492,24 +538,32 @@ func leave_aircraft() -> void:
 	velocity = Vector3.ZERO
 	cam_rig.set_target(self, false)
 	reset_physics_interpolation()
+	if dog:
+		dog.leave_aircraft(jumping)
+	if jumping:
+		chute.start(a.velocity, a.rotation.y)
+		hint.emit("Space opens the chute. A and D turn, W dives, S brakes. Brake to land.")
 
 
-var _chute := false
-var _chute_mesh: MeshInstance3D
+var chute: Parachute
 
 
 func _chute_fall(delta: float) -> void:
-	if _chute_mesh == null:
-		_chute_mesh = CharacterBuilder.mesh(self, CharacterBuilder.sphere(1.7), Vector3(0, 4.0, 0), CharacterBuilder.mat(Color(0.3, 0.13, 0.48), 0.6))
-		_chute_mesh.scale = Vector3(1.0, 0.45, 1.0)
-	_chute_mesh.visible = true
-	var steer := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
-	var dir := Vector3(steer.x, 0, steer.y).rotated(Vector3.UP, cam_rig.yaw)
-	velocity = dir * 8.0 + Vector3(0, -6.0, 0)
-	move_and_slide()
+	var steer := Vector2(Input.get_axis("move_left", "move_right"), Input.get_axis("move_forward", "move_back"))
+	chute.step(delta, steer, Input.is_action_just_pressed("jump"))
+	model.rotation.y = chute.heading
+	UbcDriver.play(model, "Jump_Loop" if chute.opened else "Jump_Start", 0.2)
+	global_position = Aircraft.keep_over_land(global_position)
 	if is_on_floor():
-		_chute = false
-		_chute_mesh.visible = false
+		var soft := chute.soft_landing()
+		chute.stop()
+		velocity = Vector3.ZERO
+		if dog and dog.get_parent() == self:
+			dog.land_beside(global_position)
+		UbcDriver.play(model, "Jump_Land" if soft else "Roll", 0.6 if soft else 0.9)
+		if not soft:
+			cam_rig.add_kick(0.05, 0.1)
+			hint.emit("Rough landing. Hold S just before the ground next time.")
 
 
 func enter_vehicle(v: Vehicle) -> void:
@@ -526,10 +580,16 @@ func enter_vehicle(v: Vehicle) -> void:
 	_seat_in(v)
 	_col.disabled = true
 	_car_door_feel()
-	var seat_at := model.position   # slide in from the door side
-	model.position = seat_at + Vector3(-0.38, 0.14, 0.0)
+	# open the door, step up to it from outside, duck in and drop onto the seat
+	var seat_at := model.position
+	var outside := Vector3(-0.95, -v.driver_seat.position.y, 0.05)
+	model.position = outside
+	CarDoor.swing(v, v.body_color, 0.6)
+	UbcDriver.play(model, "Sitting_Enter", 0.95)
 	_slide = model.create_tween()
-	_slide.tween_property(model, "position", seat_at, 0.35).set_trans(Tween.TRANS_SINE)
+	_slide.tween_interval(0.18)
+	_slide.tween_property(model, "position", outside.lerp(seat_at, 0.55) + Vector3(0, 0.22, 0), 0.34).set_trans(Tween.TRANS_SINE)
+	_slide.tween_property(model, "position", seat_at, 0.32).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 	velocity = Vector3.ZERO
 	global_position = v.global_position
 	cam_rig.set_target(v, true)
@@ -577,7 +637,13 @@ func exit_vehicle() -> bool:
 		return true
 	leave_car(v, door_spot(v))
 	_car_door_feel()
-	UbcDriver.play(model, "Sitting_Exit")   # climbs out rather than appearing on his feet
+	CarDoor.swing(v, v.body_color, 0.5)
+	UbcDriver.play(model, "Sitting_Exit", 0.9)   # climbs out rather than appearing on his feet
+	var from := to_local(v.driver_seat.global_position)   # rise out of the seat to where he stands
+	from.y = 0.0
+	model.position = from.limit_length(1.4)
+	_slide = model.create_tween()
+	_slide.tween_property(model, "position", Vector3.ZERO, 0.45).set_trans(Tween.TRANS_SINE)
 	return true
 
 
@@ -660,11 +726,17 @@ func _vehicle_controls() -> void:
 
 ## Teleports Aaron (used by checkpoints/arrest). Leaves any vehicle.
 func teleport_to(pos: Vector3) -> void:
+	if vault.active:
+		vault.cancel()
+		_col.disabled = false
+	_air_t = 0.0
+	_fall_speed = 0.0
 	if flying != null:
 		leave_aircraft()
-	_chute = false
-	if _chute_mesh != null:
-		_chute_mesh.visible = false
+	if chute != null:
+		chute.stop()
+		if dog and dog.get_parent() == self:
+			dog.land_beside(pos)
 	if tumble != null:
 		tumble.cancel()
 	if in_vehicle != null:

@@ -24,6 +24,8 @@ var state := "chase"   # chase | distracted | stagger | down
 var knockouts := 0
 var _hit_t := 0.0
 var _last_hit_msec := -10000
+var _rag: Ragdoll = null
+var _rise_t := 0.0    # climbing back up after a ragdoll
 var _distract_t := 0.0
 var _distract_cd := 0.0
 var _lure := Vector3.ZERO
@@ -85,7 +87,7 @@ func stand_down() -> void:
 
 
 func is_incapacitated() -> bool:
-	return state == "stagger" or state == "down"
+	return state == "stagger" or state == "down" or _rise_t > 0.0
 
 
 func is_distracted() -> bool:
@@ -110,7 +112,7 @@ func take_hit(damage: float, _kind: String, dir: Vector3) -> bool:
 	_path = PackedVector3Array()
 	_distract_t = 0.0
 	if hp <= 0.0:
-		_go_down()
+		_go_down(d, damage)
 	else:
 		state = "stagger"
 		_hit_t = GameConfig.OFFICER_STAGGER_TIME
@@ -118,7 +120,8 @@ func take_hit(damage: float, _kind: String, dir: Vector3) -> bool:
 	return true
 
 
-func _go_down() -> void:
+func _go_down(dir := Vector3.ZERO, damage := 0.0) -> void:
+	_rise_t = 0.0
 	state = "down"
 	knockouts += 1
 	_hit_t = GameConfig.OFFICER_DOWN_TIME
@@ -127,9 +130,25 @@ func _go_down() -> void:
 	if _cs:
 		_cs.set_deferred("disabled", true)   # nobody snags on a body
 	_set_flag("* * *", 0.9)   # dizzy stars hover over the body
+	if dir != Vector3.ZERO and is_inside_tree() and Ragdoll.live_count(get_tree()) < PedNPC.MAX_RAGDOLLS:
+		var launch := dir * clampf(damage * 0.05, 1.2, 3.0) + Vector3.UP * 0.5
+		_rag = Ragdoll.start(model, launch, Vector3.ZERO, Ragdoll.MAX_SPEED, 1.4)   # the flat pose above is the fallback
+		if _rag != null:
+			velocity = Vector3.ZERO
 
 
 func _get_up() -> void:
+	if _rag != null:
+		var tp := _rag.torso_position()
+		var yaw := _rag.get_up_yaw()
+		var q := PhysicsRayQueryParameters3D.create(tp + Vector3.UP * 0.5, tp + Vector3.DOWN * 4.0, 1)
+		var ground := get_world_3d().direct_space_state.intersect_ray(q)
+		_rag.finish()
+		_rag = null
+		global_position = Vector3(tp.x, float(ground["position"].y) if not ground.is_empty() else global_position.y, tp.z)
+		reset_physics_interpolation()
+		model.rotation.y = yaw - global_rotation.y
+		_rise_t = Ragdoll.GETUP_TIME
 	state = "chase"
 	hp = GameConfig.OFFICER_HP * 0.6
 	model.rotation.x = 0.0
@@ -169,13 +188,24 @@ func _set_flag(text: String, height := 2.3) -> void:
 
 
 func _tick_incapacitated(delta: float) -> void:
+	if _rise_t > 0.0 and state == "chase":   # climbing to his feet: nothing else yet
+		_rise_t -= delta
+		if leaving:
+			_leave_t -= delta
+			if _leave_t <= 0.0:
+				queue_free()
+		return
 	velocity.x = move_toward(velocity.x, 0.0, (14.0 if state == "stagger" else 10.0) * delta)
 	velocity.z = move_toward(velocity.z, 0.0, (14.0 if state == "stagger" else 10.0) * delta)
 	if state == "down":
 		velocity.y = 0.0   # the collider is off while he lies there: gravity would drop him through the street
 	else:
 		velocity.y = -0.5 if is_on_floor() else velocity.y - GameConfig.GRAVITY * delta
-	move_and_slide()
+	if _rag != null:
+		var tp := _rag.torso_position()   # labels and distances follow the body
+		global_position = Vector3(tp.x, global_position.y, tp.z)
+	else:
+		move_and_slide()
 	if leaving:
 		_leave_t -= delta
 		if _leave_t <= 0.0:
@@ -188,8 +218,14 @@ func _tick_incapacitated(delta: float) -> void:
 		if _hit_t <= 0.0:
 			model.rotation.x = 0.0
 			state = "chase"
-	elif _hit_t <= 0.0:
+	elif _hit_t <= 0.0:   # down far longer than any fall takes to settle
 		_get_up()
+
+
+func _exit_tree() -> void:
+	if _rag != null and is_instance_valid(_rag):
+		_rag.queue_free()
+	_rag = null
 
 
 func _physics_process(delta: float) -> void:
@@ -283,6 +319,8 @@ func _lower_weapon() -> void:
 	if aim_time > 0 and state == "chase":
 		_set_flag("")
 	aim_time = 0   # the pistol stays in hand, just not levelled
+	if model and model.has_meta("gun_pose"):
+		model.remove_meta("gun_pose")
 
 
 func _clear_shot(origin: Vector3, target: Vector3) -> bool:
@@ -311,6 +349,7 @@ func _engage(player: Player, delta: float) -> bool:
 		_sidearm.show()
 		_aim_point = target
 	aim_time += delta
+	model.set_meta("gun_pose", "Pistol_Aim_Neutral")   # the skinned arm really levels the pistol
 	# Commit to the shot early enough for a sidestep to work.
 	if aim_time < AIM_TIME - .32:
 		_aim_point = target
@@ -328,6 +367,7 @@ func _engage(player: Player, delta: float) -> bool:
 		var muzzle: Vector3 = _sidearm.get_node("Muzzle").global_position
 		if _clear_shot(eye, muzzle) and _clear_shot(muzzle, _aim_point):
 			shots_fired += 1
+			UbcDriver.play(model, "Pistol_Shoot", 0.3)
 			_trace(muzzle, _aim_point)
 			if target.distance_to(_aim_point) < .49:
 				Wanted.police_hit()

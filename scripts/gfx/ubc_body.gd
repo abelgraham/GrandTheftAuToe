@@ -536,7 +536,8 @@ static func add_shoes(skel: Skeleton3D, color: Color) -> void:
 		ba.add_child(mi)
 
 
-static func add_hair(skel: Skeleton3D, female: bool, color: Color, style: String, seed_value: int) -> void:
+## `flat` swaps in the version pressed under a hat line (built by tools/blender/build_headwear.py).
+static func add_hair(skel: Skeleton3D, female: bool, color: Color, style: String, seed_value: int, flat := false) -> void:
 	if style == "bald":
 		return
 	var names: Array = ["Hair_Long", "Hair_Buns"] if female else ["Hair_SimpleParted", "Hair_Buzzed"]
@@ -545,23 +546,81 @@ static func add_hair(skel: Skeleton3D, female: bool, color: Color, style: String
 		pick = "Hair_Buzzed"
 	if style in ["sidepart", "shag", "short"]:
 		pick = "Hair_SimpleParted"
+	if flat and not female:
+		pick = "Hair_Buzzed"   # an even crop is what shows round the edge of a hat
+	elif flat and style != "buzz":
+		pick = "Hair_Long"     # buns vanish under a hat; long hair still falls below it
 	var scene := load(DIR + pick + ".gltf") as PackedScene
 	if scene == null:
 		return
 	var src := scene.instantiate()
 	for n in src.find_children("*", "MeshInstance3D", true, false):
+		var key := "hair|%s|%s" % [pick, color]
+		if not _mats.has(key):
+			var m := n.mesh.surface_get_material(0).duplicate() as BaseMaterial3D
+			m.albedo_color = color.lightened(0.25)
+			m.shading_mode = BaseMaterial3D.SHADING_MODE_PER_VERTEX
+			m.normal_enabled = false
+			m.cull_mode = BaseMaterial3D.CULL_DISABLED
+			_mats[key] = m
+		if flat:
+			wear_headwear(skel, "Female" if female else "Male", "under_" + pick, {"hair": _mats[key]}, "Hair")
+			break
 		var mi := MeshInstance3D.new()
 		mi.name = "Hair"
 		mi.mesh = n.mesh
 		mi.skin = n.skin
-		var m := n.mesh.surface_get_material(0).duplicate() as BaseMaterial3D
-		m.albedo_color = color.lightened(0.25)
-		m.shading_mode = BaseMaterial3D.SHADING_MODE_PER_VERTEX
-		m.normal_enabled = false
-		mi.material_override = m
+		mi.material_override = _mats[key]
 		skel.add_child(mi)
 		mi.skeleton = NodePath("..")
 	src.free()
+
+
+const HEADWEAR := "res://assets/characters/headwear/"
+static var _headwear := {}   # sex -> {name: Mesh}, in the body's bind space
+
+
+static func _headwear_meshes(sex: String) -> Dictionary:
+	if not _headwear.has(sex):
+		var out := {}
+		var path := HEADWEAR + sex.to_lower() + ".glb"
+		if ResourceLoader.exists(path):
+			var scene: Node = (load(path) as PackedScene).instantiate()
+			for n in scene.find_children("*", "MeshInstance3D", true, false):
+				out[String(n.name)] = (n as MeshInstance3D).mesh
+			scene.free()
+		_headwear[sex] = out
+	return _headwear[sex]
+
+
+## Hangs a fitted piece on the Head bone. `materials` maps the Blender material names to what to draw them with.
+static func wear_headwear(skel: Skeleton3D, sex: String, piece: String, materials: Dictionary, node_name := "") -> void:
+	var mesh: Mesh = _headwear_meshes(sex).get(piece)
+	var head := skel.find_bone("Head")
+	if mesh == null or head < 0:
+		return
+	var at := skel.get_node_or_null("Att_head") as BoneAttachment3D
+	if at == null:
+		at = BoneAttachment3D.new()
+		at.name = "Att_head"
+		at.bone_name = "Head"
+		skel.add_child(at)
+	var mi := MeshInstance3D.new()
+	mi.name = piece if node_name == "" else node_name
+	mi.mesh = mesh
+	# the mesh is in the space of the glb; the bone rests are in the skeleton's: take out what sits between them
+	var up := Transform3D()
+	var n: Node3D = skel
+	while n != null and n.name != &"Body" and n.get_parent() is Node3D:
+		up = n.transform * up
+		n = n.get_parent() as Node3D
+	mi.transform = skel.get_bone_global_rest(head).affine_inverse() * up.affine_inverse()
+	for s in mesh.get_surface_count():
+		var m := mesh.surface_get_material(s)
+		var key := m.resource_name if m else ""
+		if materials.has(key):
+			mi.set_surface_override_material(s, materials[key])
+	at.add_child(mi)
 
 
 static func _material(sex: String, spec: Dictionary) -> ShaderMaterial:

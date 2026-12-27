@@ -81,7 +81,11 @@ static func _add(parent: Node3D, x: float, y: float, z: float, mesh: Mesh, mat: 
 
 ## Body styles share one footprint (1.9 x 4.7 m), roof height and seat positions, so handling,
 ## seating and the cabin checks are identical. Only the silhouette and details differ.
-const STYLES := ["sedan", "buick", "cutlass", "wagon", "pickup", "plow", "gt", "muscle"]
+const STYLES := ["sedan", "buick", "cutlass", "wagon", "pickup", "plow", "gt", "muscle",
+	"metro", "regent", "pico", "taxi", "hauler", "rancher", "dune", "vespera", "halcyon", "apex", "summit", "nestor", "courier"]
+## Ready-made mixes for the world and traffic spawners (the Blender-built cars are GlbCars.INFO).
+const TRAFFIC_MIX := ["metro", "sedan", "summit", "taxi", "nestor", "hauler", "pico", "courier", "buick", "regent", "rancher", "wagon", "halcyon"]
+const PARKED_MIX := ["metro", "buick", "hauler", "summit", "pico", "pickup", "nestor", "regent", "rancher", "sedan", "courier", "dune", "vespera", "apex", "taxi"]
 ## Multiplayer car slot -> style, so the same car looks the same on every client.
 const FREE_ROAM_STYLES := ["buick", "cutlass", "sedan", "wagon", "sedan", "buick", "wagon", "cutlass"]
 
@@ -121,6 +125,11 @@ static func build(style: String, body_color: Color, police := false, interior :=
 		"snow": _mc("snow", Color(0.95, 0.97, 1.0), 0.95),
 		"white": _mc("white", Color(0.93, 0.93, 0.95), 0.5),
 	}
+	if GlbCars.has(style):
+		GlbCars.build(root, m, style, body_color, interior, police)
+		if police:
+			_police_kit(root, m)
+		return root
 	if SupercarKit.is_super(style):
 		SupercarKit.build(root, m, style, body_color, interior)
 		if police:
@@ -199,10 +208,14 @@ static func _wheels(root: Node3D, m: Dictionary, style: String) -> void:
 	var sporty := style == "cutlass"
 	for sx in [-1, 1]:
 		for sz in [-1.4, 1.5]:
+			# a pivot per wheel so all four are literally named "Wheel" (they spin, offline and online) and the front pair steers
+			var host := Node3D.new()
+			host.name = ("SteerPivot" if sz < 0.0 else "RearPivot") + ("L" if sx < 0 else "R")
+			host.position = Vector3(sx * 0.93, 0.34, sz)
+			root.add_child(host)
 			var w := Node3D.new()
 			w.name = "Wheel"
-			w.position = Vector3(sx * 0.93, 0.34, sz)
-			root.add_child(w)
+			host.add_child(w)
 			# moulded sidewall with rounded shoulders, and a textured tread band across the contact patch
 			_add(w, 0, 0, 0, ShapeKit.tyre(0.335, 0.24), m["rubber"], Vector3(0, 0, PI / 2.0))
 			_add(w, 0, 0, 0, _cyl(0.34, 0.17, 18), ShapeKit.tmat("tyre", Color(0.1, 0.1, 0.11), ShapeKit.tread(), Vector3(6, 1, 1), 0.92), Vector3(0, 0, PI / 2.0))
@@ -475,7 +488,7 @@ static func _bake(parent: Node3D, bag: Dictionary, key: String) -> void:
 			for p: Array in bag[mat]:
 				st.append_from(p[0], 0, p[1])
 			_mesh_cache[k] = st.commit()
-		CharacterBuilder.mesh(parent, _mesh_cache[k], Vector3.ZERO, mat)
+		CharacterBuilder.mesh(parent, _mesh_cache[k], Vector3.ZERO, mat).set_meta("crash_skip", true)   # cabin: never deforms
 		n += 1
 
 

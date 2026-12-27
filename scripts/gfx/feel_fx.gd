@@ -9,7 +9,7 @@ const SHELL_FLOOR := 0.07     ## WalkInBuilding floor and threshold decals
 
 var player: CharacterBody3D
 var indoors := false
-var surface := "snow"         ## "snow" | "wood" | "hard"
+var surface := "snow"         ## "snow" | "road" | "wood" | "hard"
 var _walked := 0.0
 var _last := Vector3.INF
 var _fall := 0.0
@@ -22,6 +22,10 @@ var _feet: AudioStreamPlayer
 var _fx: AudioStreamPlayer
 var _wind: AudioStreamPlayer
 var _room: AudioStreamPlayer
+var _tyres: AudioStreamPlayer
+var _under := ""              # what the tyres are on
+static var _roads: Array[Rect2] = []
+static var _paved: Array[Rect2] = []
 var _started := false
 
 
@@ -31,6 +35,7 @@ func _ready() -> void:
 	_fx = _voice(-8.0)
 	_wind = _voice(-60.0)
 	_room = _voice(-60.0)
+	_tyres = _voice(-60.0)
 	_wind.stream = AudioGen.wind()
 	_room.stream = AudioGen.room_tone()
 
@@ -115,8 +120,42 @@ func floor_height(p: Vector3) -> float:
 				return 0.11
 			_set_place(false, "hard")
 			return 0.08
-	_set_place(false, "snow")
+	_set_place(false, ground_at(p))
 	return 0.0
+
+
+## Plowed road, cleared concrete or snow, from the same road lists the maps are drawn from.
+static func ground_at(p: Vector3) -> String:
+	if _roads.is_empty():
+		_roads.assign(load("res://scripts/ui/hud_overlay.gd").road_rects())
+		_roads.append_array(load("res://scripts/ui/full_map.gd").south_roads())
+		_paved = [Rect2(296, -34, 76, 58), Rect2(312, 24, 12, 8), Rect2(110, 690, 330, 100), Rect2(225, 470, 16, 16)]   # aprons and the plaza
+	var at := Vector2(p.x, p.z)
+	for r in _roads:
+		if r.has_point(at):
+			return "road"
+	for r in _paved:
+		if r.has_point(at):
+			return "hard"
+	return "snow"
+
+
+## The tyres of Aaron's ride: silent at rest, louder and higher with speed, a different noise per surface.
+func _rolling(delta: float, v: Variant) -> void:
+	var pace := 0.0
+	if v != null:
+		pace = clampf(absf(float(v.speed)) / 28.0, 0.0, 1.0)
+		var now := ground_at((v as Node3D).global_position)
+		if now != _under or not _tyres.playing:
+			_under = now
+			_tyres.stream = AudioGen.tyres(now)
+			_tyres.play()
+	if v == null and _tyres.playing and _tyres.volume_db <= -55.0:
+		_tyres.stop()
+		_under = ""
+	var want := -60.0 if pace < 0.03 else lerpf(-30.0, -13.0, pace)
+	_tyres.volume_db = move_toward(_tyres.volume_db, want, 90.0 * delta)
+	_tyres.pitch_scale = 0.7 + pace * 0.7
 
 
 func _set_place(inside: bool, kind: String) -> void:
@@ -138,6 +177,7 @@ func _physics_process(delta: float) -> void:
 			play("door", -12.0)
 		_started = true
 	_ambience(delta, riding)
+	_rolling(delta, player.get("in_vehicle"))
 	if riding or _last == Vector3.INF or _last.distance_to(p) > 2.0:
 		_last = p
 		_walked = 0.0

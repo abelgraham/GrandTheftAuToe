@@ -15,6 +15,7 @@ var out_cold := false
 var _rag: Ragdoll
 var _anchor: Node3D
 var _since_hurt := 99.0
+var _rise := 0.0             # seconds left climbing to his feet (still tumbling, no control)
 var _layer: CanvasLayer
 var _edge: ColorRect
 var _bar: ProgressBar
@@ -91,6 +92,7 @@ func eject(v: Vehicle, impact: float) -> void:
 
 func _start(v: Vehicle, vel: Vector3, spin: Vector3) -> void:
 	tumbling = true
+	_rise = 0.0
 	player.input_enabled = false
 	player.velocity = Vector3.ZERO
 	player.set_solid(false)
@@ -111,43 +113,71 @@ func _physics_process(delta: float) -> void:
 	if not out_cold and health < 100.0 and _since_hurt > REGEN_AFTER:
 		health = minf(100.0, health + REGEN * delta)
 		_show()
-	if not tumbling or _rag == null:
+	if not tumbling:
+		return
+	if _rag == null:
+		if _rise > 0.0:
+			_rise -= delta
+			player.velocity = Vector3.ZERO
+			if _rise <= 0.0:
+				tumbling = false
+				player.input_enabled = true
+				if health <= 0.0:
+					_pass_out()
 		return
 	var at := _rag.torso_position()
 	_anchor.global_position = at
 	player.global_position = Vector3(at.x, maxf(at.y - 0.9, 0.0), at.z)
 	if _rag.settled():
-		_get_up()
+		if health > 0.0:
+			_get_up()
+		elif not out_cold:
+			_pass_out()   # stays down where he lies until the screen is black
 
 
-## Ends the ragdoll where it lies (also used when an arrest or teleport interrupts).
+## Ends the ragdoll or get-up at once (also used when an arrest or teleport interrupts).
 func cancel() -> void:
 	if not tumbling:
 		return
 	tumbling = false
+	_rise = 0.0
+	Ragdoll.stop_get_up(player.model)
 	if _rag != null:
-		_rag.finish()
+		_rag.finish(false)
 		_rag = null
-	if _anchor != null:
-		_anchor.queue_free()
-		_anchor = null
 	player.model.position = Vector3.ZERO
 	player.set_solid(true)
 	player.input_enabled = true
-	player.cam_rig.set_target(player, false)
+	_release_camera()
 
 
 func _get_up() -> void:
-	var at := _rag.torso_position() if _rag != null else player.global_position
+	if _rag == null:   # no rig to fall with: just stand there
+		cancel()
+		if health <= 0.0:
+			_pass_out()
+		return
+	var at := _rag.torso_position()
+	var yaw := _rag.get_up_yaw()
 	var q := PhysicsRayQueryParameters3D.create(at + Vector3.UP * 0.5, at + Vector3.DOWN * 4.0, 1)
 	var ground := player.get_world_3d().direct_space_state.intersect_ray(q)
-	cancel()
+	_rag.finish()   # blends from the lying pose to standing
+	_rag = null
+	_release_camera()
+	player.input_enabled = false
+	player.set_solid(true)
+	player.model.position = Vector3.ZERO
+	player.model.rotation = Vector3(0.0, yaw - player.global_rotation.y, 0.0)
 	player.global_position = (ground["position"] as Vector3) + Vector3.UP * 0.05 if not ground.is_empty() else Vector3(at.x, 0.1, at.z)
 	player.reset_physics_interpolation()
-	if health <= 0.0:
-		_pass_out()
-	else:
-		UbcDriver.play(player.model, "Sitting_Exit")
+	_rise = Ragdoll.GETUP_TIME
+
+
+func _release_camera() -> void:
+	if _anchor != null:
+		_anchor.queue_free()
+		_anchor = null
+	player.cam_rig.set_target(player, false)
 
 
 func _pass_out() -> void:
@@ -161,6 +191,7 @@ func _pass_out() -> void:
 	fade.tween_callback(func() -> void:
 		Wanted.reset()
 		player.teleport_to(player.home_spot)
+		player.input_enabled = false   # teleporting ends the tumble, but he is not awake yet
 		if player.dog:
 			player.dog.place_near(player.home_spot)
 		var bill := mini(Economy.cash, 20)

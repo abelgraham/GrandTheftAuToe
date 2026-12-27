@@ -248,6 +248,17 @@ func sign_post(p: Vector3, yaw: float, board_c: Color, w: float, h: float, solid
 	rbox(board_c, p + Vector3(0, 3.0, 0), Vector3(w, h, 0.14), yaw, 0.6)
 	rbox(WHITE, p + Vector3(0, 3.0, 0), Vector3(w + 0.1, h + 0.1, 0.1), yaw, 0.6)     # white rim behind
 	snow_cap(p + Vector3(0, 3.0 + h * 0.5 + 0.03, 0), w * 0.9, 0.2, 0.05)
+	# hardware: a bolted base plate, two braces behind the board and the bolts through its face
+	cyl(STEEL.darkened(0.25), p, 0.34, 0.05)
+	cyl(STEEL, p + Vector3(0, 0.05, 0), 0.2, 0.09)
+	for k in 4:
+		sph(STEEL, p + Vector3(cos(k * PI * 0.5 + 0.8) * 0.13, 0.06, sin(k * PI * 0.5 + 0.8) * 0.13), Vector3(0.05, 0.05, 0.05))
+	var turn := Basis(Vector3.UP, yaw)
+	for up: float in [-h * 0.28, h * 0.28]:
+		rbox(STEEL.darkened(0.3), p + Vector3(0, 3.0 + up, 0) - turn.z * 0.09, Vector3(w * 0.82, 0.07, 0.04), yaw, 0.6)
+	for bx: float in [-w * 0.42, w * 0.42]:
+		for by: float in [-h * 0.34, h * 0.34]:
+			sph(STEEL, p + Vector3(0, 3.0 + by, 0) + turn * Vector3(bx, 0, 0.075), Vector3(0.05, 0.05, 0.03))
 	if solid:
 		collide(p + Vector3(0, 1.4, 0), Vector3(0.2, 2.8, 0.2))
 

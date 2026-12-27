@@ -98,7 +98,9 @@ func knock_down(pid: int, from: Vector3, force: float, seconds := 0.0) -> void:
 	var away := model.global_position - from
 	away.y = 0.0
 	away = away.normalized() if away.length() > 0.05 else model.global_basis.z.normalized()
-	var rag := Ragdoll.start(model, away * force + Vector3.UP * 2.0, away.cross(Vector3.UP) * -2.0)
+	# timed knock-downs are car hits (legs swept); the rest catch the upper body
+	var height := -1.0 if force <= 1.5 else (0.55 if seconds > 0.0 else 1.3)
+	var rag := Ragdoll.start(model, away * force + Vector3.UP * 2.0, Vector3.ZERO, Ragdoll.MAX_SPEED, height)
 	if rag:
 		_rags[pid] = {"rag": rag, "until": _clock + seconds if seconds > 0.0 else 0.0}
 
@@ -410,6 +412,8 @@ func _skid(s: Dictionary, car: Node3D, sliding: bool) -> void:
 
 ## Collisions are decided by the server; a sudden loss of speed between snapshots is how they look from here.
 func _crash(cid: int, s: Dictionary, car: Node3D, model: Node3D, jumped: bool) -> void:
+	if view.get("server_crashes") == true:
+		return   # dents and repairs arrive from the server: nothing to guess
 	var track: Array = view._car_tracks.get(cid, [])
 	if not track.is_empty() and float(track[-1].t) != float(s.stamp):
 		s.stamp = float(track[-1].t)

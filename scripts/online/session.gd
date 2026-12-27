@@ -281,6 +281,12 @@ func _handle(text: String) -> void:
 		"shot":
 			if _phase == Phase.ACTIVE and roam and roam.district:
 				roam.district.shot(msg)
+		"crash":
+			if _phase == Phase.ACTIVE and roam:
+				roam.crash(msg)
+		"tumble":
+			if _phase == Phase.ACTIVE and roam:
+				roam.tumble(msg)
 		"bump", "shove", "emote", "officer_shot", "carjack":
 			if _phase == Phase.ACTIVE and roam and roam.fx:
 				roam.fx.world_event(str(msg.get("type")), msg)
@@ -289,6 +295,8 @@ func _handle(text: String) -> void:
 				roam.district.punch(int(msg.get("by", 0)))
 			if _phase == Phase.ACTIVE and roam and roam.district:
 				roam.district.note_combat(str(msg.get("type")), msg)
+			if _phase == Phase.ACTIVE and roam and msg.get("type") == "hit":
+				roam.note_hit(msg)
 			if _phase == Phase.ACTIVE and roam and roam.fx:
 				roam.fx.combat(str(msg.get("type")), msg)
 			if _phase == Phase.ACTIVE:
@@ -321,6 +329,8 @@ func _on_welcome(msg: Dictionary) -> void:
 	server_look = AvatarLook.clean(msg.get("look", {}))
 	var saved := AvatarLook.load_saved()
 	my_look = saved if not saved.is_empty() else server_look
+	roam.server_crashes = msg.get("crashes", false) == true
+	roam.load_wrecks(msg.get("wrecks", {}))
 	if not my_look.is_empty():
 		roam.set_own_look(my_look)
 	_look_due = not saved.is_empty() and saved != server_look

@@ -398,7 +398,7 @@ func show_banner(title: String, sub: String) -> void:
 func show_hint(text: String, urgent := false) -> void:
 	_hint.text = text
 	_hint_urgent = urgent
-	_hint_t = 5.0 if urgent else 3.0
+	_hint_t = maxf(5.0 if urgent else 3.0, text.length() * 0.055)   # long lines stay long enough to read
 	_hint.add_theme_font_size_override("font_size", 19 if urgent else 15)
 	_hint.add_theme_color_override("font_color", K.SNOW if urgent else K.STEEL_200)
 	_set_plate_accent(_hint_plate, K.WANTED_RED if urgent else K.STEEL_300)

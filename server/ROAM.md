@@ -91,3 +91,15 @@ All additive: the deployed client keeps working. Everything below is decided by 
 
 ### Walk-in buildings
 - `server/map.json` was deliberately re-exported with `story_interiors` on (446 -> 1360 footprints; `map.gd` now sets it). Re-export after any world change. Deploy server and client together for matching walls; an old client only sees others walk into a facade.
+
+## Story physics (crashes, windshield, bail-out, knock-downs)
+All decided by the server; clients send nothing new (`interact` while driving is the bail-out).
+- Handling: every car uses the grip/slip model (`car_step`); `gt`/`muscle` keep their own numbers, the rest use `BASE_CAR`. Jump is the handbrake in any car.
+- Walls and cars: an impact of 4 m/s or more dents the body. A wall above 9 m/s hurts the driver; 19 m/s or more nose first throws them through the windshield (up to 90 damage).
+- `interact` above 6 m/s bails out (damage rises with speed) and the car coasts on. It can still run people over, credited to whoever left it.
+- A car doing 10 m/s or more takes a person off their feet (1.6 s, then 2 s before it can happen again).
+- While thrown or floored, input and actions are ignored.
+- `welcome`: `crashes: true`, `wrecks: {car id: [[lx, lz, impact], ...]}` (last 4 hits per car).
+- `state`: `cars[i].dmg` 1..100 and `players[i].tumble` 1, both left out when zero.
+- Events: `crash {car, lx, lz, v}`, `tumble {id, kind: bail|eject|hit, x, y, z, vx, vy, vz, time}`.
+- A damaged car is repaired after 90 s untouched with nobody within 40 m, or when a traffic/parked car is recycled, or on admin reset.

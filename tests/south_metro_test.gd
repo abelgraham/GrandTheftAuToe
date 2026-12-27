@@ -55,7 +55,13 @@ func _run() -> void:
 	var space: PhysicsDirectSpaceState3D = g.player.get_world_3d().direct_space_state
 	var blocked := ""
 	var at := Vector3(186, 1.0, 40)
-	for next: Vector3 in [Vector3(186, 1.0, 300), Vector3(280, 1.0, 300), Vector3(280, 1.0, 520), Vector3(280, 1.0, 690)]:
+	g.get_tree().call_group("metro_traffic", "set_physics_process", false)
+	var row: float = SouthMetro.ROWS[0]
+	var route: Array[Vector3] = []
+	for p: Vector2 in SouthMetro.highway():
+		route.append(Vector3(p.x, 1.0, p.y))
+	route.append_array([Vector3(280, 1.0, 520), Vector3(280, 1.0, 690)])
+	for next: Vector3 in route:
 		var q := PhysicsRayQueryParameters3D.create(at, next, 1)
 		var hit := space.intersect_ray(q)
 		if not hit.is_empty() and not (hit["collider"] is CharacterBody3D):
@@ -66,6 +72,21 @@ func _run() -> void:
 	check(blocked == "", "the road to Minneapolis and MSP is clear " + blocked)
 	var east := space.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(200, 1.0, 0), Vector3(300, 1.0, 0), 1))
 	check(east.is_empty(), "the road to Sky Central is clear %s" % str(east.get("position", "")))
+	# the old pine at (186, 1, 89.7) and anything like it: the whole width of US 10 is clear, bends and all
+	var line := SouthMetro.highway()
+	for off: float in [-4.0, -2.0, 2.0, 4.0]:
+		var what := ""
+		var d := 0.0
+		while d < 300.0 and what == "":
+			var a: Array = preload("res://scripts/world/metro_kit.gd").at_length(line, d)
+			var b: Array = preload("res://scripts/world/metro_kit.gd").at_length(line, d + 6.0)
+			var pa: Vector2 = (a[0] as Vector2) + Vector2(-(a[1] as Vector2).y, (a[1] as Vector2).x) * off
+			var pb: Vector2 = (b[0] as Vector2) + Vector2(-(b[1] as Vector2).y, (b[1] as Vector2).x) * off
+			var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(pa.x, 1.0, pa.y), Vector3(pb.x, 1.0, pb.y), 1))
+			if not hit.is_empty() and not hit["collider"] is AnimatableBody3D:
+				what = str(hit["position"])
+			d += 6.0
+		check(what == "", "US 10 lane %d is clear round the bends %s" % [int(off), what])
 	var under := space.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(186, 3, 200), Vector3(186, -3, 200), 1))
 	check(not under.is_empty(), "there is ground under the highway")
 

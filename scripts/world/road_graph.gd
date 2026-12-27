@@ -110,6 +110,15 @@ func _add(p: Vector3, is_end: bool) -> int:
 	return id
 
 
+## For curved roads: a loose through-node, and a link between two nodes.
+func add_point(p: Vector3) -> int:
+	return _add(p, false)
+
+
+func link(a: int, b: int) -> void:
+	astar.connect_points(a, b)
+
+
 func _chain(list: Array) -> void:
 	for i in list.size() - 1:
 		astar.connect_points(list[i], list[i + 1])

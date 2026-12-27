@@ -356,57 +356,9 @@ static func _skin_ubc(root: Node3D, parts: Dictionary, traits: Dictionary, spec:
 		while body_root.get_parent() != root:
 			body_root = body_root.get_parent()
 		(body_root as Node3D).scale *= Vector3(1.22, 0.97, 1.3)
-	var hair: Dictionary = look.get("hair", {})
-	var hair_col: Color = hair.get("color", Color(0.3, 0.19, 0.1))
-	var hatted := false
-	var clothed := skel.has_meta("clothed")
-	if clothed and preset == "aaron":
-		# modelled short hair, bandana, glasses and chain replace the blocky ones (hidden, not freed: parts refer to them)
-		for piv in ["head", "torso"]:
-			for c in (parts[piv] as Node3D).get_children():
-				if c is MeshInstance3D or c.name in ["bandTail", "pendant"]:
-					(c as Node3D).visible = false
-		for piece in ["hair_short", "bandana", "bandana_trim", "glasses", "chain"]:
-			UbcBody.wear_piece(skel, piece, look)
-		hatted = true
-	elif clothed and (root.get_meta("look", {}) as Dictionary).get("hat_style", "") in ["beanie", "toque"]:
-		var knit := {}
-		for c in (parts["head"] as Node3D).get_children():
-			if c is MeshInstance3D and (c as MeshInstance3D).position.y >= 0.095:   # the old ball-shaped hat
-				if knit.is_empty() and c.material_override is StandardMaterial3D:
-					knit = {"hat_color": (c.material_override as StandardMaterial3D).albedo_color, "hair": hair}
-				c.visible = false
-		if not knit.is_empty():
-			for piece in ["hair_short", "beanie", "beanie_trim"]:
-				UbcBody.wear_piece(skel, piece, knit)
-			hatted = true
-	if preset == "johnny":
-		# keep his cap; swap the blocky ball of hair under it for short modelled hair so nothing doubles up
-		for c in (parts["head"] as Node3D).get_children():
-			if c is MeshInstance3D and c.mesh is SphereMesh and absf((c.mesh as SphereMesh).radius - 0.187) < 0.002:
-				c.visible = false
-		UbcBody.add_hair(skel, false, Color(0.22, 0.13, 0.07), "buzz", 1)
-		hatted = true
-	for c in (parts["head"] as Node3D).get_children():
-		if preset == "johnny":
-			break
-		if c is MeshInstance3D and c.material_override is StandardMaterial3D:
-			var hc: Color = (c.material_override as StandardMaterial3D).albedo_color
-			if absf(hc.r - hair_col.r) + absf(hc.g - hair_col.g) + absf(hc.b - hair_col.b) < 0.12:
-				c.visible = false  # the old blocky hair would share space with the new hair
-		if c.name.to_lower().contains("hat") or c.name.to_lower().contains("beanie"):
-			hatted = true
-	if not hatted:
-		var style := String(hair.get("style", "short"))
-		var worn := String((root.get_meta("look", {}) as Dictionary).get("hat_style", ""))
-		if worn not in ["", "none"] and not traits.get("female", false):
-			style = "buzz"   # anything tall would poke through the hat
-		UbcBody.add_hair(skel, bool(traits.get("female", false)), hair_col, style, 0 if worn not in ["", "none"] else int(traits.get("seed", 1)))
+	_dress_head(root, skel, parts, bool(traits.get("female", false)), look, preset, int(traits.get("seed", 1)))
 	var to_model := Transform3D(Basis(Vector3.UP, PI), Vector3.ZERO)
-	var hk := float(root.get_meta("head_scale", HEAD_SIZE)) / HEAD_SIZE
-	var head_at := to_model * skel.get_bone_global_rest(skel.find_bone("Head")).origin
-	var attach := {"head": ["Head", head_at + Vector3(0, 0.075, -0.01), Vector3(0.45, 0.5, 0.52) * hk],
-		"torso": ["spine_03", Vector3(0, 0.95, -0.01), Vector3(0.7, 0.95, 0.85)]}
+	var attach := {"torso": ["spine_03", Vector3(0, 0.95, -0.01), Vector3(0.7, 0.95, 0.85)]}
 	for k in attach:
 		var piv: Node3D = parts.get(k)
 		var bi := skel.find_bone(attach[k][0])
@@ -418,9 +370,9 @@ static func _skin_ubc(root: Node3D, parts: Dictionary, traits: Dictionary, spec:
 				(c as Node3D).scale *= 0.72
 			if not (c as Node3D).visible:
 				continue
-			if c.name == "pendant" or (k == "head" and (c is MeshInstance3D or c.name == "bandTail")):
+			if c.name == "pendant":
 				movers.append(c)
-			elif k == "torso" and c is MeshInstance3D:
+			elif c is MeshInstance3D:
 				c.visible = false  # old scarf / tie / strap blocks were sized for the doll torso
 		var ba := BoneAttachment3D.new()
 		ba.name = "Att_" + k
@@ -451,6 +403,53 @@ static func _skin_ubc(root: Node3D, parts: Dictionary, traits: Dictionary, spec:
 	return true
 
 
+## Hair, hat and glasses of a dressed body. Everything comes from tools/blender/build_headwear.py, fitted to the real
+## head: under a hat the hair is the flattened "under_" twin, so neither can poke through the other.
+static func _dress_head(root: Node3D, skel: Skeleton3D, parts: Dictionary, female: bool, look: Dictionary,
+		preset: String, seed_value: int) -> void:
+	# the doll tree's blocky face, hair and hat are only the fallback for a missing body
+	for c in (parts["head"] as Node3D).get_children():
+		if c is MeshInstance3D or c.name == "bandTail":
+			(c as Node3D).visible = false
+	var sex := "Female" if female else "Male"
+	var hair: Dictionary = look.get("hair", {})
+	var hair_col: Color = hair.get("color", Color(0.3, 0.19, 0.1))
+	if preset == "aaron":
+		for c in (parts["torso"] as Node3D).get_children():
+			if c is MeshInstance3D or c.name == "pendant":
+				(c as Node3D).visible = false
+		UbcBody.wear_headwear(skel, sex, "bandana", {"bandana": UbcBody._piece_material("bandana", sex, look)})
+		for piece in ["hair_short", "glasses", "chain"]:
+			UbcBody.wear_piece(skel, piece, look)
+		return
+	var t: Dictionary = root.get_meta("look", {})
+	var hat: Color = root.get_meta("hat_col", Color(0, 0, 0, 0))
+	var style := String(t.get("hat_style", "")) if hat.a > 0.0 and bool(t.get("hat_on", true)) else ""
+	if style == "cap" and t.get("role", "") == "cheeto":
+		style = "stoneys"
+	var cut := String(hair.get("style", "short"))
+	if preset == "johnny":
+		cut = "buzz"
+		hair_col = Color(0.22, 0.13, 0.07)
+	if cut != "bald":
+		# a bare "balding" head wears the flattened hair too: that leaves the horseshoe round the sides
+		var flat := style != "" or cut == "balding"
+		if cut == "mohawk" and not flat:
+			cut = "buzz"
+			UbcBody.wear_headwear(skel, sex, "mohawk", {"hair": _cm(Color(0.8, 0.15, 0.45) if seed_value % 2 == 0 else hair_col)})
+		UbcBody.add_hair(skel, female, hair_col, cut, seed_value, flat)
+	if style != "":
+		var text := Appearance.CHEETO_ORANGE if style == "stoneys" else Color(0.95, 0.16, 0.1)
+		var cloth := _fabric("knit" if style in ["beanie", "toque"] else "cap", hat)
+		UbcBody.wear_headwear(skel, sex, style, {"main": cloth, "dark": _cm(hat.darkened(0.25)),
+			"light": _cm(hat.lightened(0.35)), "text": _cm(text, 0.7), "metal": _cm(SILVER, 0.2)})
+	var glasses := String(t.get("glasses", "none"))
+	if glasses != "none":
+		var shades := glasses == "shades"
+		UbcBody.wear_headwear(skel, sex, "glasses_sun" if shades else "glasses_" + glasses,
+			{"dark": _cm(Color(0.08, 0.08, 0.09) if shades else Color(0.3, 0.2, 0.13), 0.3), "lens": _cm(Color(0.05, 0.06, 0.08), 0.15)})
+
+
 ## Draw-call budget for a dressed body: eyes, brows, trims and trinkets cast no visible shadow of their own
 ## (each caster is one more draw per shadow split) and are too small to see across the street.
 static func _lighten(skel: Skeleton3D) -> void:
@@ -460,7 +459,7 @@ static func _lighten(skel: Skeleton3D) -> void:
 			continue
 		var nm := String(mi.name)
 		var tiny := nm.begins_with("Eye") or nm.contains("_trim") or nm.contains("_cuffs") \
-			or nm in ["glasses", "chain", "parka_extra"]
+			or nm.begins_with("glasses") or nm in ["chain", "parka_extra"]
 		if not tiny and mi.skin == null and not nm.begins_with("Shoe"):
 			tiny = mi.mesh.get_aabb().size.length() * mi.scale.x < 0.3
 		if tiny:
@@ -873,6 +872,7 @@ static func build_person(shirt: Color, pants: Color, hat: Color = Color(0, 0, 0,
 	root.set_meta("rig", "human")
 	root.set_meta("look", t)
 	root.set_meta("head_scale", HEAD_SIZE * float(t["head"]))
+	root.set_meta("hat_col", hat)
 	var ped_traits := _ped_traits(t, seed_value)
 	var ped_spec := _ped_spec(t, shirt, pants, hat, shoe_col, outfit, role, seed_value)
 	if role == "digger":   # a rotund woman in a red hoodie
@@ -1042,10 +1042,6 @@ static func _hat(head: Node3D, t: Dictionary, hat: Color) -> void:
 			mesh(head, _cy(.155, .159, .019, 20), Vector3(0, .099, -.18), dark, Vector3(-.12, 0, 0), Vector3(1, 1, .81))
 			mesh(head, sphere(.2), Vector3(0, .137, 0), hm, Vector3.ZERO, Vector3(1, .58, 1))
 			mesh(head, _sp(0.02), Vector3(0, .253, 0), dark)
-			var red := Color(0.9, 0.15, 0.1)
-			var lb := label(head, "STEEL TOE SHOW", Vector3(0, .155, -.209), .022, red, true)
-			lb.outline_size = 0
-			lb.rotation.x = 0.1
 		"chef":
 			mesh(head, _cy(0.19, 0.19, 0.08), Vector3(0, 0.12, 0), hm)
 			mesh(head, _sp(0.2), Vector3(0, 0.27, 0), hm, Vector3.ZERO, Vector3(1.0, 0.85, 1.0))
@@ -1059,10 +1055,6 @@ static func _hat(head: Node3D, t: Dictionary, hat: Color) -> void:
 			mesh(head, _bx(0.28, 0.02, 0.14), Vector3(0, 0.1, -0.2), dark, Vector3(0.1, 0, 0))
 			mesh(head, sphere(.2), Vector3(0, .137, 0), hm, Vector3.ZERO, Vector3(1, .58, 1))
 			mesh(head, _sp(0.02), Vector3(0, .253, 0), dark)
-			if t["role"] == "cheeto":
-				var lb := label(head, "STONEY'S", Vector3(0, 0.17, -0.211), 0.04, Appearance.CHEETO_ORANGE, true)
-				lb.outline_size = 0
-				lb.rotation.x = 0.1
 
 
 static func _outfit(torso: Node3D, t: Dictionary, shirt: Color, pants: Color, hat: Color) -> void:

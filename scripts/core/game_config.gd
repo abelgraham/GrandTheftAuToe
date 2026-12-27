@@ -148,6 +148,10 @@ const CRIMES := {
 	"officer_down": {"label": "Officer down", "heat": 2, "points": 3.0, "cap": 6, "violent": true},
 	"carjacking": {"label": "Carjacking", "heat": 1, "points": 1.5, "cap": 3},
 	"police_car_theft": {"label": "Stealing a police car", "heat": 1, "points": 2.0, "cap": 4},
+	"airport_trespass": {"label": "Trespassing on an airfield", "heat": 2, "points": 3.0, "cap": 3},
+	"msp_trespass": {"label": "Breaching MSP security", "heat": 3, "points": 6.0, "cap": 4},
+	"aircraft_theft": {"label": "Stealing an aircraft", "heat": 3, "points": 6.0, "cap": 4},
+	"msp_aircraft_theft": {"label": "Hijacking at MSP", "heat": 4, "points": 9.0, "cap": 5},
 }
 
 # ------------------------------------------------------------------ world

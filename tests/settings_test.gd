@@ -37,11 +37,53 @@ func _run() -> void:
 	ok(int(GameSettings.get_value("msaa")) == 3, "msaa index clamps")
 	GameSettings.set_value("resolution", -4)
 	ok(int(GameSettings.get_value("resolution")) == 0, "resolution index clamps")
+	GameSettings.set_value("shadows", 99)
+	ok(int(GameSettings.get_value("shadows")) == 3, "shadows index clamps")
+	GameSettings.set_value("fps_cap", -1)
+	ok(int(GameSettings.get_value("fps_cap")) == 0, "fps_cap index clamps")
+	# presets
+	GameSettings.reset_defaults()
+	ok(GameSettings.preset() == 1, "defaults are the Medium preset")
+	for i in GameSettings.PRESETS.size():
+		GameSettings.set_preset(i)
+		ok(GameSettings.preset() == i, "preset %s round-trips" % GameSettings.PRESET_NAMES[i])
+	GameSettings.set_value("shadows", 0)
+	ok(GameSettings.preset() == 3, "a single change reads as Custom")
+	var sun := DirectionalLight3D.new()
+	sun.shadow_enabled = true
+	root.add_child(sun)
+	var far_mesh := MeshInstance3D.new()
+	far_mesh.visibility_range_end = 100.0
+	root.add_child(far_mesh)
+	GameSettings.set_preset(0)
+	GameSettings.set_value("fps_cap", 2)
+	GameSettings.apply_graphics(self)
+	ok(sun.shadow_enabled and is_equal_approx(sun.directional_shadow_max_distance, 35.0), "Low shortens sun shadows")
+	ok(is_equal_approx(far_mesh.visibility_range_end, 65.0), "Low shortens detail ranges")
+	ok(Engine.max_fps == 60, "fps cap applied")
+	await process_frame
+	var cam := Camera3D.new()
+	cam.far = 400.0
+	root.add_child(cam)
+	cam.current = true
+	await process_frame
+	await process_frame
+	ok(is_equal_approx(cam.far, 300.0), "Low clamps the camera far plane")
+	GameSettings.set_value("shadows", 0)
+	GameSettings.apply_graphics(self)
+	ok(not sun.shadow_enabled, "shadows off")
+	GameSettings.reset_defaults()
+	GameSettings.apply_graphics(self)
+	ok(sun.shadow_enabled and is_equal_approx(sun.directional_shadow_max_distance, 55.0), "Medium restores shadows")
+	ok(is_equal_approx(far_mesh.visibility_range_end, 100.0) and Engine.max_fps == 0, "Medium restores ranges and uncaps")
+	for n: Node in [sun, far_mesh, cam]:
+		n.queue_free()
 	# round trip
 	GameSettings.reset_defaults()
 	var want := {"master": 0.4, "music": 0.25, "sfx": 0.6, "voice": 0.9, "msaa": 1, "render_scale": 0.75, "vsync": false,
 		"fullscreen": true, "resolution": 3, "mouse_sens": 1.6, "pad_sens": 0.5, "pad_invert_y": true,
-		"subtitles": false, "subtitle_size": 2, "subtitle_speakers": false, "ui_scale": 1.25}
+		"subtitles": false, "subtitle_size": 2, "subtitle_speakers": false, "ui_scale": 1.25,
+		"shadows": 1, "draw_distance": 2, "texture_quality": 0, "fps_cap": 3}
 	for k: String in want:
 		GameSettings.set_value(k, want[k])
 	RetroLook.enabled = false
@@ -94,6 +136,13 @@ func _run() -> void:
 	var cf2 := ConfigFile.new()
 	cf2.load(GameSettings.DEFAULT_CFG)
 	ok(is_equal_approx(float(cf2.get_value("audio", "master", 1.0)), 0.3), "debounced autosave wrote master=0.3")
+	s.open(1)
+	s._preset_opt.item_selected.emit(0)
+	ok(GameSettings.preset() == 0 and (s._quality["shadows"] as OptionButton).selected == 1 \
+		and is_equal_approx((s._quality["render_scale"] as HSlider).value, 0.75), "preset menu updates settings and rows")
+	(s._quality["shadows"] as OptionButton).item_selected.emit(3)
+	ok(GameSettings.preset() == 3, "changing a row turns the preset to Custom")
+	s._preset_opt.item_selected.emit(1)
 	# display confirm + revert (headless: window calls are skipped, state machine still runs)
 	s.open(2)
 	var fs := s._fs_check as CheckButton

@@ -102,6 +102,13 @@ func _build(heads: Array) -> void:
 		shape.shape = cyl
 		shape.position = base + Vector3(0, 2.65, 0)
 		body.add_child(shape)
+	var kit := _signal_meshes()
+	if kit.size() == 3:   # modelled hardware (tools/blender/traffic_signal.py), materials included
+		_batch(kit["Pole"], null, poles)
+		_batch(kit["Arm"], null, arms)
+		_batch(kit["Head"], null, boxes)
+		_build_lenses(lamps)
+		return
 	var pole_mesh := CylinderMesh.new()
 	pole_mesh.top_radius = 0.08
 	pole_mesh.bottom_radius = 0.12
@@ -115,6 +122,22 @@ func _build(heads: Array) -> void:
 	_batch(pole_mesh, dark, poles)
 	_batch(arm_mesh, dark, arms)
 	_batch(box_mesh, yellow_paint, boxes)
+	_build_lenses(lamps)
+
+
+static func _signal_meshes() -> Dictionary:
+	var out := {}
+	const PATH := "res://assets/props/traffic_signal.glb"
+	if not ResourceLoader.exists(PATH):
+		return out
+	var scene: Node = (load(PATH) as PackedScene).instantiate()
+	for n in scene.find_children("*", "MeshInstance3D", true, false):
+		out[str(n.name)] = (n as MeshInstance3D).mesh
+	scene.free()
+	return out
+
+
+func _build_lenses(lamps: Dictionary) -> void:
 	var lens := SphereMesh.new()
 	lens.radius = 0.13
 	lens.height = 0.2
@@ -140,6 +163,7 @@ func _batch(mesh: Mesh, mat: Material, where: Array[Transform3D]) -> void:
 	node.multimesh = mm
 	node.material_override = mat
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	node.visibility_range_end = 260.0
 	add_child(node)
 
 

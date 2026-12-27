@@ -25,7 +25,12 @@ Protocol changes (all additive; old clients ignore unknown fields and message ty
   after the player chose one (absent = the client draws its default). Members' looks are saved inside
   their private profile row (key "look", re-validated on load; old rows without it still work); guests'
   looks live for the session only. No other profile field is ever put in a public row.
-  Damage values are never read from a client. Rules and numbers are the constants below.
+    Story physics (additive; nothing new is read from clients):
+      welcome: crashes (true), wrecks {car id: [[lx, lz, impact], ...]} (recent hits, for late joiners).
+      state.cars[i].dmg 1..100 (absent = undamaged).   players[i].tumble 1 while thrown / knocked down.
+      events: crash {car, lx, lz, v}   (car-space point, impact m/s)
+              tumble {id, kind: "bail"|"eject"|"hit", x, y, z, vx, vy, vz, time}
+Damage values are never read from a client. Rules and numbers are the constants below.
 
 Collision model: static footprints come from map.json (exported from world_builder.gd by map.gd with
 story_interiors on, so buildings have walls and doorways; the
@@ -94,6 +99,26 @@ SUPER = {   # online is a bit tamer than the story (58 / 46 m/s there)
     "muscle": dict(max=32., accel=13., brake=34., reverse=9., drag=1.8, turn=2.2, hst=.34, grip=1.8, rear=1.95,
                    df=.15, hb=.12, traction=1.3),
 }
+# Every other body: the story's BASE_PHYSICS grip/slip with the online speeds (vehicle.gd).
+BASE_CAR = dict(max=23., accel=13., brake=34., reverse=8., drag=2., turn=2.3, hst=.35, grip=3.0, rear=3.3,
+                df=0., hb=.25, traction=.7, attack=6., release=9., slow=1.)
+for _spec, _slow in ((SUPER["gt"], .5), (SUPER["muscle"], .55)):
+    _spec.update(attack=5.5, release=8.5, slow=_slow)
+# Crashes, bail-outs and the windshield (crash_fx.gd, player_tumble.gd). All numbers are server-side.
+DENT_MIN = 4.0               # m/s of impact below which nothing happens (CrashFx.HIT_MIN)
+DENT_FULL = 22.0             # impact that counts as a full-strength hit (CrashFx.FULL_IMPACT)
+DENT_COOLDOWN = .3
+WRECK_HITS = 4               # recent hits remembered per car for late joiners
+REPAIR_AFTER, REPAIR_RANGE = 90., 40.
+WALL_HURT_MIN, WALL_HURT_PER_MS = 9.0, 2.4
+EJECT_SPEED = 19.0           # head-on into the front: out through the glass
+EJECT_HURT_PER_MS, EJECT_DAMAGE_MAX = 2.2, 90
+EXIT_MAX_SPEED = 6.0         # faster than this, getting out is a bail
+BAIL_HURT, BAIL_HURT_BASE = 2.6, 6.
+LAUNCH_LIMIT = 22.0
+TUMBLE_SECONDS = {"bail": 2.2, "eject": 2.8, "hit": 1.6}
+TUMBLE_HIT_SPEED = 10.0      # a car this fast takes a person off their feet
+TUMBLE_IMMUNITY = 2.0        # after getting up, a car cannot floor the same person again for this long
 # AI traffic and stealable parked cars (ROAM.md). Both are ordinary rows of state.cars with ids above the fleet.
 TRAFFIC_DEFAULT, TRAFFIC_MAX = 5, 8
 TRAFFIC_SPEED, TRAFFIC_CORNER = 9.0, 5.0
@@ -311,17 +336,43 @@ def distance(a, b):
 
 def move(body, dx, dz, radius, test=None):
     # Split large steps and slide along solid walls. test(x, z) overrides the circle check (cars).
+    # Returns (blocked_x, blocked_z).
+    bx = bz = False
     test = test or (lambda x, z: clear(x, z, radius))
     steps = max(1, math.ceil(math.hypot(dx, dz)/.4))
     for _ in range(steps):
         if test(body["x"] + dx/steps, body["z"]):
             body["x"] += dx/steps
+        else:
+            bx = bx or dx != 0
         if test(body["x"], body["z"] + dz/steps):
             body["z"] += dz/steps
+        else:
+            bz = bz or dz != 0
+    return bx, bz
 
 
 def move_car(car, dx, dz):
-    move(car, dx, dz, CAR_R, lambda x, z: clear_car(x, z, car["yaw"]))
+    return move(car, dx, dz, CAR_R, lambda x, z: clear_car(x, z, car["yaw"]))
+
+
+def drive_car(car, vx, vz, dt):
+    """Move at world velocity (vx, vz). Returns (velocity left, velocity lost against walls)."""
+    bx, bz = move_car(car, vx*dt, vz*dt)
+    return (0. if bx else vx, 0. if bz else vz), (vx if bx else 0., vz if bz else 0.)
+
+
+def car_local(car, x, z):
+    """World offset from the car's centre -> car space (+x right, -z forward)."""
+    fx, fz = heading(car["yaw"])
+    return x*-fz + z*fx, -(x*fx + z*fz)
+
+
+def body_point(car, dx, dz):
+    """Where on the body a blow coming from world direction (dx, dz) lands, in car space."""
+    lx, lz = car_local(car, dx, dz)
+    k = min(.95/max(abs(lx), 1e-9), 2.35/max(abs(lz), 1e-9))
+    return lx*k, lz*k
 
 
 def heading(yaw):
@@ -363,8 +414,9 @@ def sweep_steps(*travel):
 
 
 def car_step(car, spec, top, throttle, steer, handbrake, coast, dt):
-    """Grip / slip step for gt and muscle (port of vehicle.gd _integrate_slip). car["slip"] is the body-frame
-    sideways speed (+ = to the car's right), car["drift"] 0/1. Moves through the wall check."""
+    """Grip / slip step (port of vehicle.gd _integrate_slip). car["slip"] is the body-frame
+    sideways speed (+ = to the car's right), car["drift"] 0/1. Moves through the wall check and returns
+    the world velocity a wall took away this tick (0, 0 when nothing was hit)."""
     speed, lat = car["speed"], car["slip"]
     pace = min(1., abs(speed)/top)
     push = 0.
@@ -421,15 +473,14 @@ def car_step(car, spec, top, throttle, steer, handbrake, coast, dt):
     lat = max(-limit, min(limit, lat))
     fx, fz = heading(car["yaw"])
     rx, rz = -fz, fx
-    x, z = car["x"], car["z"]
-    move_car(car, (fx*speed + rx*lat)*dt, (fz*speed + rz*lat)*dt)
-    mx, mz = (car["x"]-x)/dt, (car["z"]-z)/dt      # what the walls let through
+    (mx, mz), lost = drive_car(car, fx*speed + rx*lat, fz*speed + rz*lat, dt)   # what the walls let through
     car["speed"] = max(-CAR_TOP, min(CAR_TOP, mx*fx + mz*fz))
     car["slip"] = max(-CAR_TOP, min(CAR_TOP, mx*rx + mz*rz))
     car["drift"] = int(drifting and abs(car["speed"]) >= 6.)
+    return lost
 
 
-CAR_OPTIONAL = ("slip", "drift", "ai", "parked")
+CAR_OPTIONAL = ("slip", "drift", "ai", "parked", "dmg")
 
 
 def wire_car(car):
@@ -600,6 +651,8 @@ class Player:
         self.vy = 0.
         self.hp, self.down_until, self.invuln_until = MAX_HP, 0., 0.
         self.kick = [0., 0.]      # knockback velocity (m/s), decays, applied through the wall check
+        self.tumble_until = self.tumble_free_at = 0.
+        self.thrown = False       # out of a car: cars pass until back up
         self.last_punch = 0.
         self.sync_health()
         # free-roam state (session only except cash): see ROAM.md
@@ -637,6 +690,30 @@ class Player:
     def down(self):
         return self.hp <= 0
 
+    @property
+    def tumbling(self):
+        return self.tumble_until > 0.
+
+    def get_up(self):
+        if self.tumbling:
+            self.tumble_until, self.thrown = 0., False
+            self.tumble_free_at = CLOCK() + TUMBLE_IMMUNITY
+            self.kick = [0., 0.]
+            self.body.pop("tumble", None)
+
+    def slide(self, dt):
+        """Thrown or knocked down: ballistic, then skidding to a stop. Input is ignored."""
+        p, k = self.body, self.kick
+        before = p.copy()
+        bx, bz = move(p, k[0]*dt, k[1]*dt, PLAYER_R)
+        f = math.exp(-(3.5 if p["y"] <= .07 else .5)*dt)
+        k[0], k[1] = 0. if bx else k[0]*f, 0. if bz else k[1]*f
+        self.vy -= dt*18
+        p["y"] = max(.07, p["y"]+self.vy*dt)
+        if p["y"] <= .07:
+            self.vy = 0.
+        p["speed"] = distance(p, before)/dt
+
     def sync_health(self):
         self.body["hp"] = self.hp
         self.body["down"] = int(self.down)
@@ -668,35 +745,33 @@ class Player:
         await ws.close(1013, "Slow connection")
 
     def step(self, cars, dt):
+        """Returns (car, lost wall velocity) for the car this player drives, else None."""
         p = self.body
+        if self.tumbling:
+            self.control = {}
+            self.slide(dt)
+            if CLOCK() >= self.tumble_until and p["y"] <= .07 and not self.down:
+                self.get_up()
+            return None
         if self.down:
             p["speed"] = 0.
             self.control = {}
-            return
+            return None
         cmd = self.control if CLOCK()-self.last_input < .32 else {}
         x, z = cmd.get("x", 0), cmd.get("z", 0)
         if p["car"]:
             c = cars[p["car"]]
             if c["driver"] != p["id"]:
                 p["car"] = 0
-                return
-            spec = SUPER.get(c["style"])
-            if spec:
-                top = min(CAR_TOP, spec["max"]*(TURBO_X if "turbo" in self.cheats else 1))
-                self.steer = approach(self.steer, x, (5.5 if x else 8.5)*dt)
-                car_step(c, spec, top, -z, self.steer, bool(cmd.get("jump")), 0. if cmd else 16., dt)
-                p.update({k:c[k] for k in ("x","z","yaw","speed")})
-                return
-            target = -z * (23 * (TURBO_X if "turbo" in self.cheats else 1) if z < 0 else 8)
-            change = (11 if z else 16)*dt
-            v = c["speed"] + max(-change, min(change, target-c["speed"]))
-            yaw = (c["yaw"] - x*dt*max(-1.6, min(1.6, v*.45))) % math.tau
-            if clear_car(c["x"], c["z"], yaw):  # never rotate the body into a wall
-                c["yaw"] = yaw
-            move_car(c, -math.sin(c["yaw"])*v*dt, -math.cos(c["yaw"])*v*dt)
-            c["speed"] = math.copysign(distance(c, p)/dt, v)
+                return None
+            spec = SUPER.get(c["style"], BASE_CAR)
+            top = min(CAR_TOP, spec["max"]*(TURBO_X if "turbo" in self.cheats else 1))
+            rate = spec["attack" if abs(x) > abs(self.steer) else "release"]
+            rate *= 1. + (spec["slow"]-1.)*min(1., abs(c["speed"])/top)
+            self.steer = approach(self.steer, x, rate*dt)
+            lost = car_step(c, spec, top, -z, self.steer, bool(cmd.get("jump")), 0. if cmd else 16., dt)
             p.update({k:c[k] for k in ("x","z","yaw","speed")})
-            return
+            return c, lost
         speed = (8 if cmd.get("run") else 5)*(SPRINT_X if "sprint" in self.cheats else 1)/max(1, math.hypot(x,z))
         before = p.copy()
         move(p, x*speed*dt, z*speed*dt, PLAYER_R)
@@ -741,6 +816,8 @@ class Room:
         self.admins = set(args.admin)
         self.respawn_seconds = getattr(args, "respawn_delay", RESPAWN_SECONDS)
         self.cooldowns = {}  # ("car"|"crash", a, b) -> time until which that pair cannot damage again
+        self.wrecks = {}     # car id -> dict(hits=deque of [lx, lz, impact], at=time of the last one)
+        self.rolling = {}    # car id -> player id who left it moving
         self.cars = {i:dict(id=i,x=x,y=.07,z=z,yaw=0.,speed=0.,driver=0,style=CAR_STYLES[i],slip=0.,drift=0,ai=0,parked=0)
                      for i,(x,z) in enumerate(starts, 1)}
         self.starts = starts
@@ -763,6 +840,8 @@ class Room:
         """(Re)place a traffic car on its lane or a parked car at its curb."""
         car, side = self.cars[cid], self.side[cid]
         side.update(idle=0., wait=0., stun=0., taken=False)
+        self.rolling.pop(cid, None)
+        self.repair(car)
         if "spot" in side:
             x, z, yaw = side["spot"]
             car.update(parked=1)
@@ -839,26 +918,32 @@ class Room:
         self.crime(player, "carjack" if kind == "traffic" else "theft")
 
     def interact(self, player):
-        if CLOCK()-player.last_action < .35 or player.down:
+        if CLOCK()-player.last_action < .35 or player.down or player.tumbling:
             return
         player.last_action = CLOCK()
         p = player.body
         if p["car"]:
             c = self.cars[p["car"]]
-            if c["driver"] != p["id"] or math.hypot(c["speed"], c["slip"]) > 2:
+            if c["driver"] != p["id"]:
                 return
-            for side in (-2, 2):
+            speed = math.hypot(c["speed"], c["slip"])
+            for side in (-2, 2):    # the driver's (left) door first
                 x, z = c["x"]+side*math.cos(c["yaw"]), c["z"]-side*math.sin(c["yaw"])
-                if clear(x,z):
+                if clear(x,z) and seg_clear(c["x"], c["z"], x, z):
                     p.update(x=x, z=z, car=0, speed=0)
-                    c.update(driver=0, speed=0, slip=0., drift=0)
+                    c.update(driver=0, slip=0., drift=0)
                     player.control = {}
+                    if abs(c["speed"]) > .1:
+                        self.rolling[c["id"]] = p["id"]   # the car keeps going
+                    if speed > EXIT_MAX_SPEED:
+                        self.bail(player, c, speed, side)
                     return
         else:
             c = min((item for item in self.cars.values() if not item["driver"]),
                     key=lambda item:distance(p,item), default=None)
             if c and distance(p,c) <= 3.8 and p["y"] < .2 and not (c["ai"] and abs(c["speed"]) > 6):
                 c["driver"] = p["id"]
+                self.rolling.pop(c["id"], None)
                 p.update(car=c["id"], x=c["x"], z=c["z"], yaw=c["yaw"], speed=0)
                 player.steer = 0.
                 player.armed = False   # boarding holsters: the pistol never reappears on exit
@@ -912,12 +997,105 @@ class Room:
         p["speed"] = 0.
         player.control = {}
 
-    def hurt(self, victim, amount, src, by=0, extra=None):
+    def tumble(self, player, kind, vx, vz, vy):
+        """Take a player off their feet. The server moves the body; clients draw a ragdoll."""
+        m = math.hypot(vx, vz)
+        if m > LAUNCH_LIMIT:
+            vx, vz = vx/m*LAUNCH_LIMIT, vz/m*LAUNCH_LIMIT
+        p = player.body
+        player.kick, player.vy, player.control = [vx, vz], vy, {}
+        player.tumble_until = CLOCK() + TUMBLE_SECONDS[kind]
+        player.thrown = kind != "hit"
+        p["tumble"] = 1
+        self.event(dict(type="tumble", id=p["id"], kind=kind, x=round(p["x"], 2), y=round(p["y"], 2),
+                        z=round(p["z"], 2), vx=round(vx, 2), vy=round(vy, 2), vz=round(vz, 2),
+                        time=TUMBLE_SECONDS[kind]))
+
+    def bail(self, player, car, speed, side):
+        fx, fz = heading(car["yaw"])
+        ahead = .8*car["speed"]
+        sx, sz = side/2*math.cos(car["yaw"])*3., -side/2*math.sin(car["yaw"])*3.
+        self.tumble(player, "bail", fx*ahead+sx, fz*ahead+sz, 2.)
+        self.hurt(player, (speed-EXIT_MAX_SPEED)*BAIL_HURT+BAIL_HURT_BASE, "crash", 0,
+                  dict(speed=round(speed, 2), knock=0))
+
+    def windshield(self, player, car, impact):
+        """Out over the hood, as far forward as there is open ground, else beside the car."""
+        fx, fz = heading(car["yaw"])
+        rx, rz = -fz, fx
+        x, z = car["x"], car["z"]
+        spots = [(x+fx*d, z+fz*d) for d in (2.9, 2.0, 1.0)] + [(x+rx*s, z+rz*s) for s in (-2., 2.)]
+        px, pz = next((pt for pt in spots if clear(*pt) and seg_clear(x, z, *pt)), (x, z))
+        car.update(driver=0, speed=0., slip=0., drift=0)
+        player.body.update(car=0, x=px, z=pz, y=1.1)
+        self.tumble(player, "eject", fx*impact*.85, fz*impact*.85, 4.5)
+
+    # ------------------------------------------------------------------ crashes
+    def dent(self, car, lx, lz, impact):
+        """Record one hit on a car's body and tell the clients. True when it counted."""
+        if impact < DENT_MIN or not self.cooled(("dent", car["id"]), DENT_COOLDOWN):
+            return False
+        impact = min(impact, CAR_TOP)
+        car["dmg"] = min(100, car.get("dmg", 0) + round(min(1.2, impact/DENT_FULL)*60))
+        wreck = self.wrecks.setdefault(car["id"], dict(hits=deque(maxlen=WRECK_HITS), at=0.))
+        hit = [round(lx, 2), round(lz, 2), round(impact, 1)]
+        wreck["hits"].append(hit)
+        wreck["at"] = CLOCK()
+        self.event(dict(type="crash", car=car["id"], lx=hit[0], lz=hit[1], v=hit[2]))
+        return True
+
+    def repair(self, car):
+        car.pop("dmg", None)
+        self.wrecks.pop(car["id"], None)
+
+    def crash_driver(self, car, impact, lz, forward, damage, by=0):
+        """Consequences for whoever sits in a car that just took a hit. forward = it drove into it."""
+        driver = self.players.get(car["driver"])
+        if driver is None:
+            return
+        extra = dict(speed=round(impact, 2), knock=0, car=car["id"])
+        if forward and lz < -1. and impact >= EJECT_SPEED:
+            self.windshield(driver, car, impact)
+            self.hurt(driver, impact*EJECT_HURT_PER_MS, "crash", by, extra, EJECT_DAMAGE_MAX)
+        elif damage > 0:
+            self.hurt(driver, damage, "crash", by, extra)
+
+    def wall_hit(self, car, lost):
+        impact = math.hypot(*lost)
+        if impact < DENT_MIN:
+            return
+        lx, lz = body_point(car, *lost)
+        forward = lost[0]*heading(car["yaw"])[0] + lost[1]*heading(car["yaw"])[1] > 0
+        if self.dent(car, lx, lz, impact):
+            self.crash_driver(car, impact, lz, forward, (impact-WALL_HURT_MIN)*WALL_HURT_PER_MS)
+
+    def step_rolling(self, dt):
+        """Cars left moving coast to a stop on their own."""
+        for cid in list(self.rolling):
+            car = self.cars[cid]
+            if car["driver"] or abs(car["speed"]) < .1:
+                if not car["driver"]:
+                    car["speed"] = 0.
+                del self.rolling[cid]
+                continue
+            v = approach(car["speed"], 0., (BASE_CAR["drag"]+2.)*dt)
+            fx, fz = heading(car["yaw"])
+            (mx, mz), lost = drive_car(car, fx*v, fz*v, dt)
+            car["speed"] = mx*fx+mz*fz
+            self.wall_hit(car, lost)
+
+    def step_repairs(self, now):
+        for cid in list(self.wrecks):
+            car = self.cars[cid]
+            if now-self.wrecks[cid]["at"] > REPAIR_AFTER and not car["driver"] and self.lonely(car, REPAIR_RANGE):
+                self.repair(car)
+
+    def hurt(self, victim, amount, src, by=0, extra=None, cap=CAR_HIT_MAX):
         """The only place hp goes down. amount is computed by the server, never by a client."""
         now = CLOCK()
         if victim.down or now < victim.invuln_until:
             return False
-        amount = max(1, min(CAR_HIT_MAX, int(round(amount))))
+        amount = max(1, min(cap, int(round(amount))))
         victim.hp = max(0, victim.hp - amount)
         victim.sync_health()
         b = victim.body
@@ -930,7 +1108,8 @@ class Room:
         if victim.down:
             victim.down_until = now + self.respawn_seconds
             self.clear_roam(victim)
-            victim.kick = [0., 0.]
+            if not victim.tumbling:
+                victim.kick = [0., 0.]
             self.eject(victim)
             self.event(dict(type="down", id=b["id"], by=by))
             print(f"down: {b['name']} ({src})", flush=True)
@@ -943,6 +1122,8 @@ class Room:
         spots = [pt for pt in RESPAWN_POINTS if clear(*pt)] or [(-3, 0)]
         x, z = max(spots, key=room)
         p = player.body
+        player.get_up()
+        player.tumble_free_at = 0.
         p.update(x=x, z=z, y=.07, speed=0., car=0)
         player.vy, player.kick, player.control = 0., [0., 0.], {}
         player.hp = MAX_HP
@@ -955,7 +1136,7 @@ class Room:
     def punch(self, player):
         now = CLOCK()
         p = player.body
-        if player.down or p["car"] or now - player.last_punch < PUNCH_COOLDOWN:
+        if player.down or player.tumbling or p["car"] or now - player.last_punch < PUNCH_COOLDOWN:
             return
         player.last_punch = now
         fx, fz = heading(p["yaw"])
@@ -988,13 +1169,13 @@ class Room:
     def shove(self, player):
         """A push with no damage and no crime. Short cooldowns for both sides so it cannot pin anyone."""
         now, p = CLOCK(), player.body
-        if player.down or p["car"] or now - player.last_shove < SHOVE_COOLDOWN:
+        if player.down or player.tumbling or p["car"] or now - player.last_shove < SHOVE_COOLDOWN:
             return
         player.last_shove = now
         fx, fz = heading(p["yaw"])
         for other in self.players.values():
             o = other.body
-            if other is player or other.down or o["car"] or abs(o["y"]-p["y"]) > 1.2 \
+            if other is player or other.down or other.tumbling or o["car"] or abs(o["y"]-p["y"]) > 1.2 \
                     or now < other.invuln_until or now - other.shoved_at < SHOVE_VICTIM_COOLDOWN:
                 continue
             dx, dz = o["x"]-p["x"], o["z"]-p["z"]
@@ -1054,6 +1235,9 @@ class Room:
                 va, vb = a["speed"], b["speed"]
                 ha, hb = heading(a["yaw"]), heading(b["yaw"])
                 rel = math.hypot(ha[0]*va-hb[0]*vb, ha[1]*va-hb[1]*vb)
+                at = max(0, k)
+                _, nx, nz = penetration(car_circles(*swept(pa, ca, n)[at]), CAR_R,
+                                        car_circles(*swept(pb, cb, n)[at]), CAR_R)
                 if k > 0:
                     self.place(a, swept(pa, ca, n)[k-1])
                     self.place(b, swept(pb, cb, n)[k-1])
@@ -1065,17 +1249,24 @@ class Room:
                     move_car(b, nx*push, nz*push)
                     self.place(a, (a["x"], a["z"], a["yaw"]))
                     self.place(b, (b["x"], b["z"], b["yaw"]))
+                crash = rel >= CRASH_MIN_SPEED and self.cooled(("crash", a["id"], b["id"]), CRASH_COOLDOWN)
+                for car, other, v, h, sign in ((a, b, va, ha, 1.), (b, a, vb, hb, -1.)):
+                    lx, lz = body_point(car, nx*sign, nz*sign)
+                    self.dent(car, lx, lz, rel)
+                    if crash:
+                        # its own speed into the other car: what throws the driver out of a head-on
+                        into = max(0., (h[0]*nx+h[1]*nz)*sign*v)
+                        damage = min(CRASH_MAX, (rel-CRASH_MIN_SPEED)*CRASH_PER_MS+5)
+                        into = min(into, rel)   # matching speeds is not a hard hit
+                        self.crash_driver(car, into if into >= EJECT_SPEED else rel, lz, into >= EJECT_SPEED,
+                                          damage, other["driver"])
                 if rel >= CRASH_MIN_SPEED:
-                    dmg = min(CRASH_MAX, (rel-CRASH_MIN_SPEED)*CRASH_PER_MS+5)
-                    if self.cooled(("crash", a["id"], b["id"]), CRASH_COOLDOWN):
-                        for car, other in ((a, b), (b, a)):
-                            driver = self.players.get(car["driver"])
-                            if driver:
-                                self.hurt(driver, dmg, "crash", other["driver"],
-                                          dict(speed=round(rel, 2), knock=0, car=car["id"]))
                     sa = .25*va+.35*(ha[0]*hb[0]+ha[1]*hb[1])*vb
                     sb = .25*vb+.35*(ha[0]*hb[0]+ha[1]*hb[1])*va
                     a["speed"], b["speed"] = [max(-SPEED_LIMIT, min(SPEED_LIMIT, v)) for v in (sa, sb)]
+                    for car in (a, b):   # a shunted empty car rolls to a stop
+                        if not car["driver"] and not car["ai"]:
+                            self.rolling.setdefault(car["id"], 0)
                 else:
                     a["speed"], b["speed"] = a["speed"]*.5, b["speed"]*.5
                 for car in (a, b):
@@ -1092,7 +1283,7 @@ class Room:
             cc = (car["x"], car["z"], car["yaw"])
             for player in self.players.values():
                 p = player.body
-                if player.down or p["car"] or p["y"] > 1.6 or abs(p["x"]-car["x"]) > 12 or abs(p["z"]-car["z"]) > 12:
+                if player.down or player.thrown or p["car"] or p["y"] > 1.6 or abs(p["x"]-car["x"]) > 12 or abs(p["z"]-car["z"]) > 12:
                     continue
                 pp = prev[("p", p["id"])]
                 pcur = (p["x"], p["z"], 0.)
@@ -1104,7 +1295,8 @@ class Room:
                 fx, fz = heading(car["yaw"])
                 sign = 1. if car["speed"] >= 0 else -1.
                 speed = math.hypot(car["speed"], car["slip"])
-                hit = car["driver"] and speed >= CAR_HIT_MIN_SPEED
+                driver = car["driver"] or self.rolling.get(car["id"], 0)
+                hit = driver and speed >= CAR_HIT_MIN_SPEED
                 side = (p["x"]-car["x"])*fz*-1+(p["z"]-car["z"])*fx  # lateral side of the car's path
                 lat = 1. if side >= 0 else -1.
                 kv = min(KNOCK_MAX, .6*speed)
@@ -1115,10 +1307,14 @@ class Room:
                 if hit:
                     dmg = CAR_HIT_BASE+(speed-CAR_HIT_MIN_SPEED)*CAR_HIT_PER_MS
                     if self.cooled(("car", car["id"], p["id"]), CAR_HIT_COOLDOWN):
-                        self.hurt(player, dmg, "car", car["driver"], dict(
+                        if speed >= TUMBLE_HIT_SPEED and not player.tumbling and CLOCK() >= player.tumble_free_at \
+                                and CLOCK() >= player.invuln_until:
+                            self.tumble(player, "hit", kx, kz, 3.)
+                        self.hurt(player, dmg, "car", driver, dict(
                             kx=round(kx, 2), kz=round(kz, 2), speed=round(speed, 2),
                             knock=2 if speed >= KNOCKDOWN_SPEED else 1, car=car["id"]))
                         player.kick = [kx, kz]
+                        self.dent(car, *body_point(car, p["x"]-car["x"], p["z"]-car["z"]), speed*.35)
                         car["speed"] *= .9
                 else:
                     if car["driver"] and speed >= BUMP_MIN_SPEED and self.cooled(("bump", car["id"], p["id"]), 1.5):
@@ -1131,7 +1327,7 @@ class Room:
                     move(p, nx*min(1.5, depth+.02), nz*min(1.5, depth+.02), PLAYER_R)
 
     def resolve_people(self, prev):
-        live = [q for q in self.players.values() if not q.down and not q.body["car"]]
+        live = [q for q in self.players.values() if not q.down and not q.thrown and not q.body["car"]]
         one = lambda q: ((q[0], q[1]),)
         for i, a in enumerate(live):
             for b in live[i+1:]:
@@ -1164,12 +1360,15 @@ class Room:
         now = CLOCK()
         prev = {("c", c["id"]): (c["x"], c["z"], c["yaw"]) for c in self.cars.values()}
         prev.update({("p", q.body["id"]): (q.body["x"], q.body["z"], 0.) for q in self.players.values()})
-        for player in self.players.values():
-            player.step(self.cars, dt)
+        walls = [hit for player in self.players.values() if (hit := player.step(self.cars, dt))]
+        for car, lost in walls:
+            self.wall_hit(car, lost)
+        self.step_rolling(dt)
         if self.players:
             self.step_traffic(dt, now)
         self.contacts(prev)
         self.tick_roam(dt, now)
+        self.step_repairs(now)
         for player in self.players.values():
             if player.down and now >= player.down_until:
                 self.respawn(player)
@@ -1232,6 +1431,8 @@ class Room:
 
     def arrest(self, player):
         p = player.body
+        player.get_up()
+        p["y"] = .07
         fine = min(ARREST_FINE_MAX, int(player.profile["money"]*ARREST_FINE_PCT))
         player.profile["money"] -= fine
         self.eject(player)
@@ -1321,7 +1522,7 @@ class Room:
     def police_fire(self, o, target, d, now):
         """Cork sidearm at POLICE_FIRE_HEAT and above. True when the target was arrested by it."""
         ai, b = o["ai"], target.body
-        if target.heat < POLICE_FIRE_HEAT or b["car"] or d > POLICE_FIRE_RANGE or now < ai["fire"] \
+        if target.heat < POLICE_FIRE_HEAT or target.tumbling or b["car"] or d > POLICE_FIRE_RANGE or now < ai["fire"] \
                 or now < target.invuln_until or not seg_clear(o["x"], o["z"], b["x"], b["z"]):
             return False
         ai["fire"] = now + POLICE_FIRE_COOLDOWN
@@ -1393,7 +1594,7 @@ class Room:
             pl.sync_roam()
 
     def equip(self, player, armed):
-        if type(armed) is not bool or player.down or player.body["car"] or not allow(player.equips, *EQUIP_LIMIT):
+        if type(armed) is not bool or player.down or player.tumbling or player.body["car"] or not allow(player.equips, *EQUIP_LIMIT):
             return
         player.armed = armed
         player.sync_roam()
@@ -1430,14 +1631,14 @@ class Room:
 
     def reload(self, player):
         now = CLOCK()
-        if not player.armed or player.down or player.body["car"] or player.ammo >= AMMO_MAX or player.reload_at:
+        if not player.armed or player.down or player.tumbling or player.body["car"] or player.ammo >= AMMO_MAX or player.reload_at:
             return
         player.ammo, player.reload_at = 0, now + RELOAD_SECONDS
         player.sync_roam()
 
     def shoot(self, player, aim=None, lag=None):
         now, p = CLOCK(), player.body
-        if not player.armed or player.down or p["car"] or player.ammo <= 0 or now - player.last_shot < SHOT_COOLDOWN:
+        if not player.armed or player.down or player.tumbling or p["car"] or player.ammo <= 0 or now - player.last_shot < SHOT_COOLDOWN:
             return
         yaw = clean_aim(aim)
         if yaw is not None:
@@ -1488,7 +1689,7 @@ class Room:
 
     def activity(self, player):
         now, p = CLOCK(), player.body
-        if player.down or p["car"] or now - player.last_activity < .5 or not allow(player.activities, *ACTIVITY_LIMIT):
+        if player.down or player.tumbling or p["car"] or now - player.last_activity < .5 or not allow(player.activities, *ACTIVITY_LIMIT):
             return
         player.last_activity = now
         spot = next((i for i, pt in enumerate((WHMH_CURB, CLEARING))
@@ -1556,6 +1757,8 @@ class Room:
                     rider.body.update(car=0, speed=0)
                     rider.control = {}
                 car.update(x=x, z=z, yaw=0., speed=0., driver=0, slip=0., drift=0)
+                self.rolling.pop(car["id"], None)
+                self.repair(car)
             for cid in self.side:
                 if self.cars[cid]["driver"] in self.players:
                     rider = self.players[self.cars[cid]["driver"]]
@@ -1652,7 +1855,8 @@ class Room:
             writer = asyncio.create_task(player.writer(ws))
             welcome = dict(type="welcome", id=pid, profile=player.profile, admin=player.admin,
                            hp=player.hp, max_hp=MAX_HP, max_heat=HEAT_MAX, interiors=WALK_INS,
-                           tick=self.args.tick)
+                           tick=self.args.tick, crashes=True,
+                           wrecks={cid: list(w["hits"]) for cid, w in self.wrecks.items()})
             if "look" in player.body:
                 welcome["look"] = player.body["look"]
             player.enqueue(json.dumps(welcome))
@@ -1668,6 +1872,9 @@ class Room:
                 self.players.pop(pid)
                 if len(self.chat_history) > 512:
                     self.chat_history = {k: q for k, q in self.chat_history.items() if q and q[-1] > CLOCK()-30}
+                for cid, rider in list(self.rolling.items()):
+                    if rider == pid:
+                        self.rolling[cid] = 0
                 for car in self.cars.values():
                     if car["driver"] == pid:
                         car.update(driver=0, speed=0., slip=0., drift=0)

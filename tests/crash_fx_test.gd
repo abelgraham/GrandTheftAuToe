@@ -18,7 +18,8 @@ func _initialize() -> void:
 func _snapshot(v: Vehicle) -> Array:
 	var a := []
 	for mi in v.model.find_children("*", "MeshInstance3D", true, false):
-		a.append((mi as Node3D).transform)
+		var m := mi as MeshInstance3D
+		a.append([m.transform, m.mesh, m.visible, m.material_override])
 	return a
 
 

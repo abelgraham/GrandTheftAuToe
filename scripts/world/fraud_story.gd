@@ -7,18 +7,19 @@ extends Node3D
 const PAY := 150
 const SITES := [
 	{"id": "fraud_daycare", "pos": Vector3(120.0, 0, 330.0), "sign": "BRIGHT BEGINNINGS NORTH\nDAYCARE  LICENSED FOR 90", "color": Color(0.86, 0.66, 0.24),
-		"prompt": "Look in the daycare window",
+		"where": "the daycare on the north side of the block", "prompt": "Look in the daycare window",
 		"text": "Ninety cribs, still in the plastic. The attendance sheet says all ninety had a great day."},
 	{"id": "fraud_care", "pos": Vector3(150.0, 0, 330.0), "sign": "NORTHERN LIGHTS CARE PARTNERS\nHOME HEALTH BILLING", "color": Color(0.3, 0.48, 0.62),
-		"prompt": "Read the binder on the desk",
+		"where": "Northern Lights Care, next door to the daycare", "prompt": "Read the binder on the desk",
 		"text": "31 home visits, one aide, one Tuesday. The aide also billed from a pontoon."},
 	{"id": "fraud_clinic", "pos": Vector3(150.0, 0, 356.0), "sign": "LAKE COUNTRY WELLNESS\nCLINIC  NOW BILLING", "color": Color(0.42, 0.56, 0.36),
-		"prompt": "Try the clinic door",
+		"where": "the Lake Country clinic behind the care office", "prompt": "Try the clinic door",
 		"text": "It is a painted door on a brick wall. It has billed $2.3 million in physical therapy."},
 ]
 
 var game: Node
 var found := {}
+var _teased := false
 
 
 func setup(g: Node) -> void:
@@ -57,18 +58,35 @@ func done() -> bool:
 	return bool(SaveManager.flags.get("fraud_aired", false))
 
 
+func _next_stop() -> String:
+	for s in SITES:
+		if not found.has(s["id"]):
+			return s["where"]
+	return ""
+
+
+## Walking up to the block is how the story is found: say so once.
+func _process(_delta: float) -> void:
+	if game == null or _teased or game.player == null or Engine.get_process_frames() % 20 != 0:
+		return
+	var p: Vector3 = game.player.global_position
+	if p.distance_to(Vector3(135.0, 0.0, 338.0)) < 45.0 and not done():
+		_teased = true
+		game.hud.show_hint("Three new businesses on one block, all billing the state. Sounds like a show. Start at the daycare.")
+
+
 func look(id: String) -> void:
 	if game == null:
 		return
 	for s in SITES:
 		if s["id"] != id:
 			continue
-		game.hud.show_hint(s["text"])
 		if done() or found.has(id):
+			game.hud.show_hint(s["text"])
 			return
 		found[id] = true
 		if found.size() < SITES.size():
-			game.hud.show_hint("%s  (%d of %d: the Reimbursables)" % [s["text"], found.size(), SITES.size()])
+			game.hud.show_hint("%s\nClue %d of %d. Next: %s." % [s["text"], found.size(), SITES.size(), _next_stop()])
 			return
 		SaveManager.flags["fraud_aired"] = true
 		Economy.add_cash(PAY)

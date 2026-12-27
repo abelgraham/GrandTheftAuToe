@@ -184,6 +184,7 @@ static func build(look: Dictionary) -> Node3D:
 	root.set_meta("rig", "human")
 	root.set_meta("look", t)
 	root.set_meta("base_scale", base)
+	root.set_meta("hat_col", hat)
 	root.set_meta("avatar_key", key(l))
 	# Same skinned, clothed body the townsfolk use. The choices map onto it: build -> body mesh and width,
 	# skin/hair/hair colour/shirt/trousers -> materials, hats/glasses/beards ride on the head bone.

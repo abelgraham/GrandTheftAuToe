@@ -25,6 +25,9 @@ var district: District
 const OnlineFx := preload("res://scripts/online/online_fx.gd")
 var fx: OnlineFx
 var walk_ins := false   # server says its map has doorways: build the walk-in interiors (colliders must match)
+var server_crashes := false   # server reports crashes itself (dents, "dmg"): stop guessing them from speed drops
+var _wrecks := {}       # car id -> hits still to be drawn on a car we have not built yet
+const MAX_WRECK_HITS := 4
 ## Client-side body styles for some car slots; the server's collision circles are the same for every car.
 const SUPER_SLOTS := {2: "gt", 5: "muscle"}
 signal attack_requested  ## attack key/button: the server decides whether it hits
@@ -202,7 +205,7 @@ func shoot_lag() -> float:
 
 ## Fire the sidearm if armed, loaded, not reloading and off cooldown. Returns true if a shot was sent.
 func try_fire() -> bool:
-	if not district or not district.armed.get(my_id, false) or local_car_id() != 0:
+	if not district or not district.armed.get(my_id, false) or local_car_id() != 0 or tumbling():
 		return false
 	var now := _now()
 	if now < _next_fire or int(district.local.get("ammo", 0)) <= 0:
@@ -335,6 +338,8 @@ func apply_snapshot(state: Dictionary) -> void:
 		if not cars.has(cid):
 			_make_car(cid, str(c.get("style", "")))
 		var car_node: Node3D = cars[cid]
+		if server_crashes:
+			_sync_damage(cid, car_node, c)
 		car_node.set_meta("drift", int(c.get("drift", 0)) != 0)
 		car_node.set_meta("parked", int(c.get("parked", 0)) != 0)
 		_set_traffic_driver(car_node, int(c.get("ai", 0)) != 0 and int(c.get("driver", 0)) == 0)
@@ -362,6 +367,7 @@ func apply_snapshot(state: Dictionary) -> void:
 			m["admin"] = admin
 			_refresh_label(pid)
 		m["car"] = int(p.get("car", 0))
+		m["tumble"] = int(p.get("tumble", 0)) != 0
 		if pid != my_id or own_look.is_empty():
 			apply_look(pid, p.get("look", {}))
 		_push(_tracks, pid, t, p)
@@ -371,6 +377,111 @@ func apply_snapshot(state: Dictionary) -> void:
 	for cid in cars.keys():
 		if not seen_cars.has(cid):
 			_remove_car(cid)
+
+
+# ------------------------------------------------------------ crashes and tumbles
+## Recent hits per car from the welcome, so a late joiner sees the same wrecks.
+func load_wrecks(raw) -> void:
+	_wrecks.clear()
+	if not raw is Dictionary:
+		return
+	for key in (raw as Dictionary).keys().slice(0, 32):
+		var hits = raw[key]
+		if hits is Array:
+			for hit in (hits as Array).slice(-MAX_WRECK_HITS):
+				if hit is Array and (hit as Array).size() == 3:
+					_queue_hit(int(str(key)), hit)
+
+
+## A "crash" event: {car, lx, lz (car space), v (impact m/s)}.
+func crash(msg: Dictionary) -> void:
+	var cid := int(msg.get("car", 0))
+	var hit := [msg.get("lx"), msg.get("lz"), msg.get("v")]
+	if not cars.has(cid):
+		_queue_hit(cid, hit)
+		return
+	_dent(cars[cid], hit)
+	if cid == local_car_id() and cam_rig != null:
+		var s := clampf(float(msg.get("v", 0.0)) / CrashFx.FULL_IMPACT, 0.0, 1.2)
+		cam_rig.add_kick(0.05 * s, 0.12 * s)
+
+
+func _queue_hit(cid: int, hit: Array) -> void:
+	if cid <= 0 or (not _wrecks.has(cid) and _wrecks.size() >= 32):
+		return
+	var queued: Array = _wrecks.get(cid, [])
+	queued.append(hit)
+	_wrecks[cid] = queued.slice(-MAX_WRECK_HITS)
+
+
+func _dent(car: Node3D, hit: Array) -> bool:
+	for value in hit:
+		if not (value is float or value is int) or not is_finite(value):
+			return false
+	var at := Vector3(clampf(hit[0], -1.0, 1.0), 0.65, clampf(hit[1], -2.45, 2.45))
+	CrashFx.apply_hit(car.get_child(0) as Node3D, at, clampf(hit[2], 0.0, 48.0))
+	return true
+
+
+## Draws queued hits, repairs cars the server has repaired, and keeps the cosmetic layer from guessing.
+func _sync_damage(cid: int, car: Node3D, row: Dictionary) -> void:
+	var model := car.get_child(0) as Node3D
+	var damaged := int(row.get("dmg", 0)) > 0
+	if _wrecks.has(cid):
+		car.position = Vector3(float(row.get("x", 0.0)), float(row.get("y", 0.0)), float(row.get("z", 0.0)))
+		car.rotation.y = float(row.get("yaw", 0.0))
+		for hit: Array in _wrecks[cid]:
+			if damaged and _dent(car, hit):
+				var sound: AudioStreamPlayer3D = model.get_meta("crash")["audio"]
+				if sound:
+					sound.stop()   # old news: no crunch on arrival
+		_wrecks.erase(cid)
+	elif not damaged and model.has_meta("crash") and CrashFx.damage_of(model) > 0.0:
+		CrashFx.reset(model)
+
+
+## A "tumble" event: the server has thrown a player (bail / windshield) or a car floored them.
+func tumble(msg: Dictionary) -> void:
+	var pid := int(msg.get("id", 0))
+	if not avatars.has(pid):
+		return
+	var at := Vector3(float(msg.get("x", 0.0)), float(msg.get("y", 0.0)), float(msg.get("z", 0.0)))
+	var vel := Vector3(float(msg.get("vx", 0.0)), 0.0, float(msg.get("vz", 0.0)))
+	var seconds := float(msg.get("time", 2.0))
+	if not at.is_finite() or not vel.is_finite() or not is_finite(seconds):
+		return
+	var cid := int(_meta[pid]["car"])
+	if str(msg.get("kind", "")) == "eject" and cars.has(cid):
+		CrashFx._burst_windshield((cars[cid] as Node3D).get_child(0) as Node3D)
+	_meta[pid]["car"] = 0
+	_meta[pid]["tumble"] = true
+	if _seated_in.has(pid):
+		_unseat(pid)
+	var root: Node3D = avatars[pid]
+	root.position = at
+	if pid == my_id:
+		_local_pos = at
+		_was_in_car = false
+	_tracks.erase(pid)
+	_push(_tracks, pid, _now(), {"x": at.x, "y": at.y, "z": at.z})
+	var dir := vel.normalized() if vel.length() > 0.1 else Vector3.FORWARD
+	var model: Node3D = root.get_node_or_null("Model")
+	if model:
+		model.rotation.y = atan2(-dir.x, -dir.z)
+	if fx:
+		fx.stand_up(pid)
+		fx.knock_down(pid, at - dir, clampf(vel.length(), 1.0, 22.0), clampf(seconds, 0.5, 5.0))
+
+
+## A "hit" event on me: the screen jolts with it.
+func note_hit(msg: Dictionary) -> void:
+	if int(msg.get("id", 0)) == my_id and cam_rig != null:
+		cam_rig.add_kick(0.02, minf(0.15, float(msg.get("dmg", 0)) * 0.004))
+
+
+## True while the server is moving me and ignoring input.
+func tumbling() -> bool:
+	return bool(_meta.get(my_id, {}).get("tumble", false))
 
 
 func _push(store: Dictionary, id: int, t: float, d: Dictionary) -> void:
@@ -461,6 +572,13 @@ func _update_local(delta: float, lc: int) -> void:
 		_local_pos = root.position
 		_local_speed = absf(float((cars[lc] as Node3D).get_meta("speed", 0.0)))
 		_was_in_car = true
+		return
+	if tumbling():   # thrown: the server moves me, the ragdoll is only looks
+		var thrown := _sample(buf, _now() - interp_delay)
+		if not thrown.is_empty():
+			_local_pos = thrown["p"]
+		root.position = _local_pos
+		_local_speed = 0.0
 		return
 	var server_pos := _local_pos
 	if not buf.is_empty():

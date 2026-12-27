@@ -57,7 +57,7 @@ const BUMP_SPEED := 2.0       # below: flinch + step aside
 const RAGDOLL_SPEED := 6.0    # above: knocked down (articulated ragdoll when a slot is free)
 const MAX_RAGDOLLS := 6
 const RAGDOLL_RANGE := 70.0   # beyond this from the player a fallen ped just gets up
-const RISE_TIME := 0.7
+const RISE_TIME := 0.7       ## plain fall; a ragdolled body takes Ragdoll.GETUP_TIME
 const HARASS_WINDOW_MSEC := 40000
 var _cs: CollisionShape3D
 var _rag: Ragdoll = null
@@ -70,6 +70,7 @@ var _say_ok_msec := 0
 var _far_t := 0.0
 var _rise_from := 0.0
 var _rise_y := 0.0
+var _rise_len := RISE_TIME
 const FAR_SIM := 40.0          # metres from the camera beyond which a calm walker is simulated coarsely
 const FAR_EVERY := 4           # physics ticks per step when far
 var _far := false
@@ -167,16 +168,20 @@ func take_hit(damage: float, kind: String, dir: Vector3) -> bool:
 	if severe:
 		var launch := Vector3.ZERO
 		var spin := Vector3.ZERO
+		var height := 1.45 if kind != "gun" else 1.25   # where the blow lands: high ones throw the head back
 		if kind == "vehicle":
 			launch = veh * 0.55
 			if launch.length() > 8.0:
 				launch = launch.normalized() * 8.0
 			launch.y = clampf(rel * 0.25, 1.5, 3.0)
-			spin = Vector3(flat.z, 0.0, -flat.x) * clampf(rel * 0.5, 2.0, 6.0)
+			height = 0.55   # bumper: the legs go first
+			# caught off-centre by the car: spun round as well as thrown
+			var side := veh.normalized().cross(flat).y if rel > 0.1 else 0.0
+			spin = Vector3.UP * clampf(side * 6.0 + randf_range(-1.0, 1.0), -4.0, 4.0)
 		else:
 			launch = flat * clampf(damage * 0.05, 0.8, 2.5)
 			launch.y = 0.5
-		_go_down(launch, spin, kind != "gun")
+		_go_down(launch, spin, kind != "gun", height)
 		if kind == "vehicle":
 			velocity = Vector3.ZERO if _rag != null else Vector3(launch.x, 2.0, launch.z) * 0.5
 	elif kind == "vehicle" and rel < BUMP_SPEED:
@@ -286,7 +291,7 @@ func say_line(text: String, subtitle := true) -> void:
 		_bark_t = recording.get_length() + 0.15
 
 
-func _go_down(launch := Vector3.ZERO, spin := Vector3.ZERO, allow_ragdoll := false) -> void:
+func _go_down(launch := Vector3.ZERO, spin := Vector3.ZERO, allow_ragdoll := false, height := -1.0) -> void:
 	state = "down"
 	knockouts += 1
 	_hit_t = DOWN_TIME
@@ -297,7 +302,7 @@ func _go_down(launch := Vector3.ZERO, spin := Vector3.ZERO, allow_ragdoll := fal
 	if allow_ragdoll and role == "ped" and is_inside_tree() and Ragdoll.live_count(get_tree()) < MAX_RAGDOLLS:
 		var pl := get_tree().get_first_node_in_group("player") as Node3D
 		if pl == null or pl.global_position.distance_to(global_position) < RAGDOLL_RANGE:
-			_rag = Ragdoll.start(model, launch, spin)
+			_rag = Ragdoll.start(model, launch, spin, Ragdoll.MAX_SPEED, height)
 	if _rag != null:
 		_cs.set_deferred("disabled", true)  # the bodies lie where the ragdoll lands; the capsule follows its torso
 		velocity = Vector3.ZERO
@@ -353,17 +358,20 @@ func _try_get_up(delta: float) -> void:
 				_clear_wait += delta
 				if _clear_wait < 8.0:
 					return  # something (a car, a wall) is over us: wait
+	_rise_len = RISE_TIME
 	if _rag != null:
-		_rag.finish()
+		var yaw := _rag.get_up_yaw()
+		_rag.finish()   # blends from the lying pose to standing
 		_rag = null
 		_cs.disabled = false
 		global_position = spot
 		reset_physics_interpolation()
-		model.rotation.x = -0.9
+		model.rotation = Vector3(0.0, yaw - global_rotation.y, 0.0)
 		model.position.y = 0.0
+		_rise_len = Ragdoll.GETUP_TIME
 	velocity = Vector3.ZERO
 	state = "rising"
-	_hit_t = RISE_TIME
+	_hit_t = _rise_len
 	_rise_from = model.rotation.x
 	_rise_y = model.position.y
 	if _stars:
@@ -434,9 +442,10 @@ func distract(src: Node3D, lure: Vector3, duration: float) -> void:
 func reset_state() -> void:
 	PedSocial.stop(self)
 	if _rag != null and is_instance_valid(_rag):
-		_rag.finish()
+		_rag.finish(false)
 		_rag = null
 		_cs.disabled = false
+	Ragdoll.stop_get_up(model)
 	state = "walk" if (role == "ped" and (patrol.size() > 1 or ambient)) else "idle"
 	_label.text = display_name
 	model.rotation.x = 0.0
@@ -525,7 +534,7 @@ func _physics_process(delta: float) -> void:
 				_try_get_up(delta)
 		"rising":
 			_hit_t -= delta
-			var k := clampf(_hit_t / RISE_TIME, 0.0, 1.0)
+			var k := clampf(_hit_t / _rise_len, 0.0, 1.0)
 			model.rotation.x = _rise_from * k * k
 			model.position.y = _rise_y * k
 			velocity.x = 0.0

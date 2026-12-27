@@ -96,7 +96,8 @@ func _draw() -> void:
 			draw_colored_polygon(pts, GOLD if i < heat else Color(0, 0, 0, 0.55))
 	var help: Array = [["Tab", "Weapons"], ["Click", "Attack"], ["R", "Reload"], ["F", "Shove"]]
 	if car:
-		help = [["E", "Exit vehicle"]]
+		var fast: bool = view.cars.has(car) and absf(float(view.cars[car].get_meta("speed", 0.0))) > 6.0
+		help = [["E", "Bail out" if fast else "Exit vehicle"], ["Space", "Handbrake"]]
 	elif city.can_deliver(pos):
 		help = [["E", "Deliver parcel" if city.destination >= 0 else "Take courier job  +$40"]]
 		if view.nearest_car_id():

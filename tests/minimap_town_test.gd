@@ -55,7 +55,7 @@ func _geometry() -> void:
 	_check(HO.clip_rect(Rect2(0, 0, 10, 10), rect).size == Vector2.ZERO, "clip_rect of offscreen rect is empty")
 	# road / water / bridge geometry from TownLayout
 	var world = HO.world_rect()
-	_check(world.size == Vector2(TownLayout.X_MAX - TownLayout.X_MIN, 196), "world rect is %s" % world.size)
+	_check(world.size == Vector2(SouthMetro.STC.end.x - TownLayout.X_MIN, SouthMetro.METRO.end.y - TownLayout.Z_MIN), "world rect is %s" % world.size)
 	var roads = HO.road_rects()
 	var benton_found := false
 	for r: Rect2 in roads:
@@ -135,7 +135,7 @@ func _run() -> void:
 	for i in 4:
 		await process_frame
 	var mm: Node = game.get_node_or_null("MapMarkers")
-	_check(mm != null and mm.landmark_markers.size() == 6, "3D landmark markers exist (6)")
+	_check(mm != null and mm.landmark_markers.size() == 9, "3D landmark markers exist (9)")
 	var missions: Node = root.get_node("Missions")
 	var overlay = game.hud.overlay
 	var spots := {

@@ -289,7 +289,15 @@ func _flush() -> void:
 
 
 # ================================================================ nature
+## Trees planted by the old edge scatter must not stand in US 10, which now leaves town going south.
+func _off_highway(p: Vector3) -> Vector3:
+	if p.z > TownLayout.SOUTH_RIVER_Z - 8.0 and absf(p.x - SouthMetro.HWY_X) < 8.0:
+		p.x = SouthMetro.HWY_X + (11.0 if p.x >= SouthMetro.HWY_X else -11.0)
+	return p
+
+
 func pine(p: Vector3, s: float, collide := true) -> void:
+	p = _off_highway(p)
 	var needle: Color = PINE[_rng.randi() % PINE.size()]
 	up("cyl", WOOD_D, p, 0.34 * s, 1.0 * s, 0)
 	for i in 4:
@@ -305,6 +313,7 @@ func pine(p: Vector3, s: float, collide := true) -> void:
 
 
 func birch(p: Vector3, s: float, collide := true) -> void:
+	p = _off_highway(p)
 	var bark := Color(0.82, 0.8, 0.76)
 	for t in _rng.randi_range(1, 2):
 		var lean := Vector3(_rng.randf_range(-0.5, 0.5), 0, _rng.randf_range(-0.5, 0.5)) * float(t + 1) * 0.6

@@ -43,6 +43,23 @@ const STYLE_PARAMS := {
 		"traction_use": 1.3, "gears": [0.2, 0.4, 0.62, 1.0], "seat_y": 0.52,
 		"pitch_gain": 0.0042, "roll_gain": 0.0034,
 	},
+	# the Blender-built fleet (GlbCars): everyday cars
+	"metro": {"max_speed": 36.0, "accel": 9.5, "brake": 42.0, "turn_rate": 2.25, "high_speed_turn": 0.5, "mass": 1300.0, "grip": 3.2, "rear_grip": 3.5},
+	"regent": {"max_speed": 40.0, "accel": 8.5, "brake": 36.0, "turn_rate": 1.85, "high_speed_turn": 0.42, "mass": 1950.0, "grip": 2.8, "rear_grip": 3.1, "roll_gain": 0.0034},
+	"pico": {"max_speed": 30.0, "accel": 8.0, "brake": 40.0, "turn_rate": 2.55, "high_speed_turn": 0.55, "mass": 1000.0, "grip": 3.3, "rear_grip": 3.4},
+	"taxi": {"max_speed": 34.0, "accel": 8.5, "brake": 40.0, "turn_rate": 2.1, "mass": 1650.0},
+	# pickups
+	"hauler": {"max_speed": 35.0, "accel": 9.0, "brake": 34.0, "turn_rate": 1.75, "high_speed_turn": 0.45, "mass": 2500.0, "grip": 2.6, "rear_grip": 2.5, "roll_gain": 0.0036},
+	"rancher": {"max_speed": 29.0, "accel": 6.5, "brake": 28.0, "turn_rate": 1.8, "mass": 2100.0, "grip": 2.4, "rear_grip": 2.2, "roll_gain": 0.0038, "pitch_gain": 0.004},
+	"dune": {"max_speed": 37.0, "accel": 10.5, "brake": 34.0, "turn_rate": 2.0, "mass": 2200.0, "grip": 2.3, "rear_grip": 2.3, "roll_gain": 0.0042, "pitch_gain": 0.0046},
+	# supercars (low seats)
+	"vespera": {"voice": "gt", "seat_y": 0.4, "max_speed": 62.0, "accel": 16.0, "brake": 60.0, "drag": 1.6, "turn_rate": 2.3, "high_speed_turn": 0.3, "mass": 1400.0, "grip": 2.3, "rear_grip": 2.5, "downforce": 0.9, "traction_use": 1.35, "gears": [0.13, 0.26, 0.41, 0.57, 0.76, 1.0]},
+	"halcyon": {"voice": "gt", "seat_y": 0.4, "max_speed": 52.0, "accel": 13.5, "brake": 52.0, "turn_rate": 2.35, "high_speed_turn": 0.36, "mass": 1500.0, "grip": 2.4, "rear_grip": 2.55, "downforce": 0.4, "traction_use": 1.2, "gears": [0.17, 0.34, 0.54, 0.76, 1.0]},
+	"apex": {"voice": "gt", "seat_y": 0.4, "max_speed": 68.0, "accel": 18.0, "brake": 66.0, "drag": 1.5, "turn_rate": 2.4, "high_speed_turn": 0.28, "mass": 1250.0, "grip": 2.5, "rear_grip": 2.6, "downforce": 1.3, "traction_use": 1.5, "gears": [0.12, 0.24, 0.38, 0.53, 0.7, 0.85, 1.0]},
+	# vans and the SUV
+	"summit": {"max_speed": 34.0, "accel": 8.5, "brake": 34.0, "turn_rate": 1.85, "mass": 2300.0, "grip": 2.7, "rear_grip": 2.9, "roll_gain": 0.0038},
+	"nestor": {"max_speed": 31.0, "accel": 7.0, "brake": 34.0, "turn_rate": 1.9, "mass": 2000.0, "roll_gain": 0.0036},
+	"courier": {"max_speed": 28.0, "accel": 6.0, "brake": 30.0, "turn_rate": 1.7, "high_speed_turn": 0.45, "mass": 2600.0, "grip": 2.6, "rear_grip": 2.7, "roll_gain": 0.004},
 }
 var driver: Node = null
 var player_driven := false
@@ -115,6 +132,8 @@ func _ready() -> void:
 	params = GameConfig.CAR.merged(BASE_PHYSICS, true)
 	if STYLE_PARAMS.has(style):
 		params = params.merged(STYLE_PARAMS[style], true)
+	if display_name == "Sedan" and GlbCars.has(style):
+		display_name = GlbCars.INFO[style][0]
 	add_to_group("vehicles")
 	_build()
 	set_radio_display(RadioPlayer.display_text)
@@ -147,11 +166,12 @@ func _build() -> void:
 	_engine.max_distance = 60.0
 	_engine.unit_size = 8.0
 	add_child(_engine)
-	_wheels = model.find_children("Wheel", "Node3D", true, false)
+	_wheels = model.find_children("Wheel*", "Node3D", true, false)
 	_steer_pivots = model.find_children("SteerPivot*", "Node3D", true, false)
 	_collect_lamps()
 	StaticMerge.trim_vehicle(model)
-	StaticMerge.proxy_vehicle(model, "%s|%s|%s|%s" % [get_script().resource_path, style, body_color.to_html(), get("kind")])
+	model.set_meta("proxy_key", "%s|%s|%s|%s" % [get_script().resource_path, style, body_color.to_html(), get("kind")])
+	StaticMerge.proxy_vehicle(model, str(model.get_meta("proxy_key")))   # CrashFx.reset rebuilds it
 	var readout := model.find_child("RadioLabel", true, false) as Label3D
 	if readout != null:
 		readout.visibility_range_end = 12.0
@@ -313,6 +333,7 @@ func _physics_process(delta: float) -> void:
 ## Crash detail (dents, glass, sparks, debris): see CrashFx. Damage 0..1 persists in meta "crash_damage".
 func _crash_hook(pre_speed: float) -> void:
 	CrashFx.on_step(self, pre_speed)
+	CrashFx.tick(self, get_physics_process_delta_time())
 
 
 func _integrate(delta: float) -> void:
@@ -657,6 +678,7 @@ func find_exit_point(radius := 0.4, side := -1.0) -> Vector3:
 
 
 func reset_to_road() -> void:
+	CrashFx.reset(self)
 	if graph == null:
 		global_transform = home_transform
 		reset_physics_interpolation()
@@ -675,6 +697,7 @@ func reset_to_road() -> void:
 
 
 func reset_home() -> void:
+	CrashFx.reset(self)
 	global_transform = home_transform
 	reset_physics_interpolation()
 	speed = 0.0

@@ -23,6 +23,8 @@ var _save_t := 0.0
 var _fs_check: CheckButton
 var _res_opt: OptionButton
 var _syncing := false
+var _preset_opt: OptionButton
+var _quality := {}   # settings key -> its control on the Graphics page
 var current_tab := 0
 
 
@@ -215,13 +217,7 @@ func _check(page: Control, caption: String, key: String, on_change := Callable()
 
 
 func _option(page: Control, caption: String, key: String, names: Array, on_change := Callable()) -> OptionButton:
-	var r := _row(page, caption)
-	var o := OptionButton.new()
-	for n in names:
-		o.add_item(str(n))
-	o.selected = int(GameSettings.get_value(key))
-	o.custom_minimum_size = Vector2(220, 40)
-	r.add_child(o)
+	var o := _row_options(page, caption, names, int(GameSettings.get_value(key)))
 	o.item_selected.connect(func(i: int) -> void:
 		if _syncing:
 			return
@@ -229,6 +225,17 @@ func _option(page: Control, caption: String, key: String, names: Array, on_chang
 		if on_change.is_valid():
 			on_change.call()
 		_mark())
+	return o
+
+
+func _row_options(page: Control, caption: String, names: Array, selected: int) -> OptionButton:
+	var r := _row(page, caption)
+	var o := OptionButton.new()
+	for n in names:
+		o.add_item(str(n))
+	o.selected = selected
+	o.custom_minimum_size = Vector2(220, 40)
+	r.add_child(o)
 	return o
 
 
@@ -267,11 +274,43 @@ func _build_graphics(p: Control) -> void:
 		UiKit.sfx(c, "ok")
 		_mark())
 	_note(p, "Dithered, hazy, low-res 3D with a winter colour grade. Off gives clean modern rendering.")
-	_option(p, "Anti-aliasing (MSAA)", "msaa", GameSettings.MSAA_NAMES, func() -> void: GameSettings.apply_graphics(get_tree()))
-	_slider(p, "Render scale", "render_scale", 0.5, 1.0, 0.05, _pct, func() -> void: GameSettings.reapply_scale(get_tree()))
-	_note(p, "Lower render scale draws the 3D world at reduced resolution (HUD stays sharp). The retro look already caps it on tall screens.")
+	_preset_opt = _row_options(p, "Quality preset", GameSettings.PRESET_NAMES, GameSettings.preset())
+	_preset_opt.set_item_disabled(GameSettings.PRESETS.size(), true)
+	_preset_opt.item_selected.connect(func(i: int) -> void:
+		if _syncing:
+			return
+		GameSettings.set_preset(i)
+		GameSettings.apply_graphics(get_tree())
+		_sync_graphics()
+		_mark())
+	var apply := func() -> void:
+		GameSettings.apply_graphics(get_tree())
+		_preset_opt.selected = GameSettings.preset()
+	_quality = {
+		"msaa": _option(p, "Anti-aliasing (MSAA)", "msaa", GameSettings.MSAA_NAMES, apply),
+		"render_scale": _slider(p, "Render scale", "render_scale", 0.5, 1.0, 0.05, _pct, apply),
+		"shadows": _option(p, "Shadows", "shadows", GameSettings.SHADOW_NAMES, apply),
+		"draw_distance": _option(p, "Draw distance", "draw_distance", GameSettings.DISTANCE_NAMES, apply),
+		"texture_quality": _option(p, "Texture quality", "texture_quality", GameSettings.TEXTURE_NAMES, apply),
+	}
+	_note(p, "Medium is the default. Lower render scale draws the 3D world at reduced resolution (HUD stays sharp); the retro look already caps it on tall screens. Texture quality sets sharpness and anisotropic filtering.")
 	if not GameSettings.is_web():
 		_check(p, "V-Sync", "vsync", func() -> void: GameSettings.apply_graphics(get_tree()))
+	_option(p, "Frame rate cap", "fps_cap", GameSettings.FPS_NAMES, func() -> void: GameSettings.apply_graphics(get_tree()))
+
+
+## Shows the values a preset just wrote.
+func _sync_graphics() -> void:
+	_syncing = true
+	for key: String in _quality:
+		var c: Control = _quality[key]
+		if c is OptionButton:
+			(c as OptionButton).selected = int(GameSettings.get_value(key))
+		else:
+			(c as HSlider).value = float(GameSettings.get_value(key))
+			(c.get_parent().get_child(c.get_index() + 1) as Label).text = _pct((c as HSlider).value)
+	_preset_opt.selected = GameSettings.preset()
+	_syncing = false
 
 
 func _build_display(p: Control) -> void:

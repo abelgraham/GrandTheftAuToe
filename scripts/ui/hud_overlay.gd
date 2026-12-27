@@ -307,7 +307,7 @@ func _interior_id() -> String:
 
 # ------------------------------------------------------------ minimap
 ## North-up, player-centred. The window shows ZOOM_HALF[zoom_index] metres each side of the
-## player (the world is 816 m wide, so it scrolls); `[` and `]` zoom, M toggles the legend.
+## player (the world is 816 m wide, so it scrolls); `[` and `]` zoom, L toggles the legend, M opens the full map.
 ## Everything below that is static is pure geometry shared with tests/minimap_town_test.gd.
 const ZOOM_HALF := [55.0, 90.0, 160.0, 300.0]   # the last one is the St. Cloud to Rockville overview
 const LABEL_MAX_HALF := 90.0                      # place names are hidden when zoomed out (they overlap)
@@ -436,6 +436,8 @@ static func road_rects() -> Array[Rect2]:
 		out.append(Rect2(90.0, z - w * 0.5, TownLayout.RIVER_X0 - 90.0, w))
 		out.append(Rect2(TownLayout.RIVER_X1, z - w * 0.5, TownLayout.EAST_END_X + 5.0 - TownLayout.RIVER_X1, w))
 	out.append(Rect2(TownLayout.BENTON_X - w * 0.5, TownLayout.BENTON_Z0, w, TownLayout.BENTON_Z1 - TownLayout.BENTON_Z0))
+	out.append_array(SouthMetro.road_rects())
+	out.append_array(SouthMetro.runway_rects())
 	return out
 
 
@@ -444,6 +446,7 @@ static func water_rects() -> Array[Rect2]:
 	var out: Array[Rect2] = []
 	out.append(Rect2(TownLayout.RIVER_X0, TownLayout.Z_MIN, TownLayout.RIVER_X1 - TownLayout.RIVER_X0, TownLayout.Z_MAX - TownLayout.Z_MIN))
 	out.append(Rect2(TownLayout.X_MIN, TownLayout.SOUTH_RIVER_Z, TownLayout.RIVER_X1 - TownLayout.X_MIN, TownLayout.Z_MAX - TownLayout.SOUTH_RIVER_Z))
+	out.append_array(SouthMetro.water_rects())
 	return out
 
 
@@ -675,6 +678,9 @@ func _draw_landmark(lm: Dictionary, ctr: Vector3, half: float, rect: Rect2, sc: 
 		"shop":
 			_square_icon(p, 2.8 * sc, Color(0.95, 0.5, 0.75), inner)
 			label = lm["name"] if lm["id"] != "stoneys" else "STONEY'S"
+		"air", "place":
+			_square_icon(p, 3.0 * sc, lm.get("color", Color(0.85, 0.88, 0.95)), inner)
+			label = lm["name"]
 		"stop":
 			_square_icon(p, 2.8 * sc, Color(0.95, 0.75, 0.3), inner)
 			label = lm["name"]
@@ -713,12 +719,12 @@ func _draw_legend(lay: Dictionary, font: Font) -> void:
 		var it: Array = LEGEND_ITEMS[i]
 		draw_rect(Rect2(lx, ly - sw - 0.5, sw, sw), it[1])
 		draw_string(font, Vector2(lx + sw + 3.0, ly), it[0], HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(1, 1, 1))
-	_text(font, Vector2(lg.position.x, lg.position.y - 4.0), "M key   [ ] zoom", int(roundf(11.0 * sc)), Color(1, 1, 1, 0.95), ms, HORIZONTAL_ALIGNMENT_RIGHT)
+	_text(font, Vector2(lg.position.x, lg.position.y - 4.0), "M map   L legend   [ ] zoom", int(roundf(11.0 * sc)), Color(1, 1, 1, 0.95), ms, HORIZONTAL_ALIGNMENT_RIGHT)
 
 
 func _unhandled_key_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo:
-		if event.keycode == KEY_M:
+		if event.keycode == KEY_L:
 			show_legend = not show_legend
 			show_labels = show_legend
 		elif event.keycode == KEY_BRACKETLEFT:
