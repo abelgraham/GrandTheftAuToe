@@ -90,13 +90,22 @@ static func apply_hit(v: Node3D, local_point: Vector3, impact: float) -> float:
 	var def: Dictionary = st["def"]
 	for mi: MeshInstance3D in st["body"]:
 		var o: Transform3D = st["orig"][mi]
-		var p: Vector3 = o.origin
-		var w := clampf(1.0 - p.distance_to(local_point) / reach, 0.0, 1.0) * clampf(s * 1.3, 0.0, 1.0)
-		if w <= 0.0:
-			continue
+		# where the part really is: many are modelled with their position in the vertices, origin at zero
+		var box := o * mi.mesh.get_aabb()
+		var p := box.get_center()
+		# distance to the part's surface, not its middle, so long bumpers and grilles are reached end to end
+		var near := local_point.clamp(box.position, box.end)
+		near.y = lerpf(near.y, p.y, 0.7)
+		var w := clampf(1.0 - near.distance_to(local_point) / reach, 0.0, 1.0) * clampf(s * 1.5, 0.0, 1.0)
 		var d: Vector4 = def.get(mi, Vector4.ZERO)   # xyz = push, w = crumple amount
 		var ax := absf(inward.x) > absf(inward.z)
 		var seed_f := fposmod(p.x * 7.3 + p.z * 3.1, 1.0) - 0.5
+		# the end that was hit folds in: everything on that nose or tail shoves back, more the closer it is
+		var nose := p.z * local_point.z > 0.0 and absf(p.z) > 1.7 and absf(local_point.z) > 1.7
+		if nose:
+			w = maxf(w, clampf(s * 0.8, 0.0, 0.8))
+		if w <= 0.0:
+			continue
 		var push := inward * w * 0.46
 		var hood := p.y > 0.8 and p.y < 1.2 and absf(p.z) > 0.8 and (p.z < 0.0) == front
 		var bumper := absf(p.z) > 2.2 and p.y < 0.62 and (p.z < 0.0) == front
@@ -111,6 +120,14 @@ static func apply_hit(v: Node3D, local_point: Vector3, impact: float) -> float:
 			mi.set_meta("crash_gone", true)
 			_spawn_debris(v, mi, inward)
 			mi.visible = false
+		elif nose and dmg > 0.55 and w > 0.35 and mi.visible and box.size.x < 1.0 and box.size.y < 0.3 and p.y < 0.85 and mi.get_meta("crash_gone", false) == false:
+			if fposmod(p.x * 13.7 + p.y * 5.3 + p.z * 2.9, 1.0) < dmg - 0.35:
+				mi.set_meta("crash_gone", true)
+				_spawn_debris(v, mi, inward)   # grille slats, badges, lamp bezels
+				mi.visible = false
+			else:
+				mi.position += Vector3(0, -0.06 * dmg, 0)
+				mi.rotate_z((0.5 if p.x >= 0.0 else -0.5) * dmg * 0.6)
 		elif p.y > 0.95 and absf(p.x) > 0.9 and absf(p.x - local_point.x) < 0.7 and absf(p.z - local_point.z) < 1.0 and mi.visible and w > 0.4:
 			mi.set_meta("crash_gone", true)
 			_spawn_debris(v, mi, inward)   # side mirror
@@ -216,6 +233,8 @@ static func _pose(mi: MeshInstance3D, o: Transform3D, d: Vector4, _ax: bool, bum
 	if bumper:
 		bend = Basis.from_euler(Vector3(0.1 * d.w, 0.0, (0.35 if seed_f > 0 else -0.5) * d.w))   # one end hangs low
 	t.basis = bend * b
+	var c := mi.mesh.get_aabb().get_center()
+	t.origin += o.basis * c - t.basis * c
 	mi.transform = t
 
 

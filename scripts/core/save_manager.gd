@@ -6,6 +6,7 @@ const PATH := "user://save.json"
 var spawn: Vector3 = GameConfig.LOC["safehouse"]
 var last_error := ""
 var arsenal := {}  # owned gun id -> ammo; fists are implicit
+var flags := {}    # one-off story flags
 var weight := 0.0   # 0..GameConfig.WEIGHT_MAX; saves written before this existed load as 0
 
 
@@ -28,6 +29,7 @@ func save_game(spawn_pos: Vector3 = spawn) -> bool:
 		"completed": Missions.completed.keys(),
 		"spawn": [spawn.x, spawn.y, spawn.z],
 		"arsenal": state["arsenal"],
+		"flags": flags,
 		"weight": state["weight"],
 		"tills": Economy.tills,
 		"bank": [Economy.bank_stock, Economy.bank_heists],
@@ -96,11 +98,13 @@ func load_game() -> bool:
 	Missions.completed.clear()
 	for id in d.get("completed", []):
 		Missions.completed[str(id)] = true
+	var fl: Variant = d.get("flags", {})
+	flags = (fl as Dictionary).duplicate() if fl is Dictionary else {}
 	arsenal.clear()
 	var ars: Variant = d.get("arsenal", {})
 	if typeof(ars) == TYPE_DICTIONARY:
 		for k in (ars as Dictionary):
-			if Weapons.is_gun(str(k)) and ars[k] is float:
+			if Weapons.is_item(str(k)) and ars[k] is float:
 				arsenal[str(k)] = clampi(int(ars[k]), 0, int(Weapons.DEFS[k]["cap"]))
 	weight = clampf(float(d.get("weight", 0.0)), 0.0, GameConfig.WEIGHT_MAX) if typeof(d.get("weight", 0.0)) == TYPE_FLOAT else 0.0
 	var arr: Array = sp

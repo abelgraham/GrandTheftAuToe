@@ -201,6 +201,39 @@ static func build(id: String) -> MeshInstance3D:
 			for k in 2:  # steam puffs
 				CharacterBuilder.mesh(root, CharacterBuilder.sphere(0.035 - k * 0.008), Vector3(-0.02 + k * 0.04, 0.25 + k * 0.05, -0.06 - k * 0.04), steam)
 			muzzle_z = -0.64
+		"hockey_stick":
+			var tape := _mat("tape", Color(0.08, 0.08, 0.09), 0.9)
+			_b(root, Vector3(0.03, 0.045, 1.1), Vector3(0, 0, -0.42), wood)              # shaft
+			_b(root, Vector3(0.036, 0.052, 0.14), Vector3(0, 0, 0.06), knit)             # grip tape
+			_b(root, Vector3(0.026, 0.12, 0.09), Vector3(0, -0.04, -0.98), wood, Vector3(0.5, 0, 0))   # heel
+			_b(root, Vector3(0.022, 0.075, 0.3), Vector3(0, -0.09, -1.1), tape)           # taped blade
+			_b(root, Vector3(0.032, 0.048, 0.05), Vector3(0, 0, -0.6), red)               # team stripe
+			muzzle_z = -1.2
+		"opener_rifle":
+			_b(root, Vector3(0.055, 0.12, 0.32), Vector3(0, -0.04, 0.3), wood, Vector3(0.14, 0, 0))   # stock
+			_b(root, Vector3(0.05, 0.075, 0.5), Vector3(0, 0.005, -0.08), wood)           # fore-end
+			_b(root, Vector3(0.06, 0.07, 0.2), Vector3(0, 0.04, 0.0), dark)               # receiver
+			_tube(root, 0.018, 0.82, Vector3(0, 0.055, -0.55), steel)                     # barrel
+			_tube(root, 0.032, 0.24, Vector3(0, 0.13, -0.05), dark)                       # scope
+			_ring(root, 0.026, 0.042, Vector3(0, 0.13, -0.18), dark)
+			_ring(root, 0.022, 0.036, Vector3(0, 0.13, 0.08), dark)
+			_b(root, Vector3(0.012, 0.035, 0.02), Vector3(0, 0.095, -0.05), dark)
+			_b(root, Vector3(0.014, 0.05, 0.09), Vector3(0.04, 0.05, 0.06), steel)        # bolt handle
+			_b(root, Vector3(0.058, 0.03, 0.06), Vector3(0, 0.02, -0.34), red)            # blaze-orange band
+			_swivel(root, -0.08, 0.36, steel)
+			_c(root, 0.018, 0.022, 0.05, Vector3(0, 0.055, -0.98), cork, Vector3(PI / 2.0, 0, 0))
+			muzzle_z = -1.0
+		"tot_mortar":
+			var olive := body
+			_tube(root, 0.085, 0.62, Vector3(0, 0.07, -0.22), olive)                      # fat tube
+			_ring(root, 0.072, 0.105, Vector3(0, 0.07, -0.53), dark)
+			_ring(root, 0.072, 0.1, Vector3(0, 0.07, 0.09), dark)
+			_b(root, Vector3(0.06, 0.15, 0.07), Vector3(0, -0.08, 0.03), grip, Vector3(-0.2, 0, 0))
+			_b(root, Vector3(0.05, 0.12, 0.05), Vector3(0, -0.05, -0.25), grip)           # front grip
+			_b(root, Vector3(0.05, 0.09, 0.05), Vector3(0.11, 0.13, -0.12), dark)         # sight
+			_b(root, Vector3(0.19, 0.03, 0.08), Vector3(0, 0.07, -0.12), red)             # warning stripe
+			CharacterBuilder.mesh(root, CharacterBuilder.cyl(0.06, 0.06, 0.08, 8), Vector3(0, 0.07, -0.55), ShapeKit.tmat("wtot", Color(0.78, 0.52, 0.2), ShapeKit.weave(), Vector3(6, 6, 6), 0.9), Vector3(PI / 2.0, 0, 0))
+			muzzle_z = -0.6
 		_:
 			_b(root, Vector3(0.08, 0.1, 0.34), Vector3(0, 0, -0.16), body)
 	var mk := Marker3D.new()

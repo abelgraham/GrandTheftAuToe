@@ -13,11 +13,13 @@ const SHOP_NAME := "Walleye Arms"
 static func catalog() -> Array:
 	var items := []
 	for id in Weapons.ORDER:
-		if not Weapons.is_gun(id):
+		if not Weapons.is_item(id):
 			continue
 		var d: Dictionary = Weapons.DEFS[id]
 		items.append({"id": "gun:" + id, "weapon": id, "kind": "gun", "name": str(d["name"]),
-			"desc": "%s - %d rounds included" % [d["desc"], int(d["pack"])], "price": int(d["price"])})
+			"desc": d["desc"] if d.has("melee") else "%s - %d rounds included" % [d["desc"], int(d["pack"])], "price": int(d["price"])})
+		if d.has("melee"):
+			continue
 		items.append({"id": "ammo:" + id, "weapon": id, "kind": "ammo", "name": "%s ammo" % d["name"],
 			"desc": "+%d rounds (max %d)" % [int(d["pack"]), int(d["cap"])], "price": int(d["pack_price"])})
 	return items

@@ -112,7 +112,7 @@ func _refresh() -> void:
 
 func _all_guns() -> void:
 	for id in Weapons.ORDER:
-		if Weapons.is_gun(id):
+		if Weapons.is_item(id):
 			SaveManager.arsenal[id] = int(Weapons.DEFS[id]["cap"])
 	game.player.equip(Weapons.ORDER[1])
 

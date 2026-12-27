@@ -455,7 +455,7 @@ static func bridge_rects() -> Array[Rect2]:
 
 
 static func world_rect() -> Rect2:
-	return Rect2(TownLayout.X_MIN, TownLayout.Z_MIN, TownLayout.X_MAX - TownLayout.X_MIN, TownLayout.Z_MAX - TownLayout.Z_MIN)
+	return Rect2(TownLayout.X_MIN, TownLayout.Z_MIN, SouthMetro.STC.end.x - TownLayout.X_MIN, SouthMetro.METRO.end.y - TownLayout.Z_MIN)
 
 
 ## Landmarks drawn on the minimap: MapMarkers.landmark_defs() (also the 3D labels) plus the mast.

@@ -99,9 +99,9 @@ static func _roads(wb: Node3D) -> void:
 	wb.add_child(mmi)
 	# road-closed barriers at the new dead ends
 	for z: float in TownLayout.EAST_ROAD_Z:
-		wb._barrier(TownLayout.EAST_END_X + 3.0, z, PI / 2.0)
+		wb._barrier(TownLayout.EAST_END_X + 3.0, z, PI / 2.0) if not is_zero_approx(z) else null   # z = 0 runs on to Sky Central
 	wb._barrier(TownLayout.BENTON_X, TownLayout.BENTON_Z0 - 3.0, 0.0)
-	wb._barrier(TownLayout.BENTON_X, TownLayout.BENTON_Z1 + 3.0, 0.0)
+	# (the south end of Benton Drive carries on as Highway 10: see SouthMetro)
 
 
 # ------------------------------------------------------------------ banks
@@ -124,8 +124,9 @@ static func _banks(wb: Node3D) -> void:
 	# the old south railing (z=68.6) stops at x=95: continue it to the east bank, then a snowbank to the wall
 	_rail_x(wb, 95.0, TownLayout.RIVER_X1 + 0.4, TownLayout.SOUTH_RIVER_Z + 0.6)
 	var berm_x0 := TownLayout.RIVER_X1 + 0.4
-	var berm: StaticBody3D = wb._solid(Vector3((berm_x0 + TownLayout.X_MAX) * 0.5, 0.7, TownLayout.SOUTH_RIVER_Z + 0.6), Vector3(TownLayout.X_MAX - berm_x0, 1.4, 1.6), Color(0.85, 0.89, 0.95), null, 1.0)
-	berm.name = "SouthBerm"
+	for span: Vector2 in [Vector2(berm_x0, SouthMetro.HWY_X - 7.0), Vector2(SouthMetro.HWY_X + 7.0, TownLayout.X_MAX)]:   # Highway 10 passes between
+		var berm: StaticBody3D = wb._solid(Vector3((span.x + span.y) * 0.5, 0.7, TownLayout.SOUTH_RIVER_Z + 0.6), Vector3(span.y - span.x, 1.4, 1.6), Color(0.85, 0.89, 0.95), null, 1.0)
+		berm.name = "SouthBerm"
 
 
 static func _rail_z(wb: Node3D, x: float, z0: float, z1: float) -> void:

@@ -51,6 +51,14 @@ func _ready() -> void:
 	lights.setup(world.graph)
 	_spawn_player_and_dog()
 	player.home_spot = player.global_position
+	for spec in SouthMetro.PARKED:
+		var air := Aircraft.new(spec[0])
+		air.position = spec[1]
+		air.rotation.y = spec[2]
+		add_child(air)
+	var fraud := FraudStory.new()
+	add_child(fraud)
+	fraud.setup(self)
 	_prewarm_police()
 	_spawn_vehicles()
 	# every parked car in the world becomes drivable as the player comes up to it (story only)
@@ -1033,6 +1041,7 @@ func _start_game() -> void:
 		Missions.completed.clear()
 		SaveManager.arsenal.clear()
 		SaveManager.weight = 0.0
+		SaveManager.flags.clear()
 	player.refresh_weight()
 	player.teleport_to(start_pos)
 	dog.place_near(start_pos)

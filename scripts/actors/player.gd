@@ -166,6 +166,14 @@ var _safe_pos := Vector3.INF
 
 
 func _physics_process(delta: float) -> void:
+	if flying != null:
+		global_position = flying.global_position
+		if Input.is_action_just_pressed("interact") and Engine.get_physics_frames() > flying._boarded_frame + 2:
+			leave_aircraft()
+		return
+	if _chute:
+		_chute_fall(delta)
+		return
 	if not input_enabled:
 		_set_aiming(false)
 		return
@@ -296,6 +304,16 @@ func _update_interaction(delta: float) -> void:
 			best = it
 			best_d = d
 			best_score = score
+	for n in get_tree().get_nodes_in_group("aircraft"):
+		var a := n as Aircraft
+		if a.pilot == null and not a.airborne() and global_position.distance_to(a.global_position) < 4.5:
+			var line := "[E] Fly the %s" % a.display_name
+			if line != prompt:
+				prompt = line
+				prompt_changed.emit(line)
+			if Input.is_action_just_pressed("interact"):
+				enter_aircraft(a)
+			return
 	var veh: Vehicle = null
 	if best == null or (best_d > 2.0 and best.id != "job_item"):
 		veh = _nearest_vehicle()
@@ -437,6 +455,61 @@ func carjack(v: Vehicle) -> void:
 	Wanted.commit_crime("carjacking", v.global_position, false, "the driver")
 	Missions.notify("carjacked")
 	enter_vehicle(v)
+
+
+var flying: Aircraft = null
+
+
+func enter_aircraft(a: Aircraft) -> void:
+	flying = a
+	a.board(self)
+	model.visible = false
+	_col.disabled = true
+	velocity = Vector3.ZERO
+	cam_rig.set_target(a, true)
+	target = null
+	prompt = ""
+	prompt_changed.emit("")
+	var up := "Space climbs, Shift descends" if a.kind == "heli" else "Hold W to throttle up, Space to pull up at speed"
+	hint.emit("%s. %s. E to get out." % [a.display_name.capitalize(), up])
+
+
+## Steps out on the ground; in the air it is a parachute, so Aaron lands where he jumped.
+func leave_aircraft() -> void:
+	var a := flying
+	if a == null:
+		return
+	flying = null
+	a.pilot = null
+	var spot := a.door_spot()
+	if a.airborne():
+		_chute = true
+		hint.emit("Parachute. Steer with W, A, S and D.")
+	global_position = spot
+	model.visible = true
+	model.rotation = Vector3(0, a.rotation.y, 0)
+	_col.disabled = false
+	velocity = Vector3.ZERO
+	cam_rig.set_target(self, false)
+	reset_physics_interpolation()
+
+
+var _chute := false
+var _chute_mesh: MeshInstance3D
+
+
+func _chute_fall(delta: float) -> void:
+	if _chute_mesh == null:
+		_chute_mesh = CharacterBuilder.mesh(self, CharacterBuilder.sphere(1.7), Vector3(0, 4.0, 0), CharacterBuilder.mat(Color(0.3, 0.13, 0.48), 0.6))
+		_chute_mesh.scale = Vector3(1.0, 0.45, 1.0)
+	_chute_mesh.visible = true
+	var steer := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
+	var dir := Vector3(steer.x, 0, steer.y).rotated(Vector3.UP, cam_rig.yaw)
+	velocity = dir * 8.0 + Vector3(0, -6.0, 0)
+	move_and_slide()
+	if is_on_floor():
+		_chute = false
+		_chute_mesh.visible = false
 
 
 func enter_vehicle(v: Vehicle) -> void:
@@ -587,6 +660,11 @@ func _vehicle_controls() -> void:
 
 ## Teleports Aaron (used by checkpoints/arrest). Leaves any vehicle.
 func teleport_to(pos: Vector3) -> void:
+	if flying != null:
+		leave_aircraft()
+	_chute = false
+	if _chute_mesh != null:
+		_chute_mesh.visible = false
 	if tumble != null:
 		tumble.cancel()
 	if in_vehicle != null:
@@ -605,7 +683,7 @@ func teleport_to(pos: Vector3) -> void:
 
 # ------------------------------------------------------------------ weapons
 func owns(id: String) -> bool:
-	return id == Weapons.FISTS or (Weapons.is_gun(id) and SaveManager.arsenal.has(id))
+	return id == Weapons.FISTS or (Weapons.is_item(id) and SaveManager.arsenal.has(id))
 
 
 func ammo_of(id: String) -> int:
@@ -620,7 +698,7 @@ func owns_any_gun() -> bool:
 
 
 func grant_weapon(id: String, ammo: int) -> void:
-	if Weapons.is_gun(id):
+	if Weapons.is_item(id):
 		SaveManager.arsenal[id] = int(SaveManager.arsenal.get(id, 0)) + ammo
 
 
@@ -643,7 +721,7 @@ func _refresh_held() -> void:
 	if _held != null and is_instance_valid(_held):
 		_held.queue_free()
 		_held = null
-	if not Weapons.is_gun(weapon_id):
+	if not Weapons.is_item(weapon_id):
 		return
 	_held = WeaponBuilder.build(weapon_id)  # gun model in hand space, see weapon_builder.gd
 	model.add_child(_held)                  # PlayerGun keeps it in the hand each frame
@@ -732,7 +810,9 @@ func attack() -> int:
 	var def: Dictionary = Weapons.DEFS[weapon_id]
 	_attack_cd = float(def["cooldown"])
 	_punch_t = 0.25
-	if not Weapons.is_gun(weapon_id):
+	if weapon_id == "hockey_stick":
+		UbcDriver.play(model, "Sword_Attack", 0.55)
+	elif not Weapons.is_gun(weapon_id):
 		UbcDriver.play(model, "Punch_Cross" if randi() % 2 == 0 else "Punch_Jab")
 	var fwd := facing_forward()
 	var hit := 0
@@ -765,6 +845,13 @@ func attack() -> int:
 		if cop.call("take_hit", float(def["damage"]), "punch", fwd):
 			hit += 1
 			_report_officer(cop)
+	for n in get_tree().get_nodes_in_group("vehicles"):   # a swing that connects dents the panel
+		var car := n as Vehicle
+		var at := car.to_local(global_position + fwd * float(def["range"]) * 0.6 + Vector3(0, 0.8, 0))
+		if absf(at.x) < 1.35 and absf(at.z) < 2.7:
+			CrashFx.apply_hit(car, at.clamp(Vector3(-0.95, 0.4, -2.45), Vector3(0.95, 1.2, 2.45)), 7.0 if weapon_id == "hockey_stick" else 2.5)
+			hit += 1
+			break
 	if hit > 0:   # the punch lands: a thud and a small jolt
 		feel.play("thud", -10.0)
 		if cam_rig != null:
@@ -890,6 +977,11 @@ func _fire_gun(def: Dictionary) -> int:
 			GunFx.impact(fx_parent, end, "body" if _valid_target(col) else "cover", 3 if pellets > 1 else 5)
 	if fx_parent != null:
 		GunFx.muzzle_flash(fx_parent, muzzle + center * 0.6, center, 1.4 if pellets > 1 else 1.0)
+	if first_col is Vehicle:   # corks dent sheet metal
+		var car := first_col as Vehicle
+		CrashFx.apply_hit(car, car.to_local(first_point), minf(9.0, float(def["damage"]) * 0.08))
+	if def.has("blast"):
+		_blast(first_point, float(def["blast"]), float(def["damage"]), dmg_by, fx_parent)
 	var hit := 0
 	var down := false
 	for col in dmg_by:
@@ -921,6 +1013,34 @@ func _fire_gun(def: Dictionary) -> int:
 	last_shot = {"hit": hit > 0, "down": down, "victims": hit, "point": first_point, "assisted": info["assisted"], "idx": _shot_idx}
 	shot_result.emit(last_shot)
 	return hit
+
+
+## The hotdish goes off: everyone close is knocked about, cars are stove in, Aaron too if he is silly.
+func _blast(at: Vector3, radius: float, damage: float, dmg_by: Dictionary, fx_parent: Node3D) -> void:
+	for group in ["pedestrians", "officers"]:
+		for n in get_tree().get_nodes_in_group(group):
+			var t := n as Node3D
+			var d := t.global_position.distance_to(at)
+			if d < radius and _valid_target(t):
+				dmg_by[t] = maxf(float(dmg_by.get(t, 0.0)), damage * (1.0 - 0.6 * d / radius))
+	for n in get_tree().get_nodes_in_group("vehicles"):
+		var car := n as Vehicle
+		var d := car.global_position.distance_to(at)
+		if d < radius + 1.5:
+			var local := car.to_local(at).clamp(Vector3(-0.95, 0.4, -2.45), Vector3(0.95, 1.2, 2.45))
+			CrashFx.apply_hit(car, local, 20.0 * (1.0 - 0.5 * d / (radius + 1.5)))
+			if car.driver == null and not car.traffic:
+				car.speed = 4.0 if car.to_local(at).z > 0.0 else -4.0
+	if fx_parent != null:
+		for k in 5:
+			var off := Vector3(randf_range(-1, 1), randf_range(0.0, 1.2), randf_range(-1, 1))
+			GunFx.muzzle_flash(fx_parent, at + off, Vector3.UP, 5.0)
+			GunFx.impact(fx_parent, at + off, "cover", 10)
+	if tumble != null and global_position.distance_to(at) < radius:
+		tumble.hurt(40.0 * (1.0 - global_position.distance_to(at) / radius))
+	if cam_rig != null and global_position.distance_to(at) < 25.0:
+		cam_rig.add_kick(0.05, 0.14)
+	Wanted.report_incident("blast:%d" % int(Time.get_ticks_msec() / 3000), "gunfire", at)
 
 
 func _report_officer(cop: Node3D) -> void:

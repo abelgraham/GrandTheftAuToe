@@ -99,6 +99,13 @@ func _process(delta: float) -> void:
 			run_fov += clampf((( target as Player).get_speed() - GameConfig.WALK_SPEED) / (GameConfig.SPRINT_SPEED - GameConfig.WALK_SPEED), 0.0, 1.0) * 6.0
 		cam.fov = lerpf(cam.fov, run_fov, 1.0 - exp(-4.0 * delta))
 		_rumble = 0.0
+	if target is Aircraft:   # hang well back and follow the nose
+		var a := target as Aircraft
+		if _since_mouse > 1.0:
+			yaw = lerp_angle(yaw, a.rotation.y, clampf(2.5 * delta, 0.0, 1.0))
+		want_dist = 15.0
+		height = 2.4
+	cam.far = lerpf(cam.far, 800.0 if target is Aircraft or target.global_position.y > 8.0 else 400.0, 1.0)
 	_aim_k = move_toward(_aim_k, 1.0 if (aiming and not driving) else 0.0, 6.0 * delta)
 	want_dist = lerpf(want_dist, 2.9, _aim_k)
 	cam.fov = lerpf(cam.fov, 56.0, _aim_k * clampf(8.0 * delta, 0.0, 1.0))

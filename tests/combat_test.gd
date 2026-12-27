@@ -81,7 +81,11 @@ func _wheel_layout() -> void:
 		var r: Rect2 = lay["bounds"]
 		check(Rect2(Vector2.ZERO, s).encloses(r), "weapon wheel fits %dx%d (16:9)" % [s.x, s.y])
 		check(float(lay["outer"]) > s.y * 0.2 and int(lay["font"]) >= 13, "wheel is large and legible at %dx%d" % [s.x, s.y])
-	check(p.sector_at(Vector2(0, -100)) == 0 and p.sector_at(Vector2(100, 0)) == 1 and p.sector_at(Vector2(0, 100)) == 2 and p.sector_at(Vector2(-100, 0)) == 3, "mouse direction maps to sectors clockwise from the top")
+	var n := Weapons.ORDER.size()
+	var clockwise := true
+	for k in n:
+		clockwise = clockwise and p.sector_at(Vector2.UP.rotated(TAU * k / n) * 100.0) == k
+	check(clockwise, "mouse direction maps to sectors clockwise from the top")
 
 
 func _mouse(v: Vector2) -> void:
@@ -100,7 +104,7 @@ func _wheel_selection() -> void:
 	await _frames(3)
 	check(p.wheel_open and not p.cam_rig.look_enabled, "holding Tab opens the wheel and freezes the camera")
 	_mouse(Vector2(120, 0))
-	check(p.wheel_hover == 1, "mouse right highlights sector 1")
+	check(p.wheel_hover == p.sector_at(Vector2(120, 0)), "mouse right highlights the sector on the right")
 	Input.action_release("weapon_wheel")
 	await _frames(3)
 	check(not p.wheel_open and p.cam_rig.look_enabled and p.weapon_id == "fists", "releasing on a locked weapon keeps Fists")

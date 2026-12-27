@@ -52,9 +52,9 @@ static func build() -> Node3D:
 			guns.append(id)
 	for i in guns.size():
 		var id: String = guns[i]
-		var x := -3.6 + i * 3.6
+		var x := -4.0 + i * 8.0 / maxf(1.0, guns.size() - 1.0)   # spread along the wall
 		var d: Dictionary = Weapons.DEFS[id]
-		CharacterBuilder.mesh(root, CharacterBuilder.box(Vector3(2.4, 1.0, 0.08)), Vector3(x, 2.1, -D * 0.5 + 0.1), CharacterBuilder.mat(Color(0.14, 0.12, 0.1), 0.7))
+		CharacterBuilder.mesh(root, CharacterBuilder.box(Vector3(1.75, 1.0, 0.08)), Vector3(x, 2.1, -D * 0.5 + 0.1), CharacterBuilder.mat(Color(0.14, 0.12, 0.1), 0.7))
 		var gun := Node3D.new()
 		gun.position = Vector3(x, 2.1, -D * 0.5 + 0.2)
 		root.add_child(gun)

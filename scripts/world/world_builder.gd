@@ -64,11 +64,13 @@ func build(with_navigation := true) -> void:
 	graph.build(X_LINES, Z_LINES, -X_EDGE + 5.0, X_EDGE - 5.0, Z_NORTH + 5.0, Z_SOUTH)
 	TownRoads.extend_graph(graph)
 	RockvilleRoads.extend_graph(graph)
+	SouthMetro.extend_graph(graph)
 	if with_navigation:
 		_bake_nav()
 	Destructibles.build(self)   # breakable roadside props (no colliders); before StaticMerge so it sees meshes
 	SignFit.apply(self)   # sign text fits its board; before StaticMerge (needs the BoxMesh boards)
 	StaticMerge.apply(self)   # draw-call batching; remove this line to disable
+	SouthMetro.build(self)   # after the bake and the merge: distant, self-batched, outside the navmesh
 
 
 func get_extra(key: String) -> Node:
@@ -830,12 +832,19 @@ func _river_west() -> void:
 
 
 func _boundaries() -> void:
+	# edge of the world, clockwise: the old town, the Sky Central field, then everything south
+	var x0 := TownLayout.X_MIN - 3.0
+	var x1 := SouthMetro.STC.end.x + 3.0
+	var south := SouthMetro.METRO.end.y + 3.0
+	var west := SouthMetro.METRO.position.x
 	for spec in [
-		[Vector3((TownLayout.X_MIN + TownLayout.X_MAX) * 0.5, 3, -98), Vector3(TownLayout.X_MAX - TownLayout.X_MIN + 12.0, 6, 6)],
-		[Vector3((TownLayout.X_MIN + TownLayout.X_MAX) * 0.5, 3, 98), Vector3(TownLayout.X_MAX - TownLayout.X_MIN + 12.0, 6, 6)],
-		[Vector3(TownLayout.X_MIN - 3.0, 3, 0), Vector3(6, 6, 204)], [Vector3(TownLayout.X_MAX + 3.0, 3, 0), Vector3(6, 6, 204)],
+		[x0, -98.0, x1, -98.0], [x1, -98.0, x1, south], [west, south, x1, south],
+		[west, 98.0, west, south], [x0, 98.0, west, 98.0], [x0, -98.0, x0, 98.0],
 	]:
-		_collider(spec[0], spec[1])   # edge of the world: solid, never drawn
+		var a := Vector2(spec[0], spec[1])
+		var b := Vector2(spec[2], spec[3])
+		var mid := (a + b) * 0.5
+		_collider(Vector3(mid.x, 3, mid.y), Vector3(maxf(6.0, b.x - a.x), 6, maxf(6.0, b.y - a.y)))   # solid, never drawn
 
 
 func _bake_nav() -> void:
@@ -843,6 +852,7 @@ func _bake_nav() -> void:
 	nm.geometry_parsed_geometry_type = NavigationMesh.PARSED_GEOMETRY_STATIC_COLLIDERS
 	nm.geometry_source_geometry_mode = NavigationMesh.SOURCE_GEOMETRY_ROOT_NODE_CHILDREN
 	nm.geometry_collision_mask = 1
+	nm.filter_baking_aabb = AABB(Vector3(TownLayout.X_MIN - 10.0, -3.0, -132.0), Vector3(TownLayout.X_MAX - TownLayout.X_MIN + 20.0, 14.0, 264.0))
 	nm.cell_size = 0.5
 	nm.cell_height = 0.25
 	nm.agent_radius = 0.5

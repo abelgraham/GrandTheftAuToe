@@ -3,8 +3,8 @@ extends Node
 ## How a gun is handled: magazines and reloading, recoil, and keeping it in Aaron's actual hand
 ## with the arm posed by the pistol animations.
 
-const MAG := {"mitten_popper": 8, "walleye_scattergun": 4, "hotdish_hose": 45}
-const RELOAD_S := {"mitten_popper": 1.0, "walleye_scattergun": 1.6, "hotdish_hose": 2.0}
+const MAG := {"mitten_popper": 8, "walleye_scattergun": 4, "hotdish_hose": 45, "opener_rifle": 5, "tot_mortar": 1}
+const RELOAD_S := {"mitten_popper": 1.0, "walleye_scattergun": 1.6, "hotdish_hose": 2.0, "opener_rifle": 1.8, "tot_mortar": 1.4}
 
 var player: Player
 var reloading := false
@@ -86,6 +86,8 @@ func _process(delta: float) -> void:
 	if not armed:
 		if model.has_meta("gun_pose"):
 			model.remove_meta("gun_pose")
+		if player.in_vehicle == null and not player.tumble.tumbling and Weapons.is_item(id):
+			_hold(model, false, 0.0)   # the hockey stick rides in his hand too
 		return
 	var aim := player.aiming or _kick > 0.0
 	var pitch: float = -player.cam_rig.pitch if player.cam_rig != null else 0.0
