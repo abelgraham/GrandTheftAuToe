@@ -161,7 +161,7 @@ func _draw_map() -> void:
 			_view.draw_colored_polygon(PackedVector2Array([p + fwd * 11.0, p - fwd * 6.0 + side * 7.0, p - fwd * 6.0 - side * 7.0]), m[2])
 		if m[3] != "":
 			write.call(p + Vector2(0, -10), m[3], 11, m[2])
-	write.call(Vector2(size.x * 0.5, 30), "MAP", 22, Color.WHITE)
+	write.call(Vector2(area.position.x + 40.0, 34), "MAP", 22, Color.WHITE)
 	write.call(Vector2(size.x * 0.5, size.y - 18), "M or Esc to close%s   ·   North is up" % ("   ·   Game paused" if game != null else ""), 14, Color(0.75, 0.8, 0.9))
 
 

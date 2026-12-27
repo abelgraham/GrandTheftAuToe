@@ -18,7 +18,6 @@ static var _debris: Array = []  # pooled MeshInstance3D
 static var _debris_i := 0
 static var _crack_mat: StandardMaterial3D
 static var _dead_lamp: StandardMaterial3D
-static var _crunch: AudioStreamWAV
 static var _sources: Dictionary = {}   # mesh instance id -> [mesh, subdivided surfaces]
 static var _crazed_mat: StandardMaterial3D
 static var _under_mat: StandardMaterial3D
@@ -640,6 +639,14 @@ static func _glass(v: Node3D, p: Dictionary) -> void:
 		return
 	if e > 1.1:
 		_shatter(v, p["centre"])
+		var smash := AudioStreamPlayer3D.new()
+		smash.stream = AudioGen.glass()
+		smash.bus = &"SFX"
+		smash.unit_size = 8.0
+		smash.max_distance = 50.0
+		smash.autoplay = true
+		smash.finished.connect(smash.queue_free)
+		v.add_child(smash)
 		g.visible = false
 	elif e > 0.65:
 		g.material_override = _crazed()
@@ -794,26 +801,14 @@ static func _smoke(v: Node3D, st: Dictionary) -> void:
 
 
 static func _sound(v: Node3D, vol: float) -> void:
-	if _crunch == null:
-		var rng := RandomNumberGenerator.new()
-		rng.seed = 5
-		var n := int(AudioGen.RATE * 0.45)
-		var s := PackedFloat32Array()
-		s.resize(n)
-		var lp := 0.0
-		for i in n:
-			var t := float(i) / n
-			lp = lerpf(lp, rng.randf_range(-1.0, 1.0), 0.35 - 0.25 * t)
-			s[i] = lp * pow(1.0 - t, 2.2) * (1.0 + 0.8 * sin(t * 90.0)) * 0.9
-		_crunch = AudioGen._make(s, false)
 	var a: AudioStreamPlayer3D = (_state(v))["audio"]
 	if a == null or not is_instance_valid(a):
 		a = AudioStreamPlayer3D.new()
-		a.stream = _crunch
 		a.max_distance = 70.0
 		a.unit_size = 10.0
 		v.add_child(a)
 		_state(v)["audio"] = a
+	a.stream = AudioGen.crash(vol > 0.5)
 	a.volume_db = lerpf(-14.0, 2.0, vol)
 	a.pitch_scale = randf_range(0.85, 1.15)
 	a.play()

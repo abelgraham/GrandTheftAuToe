@@ -21,7 +21,7 @@ func _run() -> void:
 	# defaults with no file
 	GameSettings.load_all()
 	for k: String in GameSettings.DEFAULTS:
-		ok(GameSettings.get_value(k) == GameSettings.DEFAULTS[k], "default %s = %s" % [k, GameSettings.DEFAULTS[k]])
+		ok(GameSettings.get_value(k) == GameSettings.default_of(k), "default %s = %s" % [k, GameSettings.default_of(k)])
 	# clamps
 	GameSettings.set_value("ui_scale", 5.0)
 	ok(is_equal_approx(float(GameSettings.get_value("ui_scale")), 1.5), "ui_scale clamps high to 1.5")

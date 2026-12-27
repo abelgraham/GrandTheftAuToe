@@ -296,6 +296,7 @@ func _build_graphics(p: Control) -> void:
 	_note(p, "Medium is the default. Lower render scale draws the 3D world at reduced resolution (HUD stays sharp); the retro look already caps it on tall screens. Texture quality sets sharpness and anisotropic filtering.")
 	if not GameSettings.is_web():
 		_check(p, "V-Sync", "vsync", func() -> void: GameSettings.apply_graphics(get_tree()))
+	_check(p, "FPS counter", "show_fps")
 	_option(p, "Frame rate cap", "fps_cap", GameSettings.FPS_NAMES, func() -> void: GameSettings.apply_graphics(get_tree()))
 
 

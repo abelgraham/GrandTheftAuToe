@@ -78,7 +78,7 @@ func _build() -> void:
 	_row(col, "Cops", [["Clear stars", func() -> void: Wanted.reset()], ["+1 star", _add_star], ["6 stars", func() -> void: _stars(GameConfig.MAX_HEAT)],
 		["Ignore me on/off", _ignore_me]])
 	_row(col, "Aaron", [["Slimmer", func() -> void: game.player.add_weight(-0.2)], ["Bigger", func() -> void: game.player.add_weight(0.2)]])
-	_row(col, "Spawn car", [["Sedan", _car.bind("sedan")], ["Muscle", _car.bind("muscle")], ["Supercar", _car.bind("gt")], ["Wagon", _car.bind("wagon")]])
+	_row(col, "Spawn car", [["Sedan", _car.bind("sedan")], ["Muscle", _car.bind("muscle")], ["Supercar", _car.bind("gt")], ["Wagon", _car.bind("wagon")], ["Taxi", _car.bind("taxi")], ["Pickup", _car.bind("hauler")], ["SUV", _car.bind("summit")], ["Exotic", _car.bind("apex")]])
 	_row(col, "Go to", [["Start", _go.bind(Vector3.INF)], ["Downtown", _go.bind(Vector3(-30, 0.1, -6.5))], ["Main St", _go.bind(Vector3(10, 0.1, 8))],
 		["Rockville", _go.bind(Vector3(-420, 0.1, 20))]])
 	_row(col, "Speed", [["Slow motion", _speed.bind(0.4)], ["Normal", _speed.bind(1.0)], ["Fast", _speed.bind(1.7)]])

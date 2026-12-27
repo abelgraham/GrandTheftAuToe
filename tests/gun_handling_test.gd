@@ -36,7 +36,11 @@ func _run() -> void:
 	await process_frame
 	var gun: Node3D = p.held_gun()
 	check(gun != null and gun.global_position.distance_to(p.global_position + Vector3(0, 1.0, 0)) < 1.0, "gun is in his hand")
-	check(String(p.model.get_meta("gun_pose", "")).begins_with("Pistol_"), "arm posed by the pistol clips (%s)" % p.model.get_meta("gun_pose", ""))
+	Input.action_press("aim")
+	for i in 4:
+		await process_frame
+	check(String(p.model.get_meta("gun_pose", "")).begins_with("Pistol_"), "aiming poses the arm with the pistol clips (%s)" % p.model.get_meta("gun_pose", ""))
+	Input.action_release("aim")
 	p.equip("fists")
 	await process_frame
 	await process_frame

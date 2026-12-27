@@ -201,9 +201,9 @@ const ROBBERY_SCARED_SECONDS := 14.0
 ## Enterable buildings. The interior is a separate room built far outside the district; the
 ## door spot is 1.4 m outside the storefront. Facing -Z is "away from the shop" at this door.
 const BUILDINGS := {
-	"gun_store": {"name": "Walleye Arms", "kind": "guns", "door": Vector3(-34, 0, 34.6), "origin": Vector3(300, 0, 300), "inside": Vector3(0, 0.1, 3.3)},
-	"curd_shop": {"name": "Cheese Curd Emporium", "kind": "food", "door": Vector3(-13, 0, 15.6), "origin": Vector3(340, 0, 300), "inside": Vector3(0, 0.1, 3.3)},
-	"diner": {"name": "Hotdish Hut", "kind": "food", "door": Vector3(-14, 0, -26.6), "origin": Vector3(380, 0, 300), "inside": Vector3(0, 0.1, 3.3), "out": Vector3(0, 0, 1)},
+	"gun_store": {"name": "Walleye Arms", "kind": "guns", "door": Vector3(-34, 0, 34.6), "origin": Vector3(300, 0, -300), "inside": Vector3(0, 0.1, 3.3)},
+	"curd_shop": {"name": "Cheese Curd Emporium", "kind": "food", "door": Vector3(-13, 0, 15.6), "origin": Vector3(340, 0, -300), "inside": Vector3(0, 0.1, 3.3)},
+	"diner": {"name": "Hotdish Hut", "kind": "food", "door": Vector3(-14, 0, -26.6), "origin": Vector3(380, 0, -300), "inside": Vector3(0, 0.1, 3.3), "out": Vector3(0, 0, 1)},
 }
 
 static func loc(key: String) -> Vector3:

@@ -26,11 +26,13 @@ static func tag(visual: Node3D, kind: String, style: String, color: Color, body:
 	visual.set_meta("car_color", color)
 	visual.set_meta("car_body", body)
 	visual.add_to_group(GROUP)
+	body.set_meta("scenery_visual", visual)
 
 
 func setup(world: Node, player_: Node3D, actors_: Node3D) -> void:
 	player = player_
 	actors = actors_
+	add_to_group("scenery_keeper")
 	for n in get_tree().get_nodes_in_group(GROUP):
 		if world.is_ancestor_of(n):
 			slots.append({"visual": n, "body": n.get_meta("car_body"), "car": null, "home": Vector3.ZERO})
@@ -72,6 +74,14 @@ func _touched(s: Dictionary) -> bool:
 	var car: Vehicle = s["car"]
 	return car.driver != null or car.stolen or float(car.get_meta("crash_damage", 0.0)) > 0.0 \
 		or _flat(car.global_position, s["home"]) > 0.3
+
+
+## Something drove into this prop car (faster than the walk-up promotion allows).
+func wake(visual: Node3D) -> Vehicle:
+	for s: Dictionary in slots:
+		if s["visual"] == visual:
+			return s["car"] if s["car"] != null else promote(s)
+	return null
 
 
 func promote(s: Dictionary) -> Vehicle:

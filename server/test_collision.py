@@ -48,7 +48,7 @@ class Alignment(unittest.TestCase):
             self.assertEqual(mine, const(name), name)
         self.assertEqual(list(serve.BRIDGE_Z), [float(v) for v in re.search(r"BRIDGE_Z := \[(.*?)\]", layout).group(1).split(",")])
         # boundary walls exist in the footprints at exactly the server limits
-        self.assertTrue(any(abs(b[0]-serve.WORLD_X1) < .01 for b in serve.MAP), "east wall")
+        # no east wall since the road to Sky Central opened: the server limit alone holds online players (checked below)
         self.assertTrue(any(abs(b[2]-serve.WORLD_X0) < .01 for b in serve.MAP), "west wall")
         self.assertTrue(any(abs(b[1]-serve.WORLD_Z1) < .01 for b in serve.MAP), "south wall")
         self.assertTrue(any(abs(b[3]-serve.WORLD_Z0) < .01 for b in serve.MAP), "north wall")

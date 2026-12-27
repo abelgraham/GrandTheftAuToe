@@ -1,27 +1,49 @@
 extends SceneTree
-## Walking outdoors must stamp footprints.
+var fails := 0
 
 
 func _initialize() -> void:
 	_run.call_deferred()
 
 
+func check(ok: bool, what: String) -> void:
+	print(("PASS  " if ok else "FAIL  ") + what)
+	if not ok:
+		fails += 1
+
+
+func _count() -> int:
+	var f: Node = current_scene.get_node_or_null("FootprintField")
+	return f.multimesh.visible_instance_count if f else 0
+
+
 func _run() -> void:
-	var scene: Node = load("res://scenes/game.tscn").instantiate()
-	root.add_child(scene)
-	current_scene = scene
-	for i in 30:
+	var builder: GDScript = load("res://scripts/gfx/character_builder.gd")
+	var world := Node3D.new()
+	root.add_child(world)
+	current_scene = world
+	var floor_body := StaticBody3D.new()
+	var shape := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = Vector3(200, 1, 200)
+	shape.shape = box
+	floor_body.add_child(shape)
+	floor_body.position.y = -0.5
+	world.add_child(floor_body)
+	var car := Node3D.new()
+	car.add_to_group("vehicles")
+	world.add_child(car)
+	var person: Node3D = builder.build_person(Color.RED, Color.BLUE, Color(0, 0, 0, 0))
+	car.add_child(person)
+	for i in 120:
+		car.position.z -= 0.15
 		await physics_frame
-	var p: Node3D = get_first_node_in_group("player")
-	Input.action_press("move_forward")
-	for i in 240:
+	check(_count() == 0, "a seated driver leaves no footprints (%d)" % _count())
+	car.remove_child(person)
+	world.add_child(person)
+	for i in 120:
+		person.position.z -= 0.05
 		await physics_frame
-	Input.action_release("move_forward")
-	var node: Node = p.model.get_node_or_null("Footprints")
-	var field := scene.find_child("FootprintField", true, false) as MultiMeshInstance3D
-	var count := field.multimesh.visible_instance_count if field else 0
-	print("player at ", p.global_position.snappedf(0.1), " model meta skinned=", p.model.get_meta("skinned", false), " node=", node != null, " prints=", count)
-	if field:
-		print("first print ", field.multimesh.get_instance_transform(0).origin.snappedf(0.001))
-	print("RESULT: %d failure(s)" % (0 if count >= 8 else 1))
-	quit(0 if count >= 8 else 1)
+	check(_count() > 3, "the same person walking does (%d)" % _count())
+	print("%d FAIL" % fails)
+	quit(1 if fails > 0 else 0)

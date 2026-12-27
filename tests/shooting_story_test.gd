@@ -22,6 +22,7 @@ func _initialize() -> void:
 func _frames(n: int) -> void:
 	for i in n:
 		await physics_frame
+		await process_frame   # the camera turns here; a busy machine runs several physics ticks per frame
 
 
 func _ped(id: String, pos: Vector3):

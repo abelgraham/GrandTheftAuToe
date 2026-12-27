@@ -406,7 +406,7 @@ func scale_house(p: Vector3, yaw := 0.0) -> void:
 
 
 # ------------------------------------------------------------ vehicles
-const PARKED_STYLES := ["buick", "pickup", "sedan", "wagon", "cutlass", "sedan"]
+const PARKED_STYLES := VehicleBuilder.PARKED_MIX
 
 
 ## A real (non-driving) VehicleBuilder car with a car-sized collider. yaw 0 parks it along x; PI/2 along z.

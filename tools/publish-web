@@ -1,12 +1,19 @@
 #!/usr/bin/env bash
-# Build a clean snapshot. Never include uncommitted files or modify the user's index.
+# Build clean snapshots and publish the release page. Stable comes from main, beta from the beta branch.
+# Never includes uncommitted files or modifies the user's index.
+#   tools/publish-web            build and publish
+#   tools/publish-web --dry-run  build into build/dry-run, push nothing
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 unset GIT_INDEX_FILE
 repo=$(git rev-parse --absolute-git-dir)
 exec 9>"$repo/publish.lock"
 flock 9
-source_commit=$(git rev-parse refs/heads/main)
+dry=${1:-}
+[[ -z "$dry" || "$dry" == --dry-run ]] || { echo "usage: tools/publish-web [--dry-run]" >&2; exit 2; }
+source_commit=$(git rev-parse "${STABLE_REF:-refs/heads/main}")
+# beta is optional: a local beta branch, else the one on origin, else the page has no beta section
+beta_commit=$(git rev-parse -q --verify "${BETA_REF:-refs/heads/beta}" || git rev-parse -q --verify refs/remotes/origin/beta || true)
 godot=${GODOT_BIN:-$(command -v godot || command -v godot4 || true)}
 if [[ -z "$godot" ]]; then
     godot="$HOME/.var/app/io.github.MakovWait.Godots/data/godot/app_userdata/Godots/versions/Godot_v4_8-stable_linux_x86_64/Godot_v4.8-stable_linux.x86_64"
@@ -14,37 +21,74 @@ fi
 [[ -x "$godot" ]] || { echo "Set GODOT_BIN to Godot 4.8." >&2; exit 1; }
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
-mkdir -p "$tmp/src" "$tmp/site" build
-git archive "$source_commit" | tar -x -C "$tmp/src"
+mkdir -p "$tmp/site/downloads" build
 log="$PWD/build/web-export.log"
+: > "$log"
 run_godot() {
-    "$godot" --headless --path "$tmp/src" "$@" >>"$log" 2>&1 || { tail -50 "$log"; exit 1; }
+    "$godot" --headless --path "$src" "$@" >>"$log" 2>&1 || { tail -50 "$log"; exit 1; }
 }
-echo "Building Web for $source_commit" | tee "$log"
-run_godot --import
-# layout: / is the homepage, /play/ the browser game, /downloads/ the desktop builds
-mkdir -p "$tmp/site/play" "$tmp/site/downloads" "$tmp/linux" "$tmp/windows"
-run_godot --export-release Web "$tmp/site/play/index.html"
-run_godot --export-release Linux "$tmp/linux/GrandTheftAuToe.x86_64"
-run_godot --export-release Windows "$tmp/windows/GrandTheftAuToe.exe"
-if grep -E '^(SCRIPT ERROR|ERROR):' "$log"; then exit 1; fi
-for ext in html js pck wasm; do test -s "$tmp/site/play/index.$ext"; done
-chmod +x "$tmp/linux/GrandTheftAuToe.x86_64"
-(cd "$tmp/linux" && zip -q -9 "$tmp/site/downloads/GrandTheftAuToe-linux.zip" GrandTheftAuToe.x86_64)
-(cd "$tmp/windows" && zip -q -9 "$tmp/site/downloads/GrandTheftAuToe-windows.zip" GrandTheftAuToe.exe)
-for os in linux windows; do
-    test "$(stat -c%s "$tmp/site/downloads/GrandTheftAuToe-$os.zip")" -lt 99000000   # GitHub's per-file limit
-done
-size() { echo "$(( $(stat -c%s "$tmp/site/downloads/GrandTheftAuToe-$1.zip") / 1000000 )) MB"; }
-cp "$tmp/src/assets/cover.jpg" "$tmp/site/cover.jpg"
-sed -e "s/__WIN__/$(size windows)/" -e "s/__LINUX__/$(size linux)/" "$tmp/src/tools/site/index.html" > "$tmp/site/index.html"
+size() { echo "$(( $(stat -c%s "$1") / 1000000 )) MB"; }
+# build <channel> <commit> <web folder>: web, Linux and Windows from one commit
+build() {
+    local channel=$1 commit=$2 web=$3 out="$tmp/$1"
+    src="$out/src"
+    mkdir -p "$src" "$out/linux" "$out/windows" "$tmp/site/$web"
+    git archive "$commit" | tar -x -C "$src"
+    if [[ $channel == beta ]]; then   # its own name, so beta saves never touch stable saves
+        sed -i 's/^config\/name="\(.*\)"$/config\/name="\1 Beta"/' "$src/project.godot"
+    fi
+    echo "Building $channel for $commit" | tee -a "$log"
+    run_godot --import
+    run_godot --export-release Web "$tmp/site/$web/index.html"
+    run_godot --export-release Linux "$out/linux/GrandTheftAuToe.x86_64"
+    run_godot --export-release Windows "$out/windows/GrandTheftAuToe.exe"
+    if grep -E '^(SCRIPT ERROR|ERROR):' "$log"; then exit 1; fi
+    for ext in html js pck wasm; do test -s "$tmp/site/$web/index.$ext"; done
+    chmod +x "$out/linux/GrandTheftAuToe.x86_64"
+    local suffix=""
+    [[ $channel == beta ]] && suffix="-beta"
+    (cd "$out/linux" && zip -q -9 "$tmp/site/downloads/GrandTheftAuToe-linux$suffix.zip" GrandTheftAuToe.x86_64)
+    (cd "$out/windows" && zip -q -9 "$tmp/site/downloads/GrandTheftAuToe-windows$suffix.zip" GrandTheftAuToe.exe)
+    for os in linux windows; do
+        test "$(stat -c%s "$tmp/site/downloads/GrandTheftAuToe-$os$suffix.zip")" -lt 99000000   # GitHub's per-file limit
+    done
+    echo "$commit" > "$tmp/site/$web/revision.txt"
+}
+# layout: / is the release page, /play/ and /beta/ the browser game, /downloads/ the desktop builds
+build stable "$source_commit" play
+if [[ -n $beta_commit ]]; then
+    build beta "$beta_commit" beta
+    # the private server that matches this beta, so hosts never touch the public one
+    srv="$tmp/server/GrandTheftAuToe-server-beta"
+    mkdir -p "$srv"
+    cp "$tmp"/beta/src/server/{serve.py,identity.py,map.json,ROAM.md} "$tmp/beta/src/tools/site/host-private" "$tmp/beta/src/tools/site/HOSTING.txt" "$srv/"
+    chmod +x "$srv/host-private"
+    (cd "$tmp/server" && zip -q -9 -r "$tmp/site/downloads/GrandTheftAuToe-server-beta.zip" GrandTheftAuToe-server-beta)
+fi
+page="$tmp/site/index.html"
+git show "$source_commit:assets/cover.jpg" > "$tmp/site/cover.jpg"
+sed -e "s/__WIN__/$(size "$tmp/site/downloads/GrandTheftAuToe-windows.zip")/" \
+    -e "s/__LINUX__/$(size "$tmp/site/downloads/GrandTheftAuToe-linux.zip")/" tools/site/index.html > "$page"
+if [[ -n $beta_commit ]]; then
+    sed -i -e "s/__BETA_WIN__/$(size "$tmp/site/downloads/GrandTheftAuToe-windows-beta.zip")/" \
+        -e "s/__BETA_LINUX__/$(size "$tmp/site/downloads/GrandTheftAuToe-linux-beta.zip")/" \
+        -e "s/__BETA_REV__/${beta_commit:0:7}/" -e '/<!-- \/\?beta -->/d' "$page"
+else
+    sed -i '/<!-- beta -->/,/<!-- \/beta -->/d' "$page"
+fi
 touch "$tmp/site/.nojekyll"
 printf '%s\n' play.ergot.xyz > "$tmp/site/CNAME"
 echo "$source_commit" > "$tmp/site/revision.txt"
 cp -a "$tmp/site" "$tmp/output"
+if [[ $dry == --dry-run ]]; then
+    rm -rf build/dry-run
+    mv "$tmp/output" build/dry-run
+    echo "Dry run: build/dry-run (nothing pushed)"
+    exit 0
+fi
 if [[ -e build/web ]]; then mv build/web "$tmp/previous"; fi
 mv "$tmp/output" build/web
-(cd build/web && cp revision.txt play/ && cd play && python3 -m zipfile -c ../../GrandTheftAuToe-web.zip index.* revision.txt)
+(cd build/web/play && python3 -m zipfile -c ../../GrandTheftAuToe-web.zip index.* revision.txt)
 git fetch origin --prune
 parents=()
 if git show-ref --verify --quiet refs/remotes/origin/web; then

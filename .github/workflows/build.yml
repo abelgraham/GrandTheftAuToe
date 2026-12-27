@@ -1,10 +1,10 @@
 name: Build game
 
-# Every push to main builds and publishes play.ergot.xyz with tools/publish-web.
+# Every push to main (stable) or beta builds and publishes play.ergot.xyz with tools/publish-web.
 # Other branches only build when run by hand; download the result from the run page.
 on:
   push:
-    branches: [main]
+    branches: [main, beta]
   workflow_dispatch:
 
 permissions:
@@ -12,7 +12,7 @@ permissions:
   pages: write
 
 concurrency:
-  group: build-${{ github.ref }}
+  group: ${{ (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/beta') && 'publish' || github.ref }}
   cancel-in-progress: false
 
 env:
@@ -25,7 +25,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: ${{ github.ref == 'refs/heads/main' && '0' || '1' }}
+          fetch-depth: ${{ (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/beta') && '0' || '1' }}
 
       - name: Install Godot and export templates
         run: |
@@ -40,19 +40,20 @@ jobs:
           echo "GODOT_BIN=$RUNNER_TEMP/godot/Godot_v${GODOT_VERSION}_linux.x86_64" >> "$GITHUB_ENV"
 
       - name: Build and publish
-        if: github.ref == 'refs/heads/main'
+        if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/beta'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           mkdir -p build
+          if [ "$GITHUB_REF" = refs/heads/beta ]; then git fetch origin main:main; fi
           tools/publish-web
           # pushes made with the workflow token do not start a Pages build by themselves
           gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds"
 
       - name: Build only
-        if: github.ref != 'refs/heads/main'
+        if: github.ref != 'refs/heads/main' && github.ref != 'refs/heads/beta'
         run: |
           mkdir -p out/web out/linux out/windows
           log=out/export.log
@@ -66,7 +67,7 @@ jobs:
           chmod +x out/linux/GrandTheftAuToe.x86_64
 
       - uses: actions/upload-artifact@v4
-        if: github.ref != 'refs/heads/main'
+        if: github.ref != 'refs/heads/main' && github.ref != 'refs/heads/beta'
         with:
           name: builds
           path: |

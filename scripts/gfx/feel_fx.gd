@@ -38,6 +38,7 @@ func _ready() -> void:
 	_tyres = _voice(-60.0)
 	_wind.stream = AudioGen.wind()
 	_room.stream = AudioGen.room_tone()
+	add_child(preload("res://scripts/core/player_audio.gd").new())
 
 
 func _voice(db: float) -> AudioStreamPlayer:

@@ -72,6 +72,7 @@ var _age := 0.0
 var _move_name := ""         # sit down / stand up in progress
 var _move_t := 0.0
 var _prop: MeshInstance3D
+var _reached := {}           # upper arm bones pushed forward to reach the wheel
 
 
 static func play(target: Node3D, clip_name: String, seconds := 0.0) -> void:
@@ -230,7 +231,7 @@ func _choose(dt: float) -> Array:   # [clip, playback rate]
 	if _pivot_x("legR") > 1.2 and _pivot_x("legL") > 1.2:
 		var seat := model.get_parent()   # online cars are plain nodes, and bodies move into them after setup
 		var riding := seat != null and seat.get_parent() != null and seat.get_parent().has_meta("car_id")
-		return ["Driving_Loop" if _vehicle or riding else "Sitting_Idle_Loop", 1.0]
+		return ["Driving_Loop" if _vehicle or riding or _car() != null else "Sitting_Idle_Loop", 1.0]
 	var meta: Dictionary = model.get_meta("anim", {})
 	if float(meta.get("air", 0.0)) > 0.55:
 		return ["Jump_Loop", 1.0]
@@ -311,7 +312,7 @@ func _advance(dt: float) -> void:
 	_age += dt
 	next = _sit_or_stand(next, full, dt)
 	if next != clip and _anims.has(next):
-		var phase := fposmod(_t, _anims[clip].length) / _anims[clip].length if clip in GAIT else -1.0
+		var phase: float = fposmod(_t, _anims[clip].length) / _anims[clip].length if clip in GAIT else -1.0
 		_prev_clip = clip
 		_prev_t = _t
 		clip = next
@@ -346,6 +347,9 @@ func _advance(dt: float) -> void:
 			posed["upperarm_" + s] = ["torso", "arm" + side]
 			posed["lowerarm_" + s] = ["torso", "arm" + side, "elbow" + side]
 	_choose_layer(gesture, action == "" and gun_pose == "" and not posing and posed.is_empty(), dt)
+	for i in _reached:
+		skeleton.set_bone_pose_position(i, skeleton.get_bone_rest(i).origin)
+	_reached.clear()
 	var main := _pose(clip, _t)
 	var top: Array = _pose(upper, upper_t) if upper != "" else []
 	var prev: Array = _pose(_prev_clip, _prev_t) if _fade < 1.0 and _prev_clip != "" else []
@@ -400,6 +404,8 @@ func _lean() -> Vector2:
 	var now := Time.get_ticks_msec() / 1000.0
 	if clip in GAIT:   # lean into corners and into the push off or the stop
 		out = Vector2(clampf(_accel * 0.012, -0.12, 0.14), clampf(-_turn_rate * _speed * 0.011, -0.17, 0.17))
+	if clip.begins_with("Driving"):
+		out.x += 0.36   # sat up to the wheel, so the hands reach it
 	var drunk := float(model.get_meta("drunk", 0.0))
 	if drunk > 0.05:
 		out += Vector2(sin(now * 1.1 + _seed) * 0.12, sin(now * 1.7 + _seed) * 0.22) * drunk
@@ -410,7 +416,19 @@ func _lean() -> Vector2:
 
 func _riding() -> bool:
 	var holder := model.get_parent()
-	return _vehicle or (holder != null and holder.get("in_vehicle") != null)
+	return _vehicle or (holder != null and holder.get("in_vehicle") != null) or _car() != null
+
+
+## The car this body currently sits in (bodies are moved into the driver's seat after they are built).
+func _car() -> Node:
+	var n := model.get_parent()
+	for i in 4:
+		if n == null:
+			break
+		if n.has_method("_integrate_slip"):
+			return n
+		n = n.get_parent()
+	return null
 
 
 ## Behind a car door nobody sees below the knees, and boots must never poke out under the floor pan.
@@ -469,6 +487,9 @@ func _choose_layer(asked: String, free: bool, dt: float) -> void:
 	elif vault != null and vault.active:
 		want = "Climb_Up" if vault.climbing else "Vault_Over"
 		at = clampf(vault._t / maxf(vault._time, 0.01), 0.0, 1.0)
+	elif owner_node != null and float(owner_node.get("_eat_t") if owner_node.get("_eat_t") != null else 0.0) > 0.0:
+		want = "Drink" if owner_node.get("_drinking") else "Eat"   # Aaron at the counter: cup or burger in hand
+		at = fposmod(_layer_t, float(Extra.CLIPS[want]["len"]))
 	elif want == "" and owner_node != null:
 		var act: Variant = owner_node.get("act")
 		if act != null and ACTS.has(act):
@@ -550,8 +571,7 @@ func _show_prop(what: String) -> void:
 
 ## Both hands on the rim of the car's wheel, following it as it turns (two-bone IK over the driving clip).
 func _hold_wheel() -> void:
-	var holder := model.get_parent()
-	var car: Variant = holder.get("in_vehicle") if holder else null
+	var car := _car()
 	var wheel: Variant = car.get("wheel") if car != null else null
 	if wheel == null or not is_instance_valid(wheel) or not (wheel as Node3D).is_inside_tree():
 		return
@@ -562,13 +582,21 @@ func _hold_wheel() -> void:
 		var hand := skeleton.find_bone("hand_" + side[0])
 		if upper < 0 or lower < 0 or hand < 0:
 			continue
-		var target := into * Vector3(float(side[1]) * 0.15, 0.04, 0.07)
+		var target := into * Vector3(float(side[1]) * 0.15, -0.03, 0.08)   # quarter to three, near side of the rim
 		var s := skeleton.get_bone_global_pose(upper).origin
 		var e := skeleton.get_bone_global_pose(lower).origin
 		var h := skeleton.get_bone_global_pose(hand).origin
 		var l1 := s.distance_to(e)
 		var l2 := e.distance_to(h)
 		var to := target - s
+		var short := to.length() - (l1 + l2 - 0.01)
+		if short > 0.0:   # the shoulder comes forward with the arm
+			var by := to.normalized() * minf(short, 0.15)
+			var frame := skeleton.get_bone_global_pose(_parent[upper]).basis
+			skeleton.set_bone_pose_position(upper, skeleton.get_bone_rest(upper).origin + frame.inverse() * by)
+			_reached[upper] = true
+			s = skeleton.get_bone_global_pose(upper).origin
+			to = target - s
 		var d := clampf(to.length(), absf(l1 - l2) + 0.01, l1 + l2 - 0.005)
 		var u := to.normalized()
 		var pole := Vector3(-float(side[1]) * 0.6, -1.0, -0.2)   # elbows out and down (skeleton space faces +Z)

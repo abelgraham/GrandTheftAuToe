@@ -56,7 +56,7 @@ func _run() -> void:
 	await _shot(out, "1_street")
 	await _walk(p, g, -PI / 2.0, 2.2)
 	ok(g._in_bar, "walked in through the door (x %.1f -> %.1f)" % [start_x, p.global_position.x])
-	ok(not b.roof.visible, "roof lifts while inside")
+	ok(b.roof.visible, "ceiling stays while inside")
 	ok(p.combat_locked, "no fighting inside")
 	await _shot(out, "2_inside")
 	# 3. drinks

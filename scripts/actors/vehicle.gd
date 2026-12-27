@@ -319,6 +319,8 @@ func _physics_process(delta: float) -> void:
 		_integrate(delta)
 	_yaw_rate = wrapf(rotation.y - yaw_before, -PI, PI) / maxf(delta, 0.0001)
 	_crash_hook(crash_pre_speed)
+	_bump_others(crash_pre_speed)
+	_coast_shove(delta)
 	_check_ped_hits()
 	if wheel:
 		wheel.rotation.z = lerpf(wheel.rotation.z, -steer * 1.4, clampf(14.0 * delta, 0.0, 1.0))
@@ -328,6 +330,70 @@ func _physics_process(delta: float) -> void:
 		_update_audio_super(delta)
 	else:
 		_update_audio(delta)
+
+
+# ----------------------------------------------------------------- car to car
+const PUSH_SHARE := 0.65        # of the closing speed handed to the car that was hit
+var _shove := Vector3.ZERO      # momentum from being hit, on top of its own driving
+var _spin := 0.0                # and the turn that an off-centre hit gives it
+
+
+func shoved() -> bool:
+	return _shove != Vector3.ZERO or _spin != 0.0
+
+
+## Hit by something at world point `at`: slide that way, turning if the blow was off centre.
+func shove(push: Vector3, at: Vector3) -> void:
+	push.y = 0.0
+	_shove = (_shove + push).limit_length(30.0)
+	var arm := at - global_position
+	arm.y = 0.0
+	_spin = clampf(_spin + arm.cross(push).y * 0.06, -3.5, 3.5)
+	_quiet = 0
+	set_physics_process(true)   # a sleeping or lane-driven car takes over its own movement
+
+
+func _bump_others(pre_speed: float) -> void:
+	if absf(pre_speed) < 2.0:
+		return
+	for i in get_slide_collision_count():
+		var c := get_slide_collision(i)
+		var n := c.get_normal()
+		if n.y >= 0.7:
+			continue
+		var hit := c.get_collider() as Node3D
+		if hit != null and hit.has_meta("scenery_visual"):   # a parked prop car: make it real, then push it
+			var keeper := get_tree().get_first_node_in_group("scenery_keeper")
+			if keeper != null:
+				hit = keeper.wake(hit.get_meta("scenery_visual"))
+		var other := hit as Vehicle
+		if other == null or other == self:
+			continue
+		var closing := (-global_basis.z * pre_speed - other.velocity - other._shove).dot(-n)
+		if closing < 1.0:
+			continue
+		other.shove(-n * closing * PUSH_SHARE, c.get_position())
+		speed = pre_speed * (1.0 - PUSH_SHARE)   # carry on into the space it leaves
+
+
+func _coast_shove(delta: float) -> void:
+	if not shoved():
+		return
+	var hit := move_and_collide(_shove * delta)
+	if hit != null and hit.get_normal().y < 0.7:
+		var other := hit.get_collider() as Vehicle
+		if other != null:
+			other.shove(_shove * PUSH_SHARE, hit.get_position())
+			_shove *= 1.0 - PUSH_SHARE
+		else:
+			_shove = _shove.slide(hit.get_normal()) * 0.6
+	rotation.y += _spin * delta
+	_shove = _shove.move_toward(Vector3.ZERO, 9.0 * delta)   # locked wheels on packed snow
+	_spin = move_toward(_spin, 0.0, 3.0 * delta)
+	if _shove.length_squared() < 0.04:
+		_shove = Vector3.ZERO
+	if absf(_spin) < 0.05:
+		_spin = 0.0
 
 
 ## Crash detail (dents, glass, sparks, debris): see CrashFx. Damage 0..1 persists in meta "crash_damage".

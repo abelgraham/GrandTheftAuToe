@@ -71,6 +71,9 @@ var _far_t := 0.0
 var _rise_from := 0.0
 var _rise_y := 0.0
 var _rise_len := RISE_TIME
+var vault := Vault.new()       # UbcDriver reads it off the owner to pick the vault / climb clip
+var _vault_at_msec := 0
+const VAULT_RANGE := 40.0      # metres from the camera within which anyone bothers going over things
 const FAR_SIM := 40.0          # metres from the camera beyond which a calm walker is simulated coarsely
 const FAR_EVERY := 4           # physics ticks per step when far
 var _far := false
@@ -446,6 +449,7 @@ func reset_state() -> void:
 		_rag = null
 		_cs.disabled = false
 	Ragdoll.stop_get_up(model)
+	vault.cancel()
 	state = "walk" if (role == "ped" and (patrol.size() > 1 or ambient)) else "idle"
 	_label.text = display_name
 	model.rotation.x = 0.0
@@ -485,6 +489,13 @@ func _physics_process(delta: float) -> void:
 	var spd := 0.0
 	set_meta("moving", 0.0)
 	var held := not _far and role == "ped" and PedSocial.tick(self, delta)
+	if vault.active:
+		if state in ["walk", "flee"]:
+			_hit_t -= delta
+			global_position = vault.step(delta)
+			velocity = Vector3.ZERO
+			return
+		vault.cancel()   # hit or scared stiff mid-air
 	match state:
 		"stagger":
 			_hit_t -= delta
@@ -608,8 +619,27 @@ func _step_toward(goal: Vector3, spd: float, delta: float) -> float:
 		global_position += Vector3(velocity.x, 0.0, velocity.z) * delta   # sidewalks are flat and clear
 	else:
 		move_and_slide()
+		if is_on_wall() and role == "ped" and state in ["walk", "flee"]:
+			_try_vault(dir)
 	model.rotation.y = lerp_angle(model.rotation.y, atan2(-dir.x, -dir.z), clampf(10.0 * delta, 0.0, 1.0))
 	return spd
+
+
+## Over a fence or up onto a box instead of grinding against it. Calm walkers only hop what they can clear; only
+## somebody running away scrambles up on top of things.
+func _try_vault(dir: Vector3) -> void:
+	var now := Time.get_ticks_msec()
+	if now < _vault_at_msec:
+		return
+	_vault_at_msec = now + 400
+	var cam := get_viewport().get_camera_3d()
+	if cam == null or cam.global_position.distance_squared_to(global_position) > VAULT_RANGE * VAULT_RANGE:
+		return
+	if vault.plan(self, dir):
+		if vault.climbing and state != "flee":
+			vault.cancel()
+			return
+		model.rotation.y = atan2(-dir.x, -dir.z)
 
 
 func _face(goal: Vector3, delta: float) -> void:

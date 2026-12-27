@@ -19,7 +19,8 @@ func _run() -> void:
 	for i in 30:
 		await physics_frame
 	var feel: Node = g.player.feel
-	check(feel.ground_at(Vector3(186, 0, 200)) == "road", "Highway 10 is plowed road")
+	var bend: Vector2 = load("res://scripts/world/south_metro.gd").highway()[13]   # mid-curve
+	check(feel.ground_at(Vector3(bend.x, 0, bend.y)) == "road", "Highway 10 is plowed road")
 	check(feel.ground_at(Vector3(-30, 0, 0)) == "road", "downtown streets are road")
 	check(feel.ground_at(Vector3(330, 0, -10)) == "hard", "the airport apron is cleared concrete")
 	check(feel.ground_at(Vector3(-240, 0, -60)) == "snow", "open country is snow")

@@ -10,6 +10,7 @@ extends RefCounted
 ##   lobby z  1..10   teller counter z -1 (glass, three windows)   staff area z -10..-1
 ##   manager's office x -9..-4, z -10..-6    vault x 2.5..9, z -10..-5.5    back door x -1.5
 
+const Kit := preload("res://scripts/gfx/furniture_kit.gd")
 const CENTER := Vector3(-45.0, 0.0, -41.0)
 const SIZE := Vector2(18.0, 20.0)
 const WALL_H := 5.4
@@ -33,6 +34,8 @@ static func build(wb: Node3D) -> WalkInBuilding:
 		"back_door": Vector2(BACK_DOOR_X, 1.5)})
 	var refs := {"tellers": [], "drawers": [], "civilians": [], "stacks": []}
 	_floor_and_walls(b)
+	var f := Kit.new()   # all fixed furniture, merged
+	refs["kit"] = f
 	_lobby(b, refs)
 	_counter(b, refs)
 	_staff_area(b, refs)
@@ -41,6 +44,11 @@ static func build(wb: Node3D) -> WalkInBuilding:
 	_security(b, refs)
 	_people(b, refs)
 	_exterior(b, refs)
+	for x in [-4.5, 4.5]:
+		for z in [-4.7, -1.3, 5.5, 8.9]:
+			f.put("ceiling_light", Vector3(x, WALL_H - 0.04, z))
+	f.commit(b, 70.0)
+	refs.erase("kit")
 	b.anchors["announce"] = Vector3(-2.2, 0, 2.4)
 	b.anchors["door"] = Vector3(0, 0, SIZE.y * 0.5 + 1.0)
 	b.anchors["back_door"] = Vector3(BACK_DOOR_X, 0, -SIZE.y * 0.5 - 1.2)
@@ -105,24 +113,23 @@ static func _floor_and_walls(b: WalkInBuilding) -> void:
 
 static func _lobby(b: WalkInBuilding, refs: Dictionary) -> void:
 	var w := SIZE.x
+	var f = refs["kit"]
 	# queue stanchions (low rails the player simply walks around)
 	for x in [-4.4, -1.6]:
 		for z in [3.2, 5.6]:
-			b.deco(Vector3(x, 0.5, z), Vector3(0.08, 1.0, 0.08), Color(0.85, 0.7, 0.3), 0.3)
-			b.deco(Vector3(x, 0.05, z), Vector3(0.3, 0.1, 0.3), Color(0.8, 0.65, 0.28), 0.3)
-	for x in [-4.4, -1.6]:
-		b.deco(Vector3(x, 0.85, 4.4), Vector3(0.04, 0.04, 2.4), Color(0.6, 0.1, 0.12), 0.6)
-	b.deco(Vector3(-3.0, 0.85, 3.2), Vector3(2.8, 0.04, 0.04), Color(0.6, 0.1, 0.12), 0.6)
+			f.put("stanchion", Vector3(x, 0.08, z))
+		f.put("rope", Vector3(x, 0.08, 4.4), PI / 2.0, Vector3(2.4, 1, 1))
+	f.put("rope", Vector3(-3.0, 0.08, 3.2), 0.0, Vector3(2.8, 1, 1))
 	# deposit-slip desk on the west wall
-	b.solid(Vector3(-w * 0.5 + 0.9, 0.55, 5.4), Vector3(1.0, 1.1, 2.6), WOOD)
-	b.deco(Vector3(-w * 0.5 + 0.9, 1.13, 5.4), Vector3(1.1, 0.05, 2.7), Color(0.75, 0.7, 0.6), 0.5)
+	b.collider(Vector3(-w * 0.5 + 0.9, 0.55, 5.4), Vector3(1.0, 1.1, 2.6))
+	f.put("slip_desk", Vector3(-w * 0.5 + 0.86, 0, 5.4), 0.0, Vector3(0.82, 1, 1))
 	CharacterBuilder.label(b, "DEPOSIT SLIPS\n(pens are not free)", Vector3(-w * 0.5 + 0.14, 1.9, 5.4), 0.18, Color(1, 0.95, 0.75)).rotation.y = PI / 2.0
-	# bench and plants on the east side
-	b.solid(Vector3(w * 0.5 - 0.7, 0.3, 4.0), Vector3(0.7, 0.6, 2.6), Color(0.28, 0.2, 0.14))
+	# bench on the east side, plants in the corners
+	b.collider(Vector3(w * 0.5 - 0.7, 0.3, 4.0), Vector3(0.7, 0.6, 2.6))
+	f.put("bench", Vector3(w * 0.5 - 0.7, 0.05, 4.0), -PI / 2.0)
 	for pos in [Vector3(w * 0.5 - 0.8, 0, 8.4), Vector3(-w * 0.5 + 0.8, 0, 8.4), Vector3(-w * 0.5 + 0.8, 0, 0.8)]:
-		b.solid(pos + Vector3(0, 0.3, 0), Vector3(0.6, 0.6, 0.6), Color(0.5, 0.3, 0.2))
-		var leaf := CharacterBuilder.mesh(b, CharacterBuilder.sphere(0.65), pos + Vector3(0, 1.2, 0), b._wb._mat(Color(0.18, 0.42, 0.2), 0.8))
-		leaf.scale = Vector3(1.0, 1.3, 1.0)
+		b.collider(pos + Vector3(0, 0.3, 0), Vector3(0.6, 0.6, 0.6))
+		f.put("plant", pos + Vector3(0, 0.08, 0), pos.z, Vector3.ONE * 1.4)
 	# posters and the rate board
 	CharacterBuilder.label(b, "GRANITE VALLEY\nCREDIT UNION\nMember-owned since 1957", Vector3(0, 4.15, -SIZE.y * 0.5 + 0.1), 0.42, Color(0.95, 0.88, 0.6))
 	CharacterBuilder.label(b, "SAVINGS 0.05%\n(No, really.)", Vector3(w * 0.5 - 0.14, 2.3, 1.4), 0.2, Color(1, 0.95, 0.7)).rotation.y = -PI / 2.0
@@ -137,9 +144,20 @@ static func _counter(b: WalkInBuilding, refs: Dictionary) -> void:
 	var x1 := 5.5
 	var len := x1 - x0
 	var cx := (x0 + x1) * 0.5
-	b.solid(Vector3(cx, 0.55, COUNTER_Z), Vector3(len, 1.1, 0.9), WOOD)
-	b.deco(Vector3(cx, 1.13, COUNTER_Z), Vector3(len + 0.1, 0.07, 1.1), Color(0.78, 0.76, 0.72), 0.3)
-	b.deco(Vector3(cx, 0.15, COUNTER_Z + 0.5), Vector3(len, 0.1, 0.06), Color(0.85, 0.7, 0.3), 0.3)
+	var f = refs["kit"]
+	b.collider(Vector3(cx, 0.55, COUNTER_Z), Vector3(len, 1.1, 0.9))
+	var n := 14
+	for i in n:
+		var sx := x0 + (i + 0.5) * len / n
+		f.put("counter_body", Vector3(sx, 0, COUNTER_Z), 0.0, Vector3(len / n, 1.0, 0.9 / 0.95), WOOD.lightened(0.12))
+		f.put("counter_top", Vector3(x0 - 0.05 + (i + 0.5) * (len + 0.1) / n, 1.095, COUNTER_Z), 0.0, Vector3((len + 0.1) / n, 1, 0.98), Color(0.76, 0.74, 0.7))
+		f.put("foot_rail", Vector3(sx, -0.12, COUNTER_Z + 0.38), 0.0, Vector3(len / n, 1, 1))
+	for gx in [-7.9, -4.55, -1.05, 2.4]:
+		f.put("teller_post", Vector3(gx, 1.1, COUNTER_Z - 0.05))
+	for x in TELLER_X:
+		f.put("teller_rail", Vector3(x, 2.65, COUNTER_Z - 0.05))
+		f.put("teller_tray", Vector3(x - 0.1, 1.165, COUNTER_Z + 0.28))
+		f.put("computer", Vector3(x - 0.75, 1.165, COUNTER_Z - 0.2), PI, Vector3.ONE * 0.8)
 	# armoured glass between the stations (the window openings stay open)
 	for gx in [-8.4, -4.55, -1.05, 2.4]:
 		_glass(b, Vector3(gx, 1.75, COUNTER_Z - 0.05), Vector3(1.0 if gx < -8.0 else 0.14, 1.3, 0.08), true)
@@ -159,14 +177,16 @@ static func _counter(b: WalkInBuilding, refs: Dictionary) -> void:
 		var slide := Node3D.new()
 		slide.name = "Slide"
 		dr.add_child(slide)
-		CharacterBuilder.mesh(slide, CharacterBuilder.box(Vector3(0.7, 0.14, 0.5)), Vector3(0, 0, 0), b._wb._mat(Color(0.3, 0.3, 0.33), 0.5))
+		var tray := Kit.new()
+		tray.put("cash_drawer", Vector3.ZERO)
+		tray.commit(slide, 30.0)
 		var cash := Node3D.new()
 		cash.name = "Cash"
 		cash.visible = false
 		slide.add_child(cash)
-		for k in 3:
-			CharacterBuilder.mesh(cash, CharacterBuilder.box(Vector3(0.18, 0.1, 0.4)), Vector3(-0.22 + k * 0.22, 0.1, 0), b._wb._mat(Color(0.35, 0.6, 0.3), 0.8))
-			CharacterBuilder.mesh(cash, CharacterBuilder.box(Vector3(0.05, 0.11, 0.41)), Vector3(-0.22 + k * 0.22, 0.1, 0), b._wb._mat(Color(0.9, 0.85, 0.5), 0.8))
+		var notes := Kit.new()
+		notes.put("cash_notes", Vector3(0, 0.02, 0))
+		notes.commit(cash, 30.0)
 		(refs["drawers"] as Array).append(dr)
 	# silent-alarm panic buttons under the counter lip: a light that stays dark until a teller presses it
 	var lamps := []
@@ -176,25 +196,27 @@ static func _counter(b: WalkInBuilding, refs: Dictionary) -> void:
 		m.emission_enabled = true
 		m.emission = Color(1, 0.1, 0.05)
 		m.emission_energy_multiplier = 0.0
-		var lamp := CharacterBuilder.mesh(b, CharacterBuilder.box(Vector3(0.12, 0.05, 0.05)), Vector3(x - 0.7, 0.95, COUNTER_Z + 0.5), m)
+		var lamp := CharacterBuilder.mesh(b, CharacterBuilder.box(Vector3(0.12, 0.05, 0.05)), Vector3(x - 0.7, 0.95, COUNTER_Z + 0.465), m)
 		lamp.name = "PanicLight"
 		lamps.append(m)
 	refs["panic_mats"] = lamps
 	# staff gate sign on the open end of the counter
-	b.deco(Vector3(5.9, 0.6, COUNTER_Z + 0.2), Vector3(0.06, 1.2, 0.06), Color(0.85, 0.7, 0.3), 0.3)
+	f.put("stanchion", Vector3(5.9, 0.08, COUNTER_Z + 0.2), 0.0, Vector3(1, 1.2, 1))
 	CharacterBuilder.label(b, "STAFF ONLY", Vector3(5.9, 1.4, COUNTER_Z + 0.25), 0.16, Color(1, 0.6, 0.5))
 
 
 static func _staff_area(b: WalkInBuilding, refs: Dictionary) -> void:
 	var d := SIZE.y
 	# filing cabinets, a copier and a coat rack along the back wall, clear of the back door
+	var f = refs["kit"]
 	for x in [-4.2, -3.4]:
-		b.solid(Vector3(x, 0.7, -d * 0.5 + 0.4), Vector3(0.7, 1.4, 0.6), Color(0.4, 0.44, 0.46))
-	b.solid(Vector3(0.8, 0.5, -d * 0.5 + 0.5), Vector3(1.0, 1.0, 0.7), Color(0.75, 0.75, 0.72))
-	b.deco(Vector3(0.8, 1.02, -d * 0.5 + 0.5), Vector3(0.9, 0.05, 0.6), Color(0.2, 0.2, 0.25), 0.4)
+		b.collider(Vector3(x, 0.7, -d * 0.5 + 0.4), Vector3(0.7, 1.4, 0.6))
+		f.put("filing_cabinet", Vector3(x, 0, -d * 0.5 + 0.4))
+	b.collider(Vector3(0.8, 0.5, -d * 0.5 + 0.5), Vector3(1.0, 1.0, 0.7))
+	f.put("copier", Vector3(0.8, 0.05, -d * 0.5 + 0.5))
 	# teller stools
 	for x in TELLER_X:
-		b.deco(Vector3(x + 0.0, 0.35, TELLER_Z - 0.9), Vector3(0.4, 0.7, 0.4), Color(0.2, 0.2, 0.22), 0.5)
+		f.put("teller_stool", Vector3(x, 0, TELLER_Z - 0.9))
 	# break-room microwave joke
 	CharacterBuilder.label(b, "EMPLOYEES: wash your own mug", Vector3(2.8, 1.7, -d * 0.5 + 0.12), 0.16, Color(1, 0.95, 0.7))
 	# back door: plain steel door leaf (open doorway for the player) with exit sign and a push bar
@@ -213,12 +235,14 @@ static func _office(b: WalkInBuilding, refs: Dictionary) -> void:
 	CharacterBuilder.label(b, "BRANCH MANAGER\nMr. Halvorsen", Vector3(-5.7, 3.05, -5.93), 0.14, Color(0.1, 0.1, 0.12))
 	# rug, desk, chair, monitor, a hotdish trophy
 	b.deco(Vector3(-6.5, 0.11, -8.0), Vector3(4.4, 0.03, 3.0), Color(0.3, 0.16, 0.18), 0.95)
-	b.solid(Vector3(-7.2, 0.5, -7.2), Vector3(2.4, 1.0, 0.9), WOOD)
-	b.deco(Vector3(-7.2, 1.03, -7.2), Vector3(2.5, 0.06, 1.0), Color(0.5, 0.35, 0.22), 0.5)
-	b.deco(Vector3(-7.7, 1.35, -7.3), Vector3(0.5, 0.4, 0.06), Color(0.05, 0.06, 0.08), 0.4)
-	b.deco(Vector3(-7.7, 1.35, -7.26), Vector3(0.42, 0.3, 0.02), Color(0.4, 0.7, 0.9), 0.3, 0.7)
-	b.deco(Vector3(-6.5, 1.15, -7.1), Vector3(0.2, 0.25, 0.2), Color(0.85, 0.7, 0.25), 0.3)   # trophy
-	b.deco(Vector3(-7.2, 0.4, -8.7), Vector3(0.6, 0.8, 0.6), Color(0.15, 0.15, 0.18), 0.6)   # chair
+	var f = refs["kit"]
+	b.collider(Vector3(-7.2, 0.5, -7.2), Vector3(2.4, 1.0, 0.9))
+	f.put("desk_exec", Vector3(-7.2, 0, -7.2))
+	f.put("computer", Vector3(-7.75, 1.06, -7.15), PI)
+	f.put("trophy", Vector3(-6.45, 1.06, -7.0))
+	f.put("banker_lamp", Vector3(-6.45, 1.06, -7.45), PI)
+	f.put("office_chair", Vector3(-7.45, 0.08, -9.05), 0.35, Vector3.ONE, Color(0.16, 0.16, 0.2))
+	f.put("plant", Vector3(-8.6, 0.08, -6.5), 1.0, Vector3.ONE * 1.1)
 	CharacterBuilder.label(b, "2019 SOUTHERN MN\nHOTDISH BANKER OF THE YEAR", Vector3(-8.85, 2.3, -8.0), 0.15, Color(1, 0.95, 0.7)).rotation.y = PI / 2.0
 
 
@@ -237,10 +261,9 @@ static func _vault(b: WalkInBuilding, refs: Dictionary) -> void:
 	pivot.name = "VaultDoor"
 	pivot.position = Vector3(4.9, 0, VAULT_FRONT_Z + 0.02)
 	b.add_child(pivot)
-	CharacterBuilder.mesh(pivot, CharacterBuilder.box(Vector3(1.6, 2.7, 0.22)), Vector3(0.8, 1.35, 0), b._wb._mat(STEEL, 0.35))
-	CharacterBuilder.mesh(pivot, CharacterBuilder.cyl(0.38, 0.38, 0.1, 18), Vector3(0.8, 1.35, 0.14), b._wb._mat(Color(0.7, 0.7, 0.74), 0.25), Vector3(PI / 2, 0, 0))
-	for k in 3:
-		CharacterBuilder.mesh(pivot, CharacterBuilder.box(Vector3(0.7, 0.07, 0.07)), Vector3(0.8, 1.35, 0.2), b._wb._mat(Color(0.8, 0.8, 0.82), 0.3), Vector3(0, 0, k * PI / 3.0))
+	var leaf := Kit.new()
+	leaf.put("vault_door", Vector3.ZERO)
+	leaf.commit(pivot, 60.0)
 	var door_body := StaticBody3D.new()
 	door_body.collision_layer = 1
 	door_body.collision_mask = 0
@@ -254,9 +277,7 @@ static func _vault(b: WalkInBuilding, refs: Dictionary) -> void:
 	refs["vault_door"] = pivot
 	refs["vault_body"] = door_body
 	# inside: shelving of deposit boxes along the back and three cash pallets
-	b.deco(Vector3(5.75, 1.2, -d * 0.5 + 0.35), Vector3(6.0, 2.4, 0.5), Color(0.5, 0.52, 0.56), 0.4)
-	for i in 14:
-		b.deco(Vector3(3.2 + i * 0.4, 0.5 + (i % 3) * 0.7, -d * 0.5 + 0.62), Vector3(0.32, 0.5, 0.04), Color(0.7, 0.7, 0.74), 0.3)
+	refs["kit"].put("deposit_wall", Vector3(5.75, 0.05, -d * 0.5 + 0.35))
 	var spots := [Vector3(4.0, 0, -8.2), Vector3(6.0, 0, -8.9), Vector3(8.1, 0, -8.0)]
 	for i in spots.size():
 		var s: Vector3 = spots[i]
@@ -264,10 +285,9 @@ static func _vault(b: WalkInBuilding, refs: Dictionary) -> void:
 		pile.name = "Stack%d" % i
 		pile.position = s
 		b.add_child(pile)
-		CharacterBuilder.mesh(pile, CharacterBuilder.box(Vector3(1.0, 0.15, 0.8)), Vector3(0, 0.08, 0), b._wb._mat(Color(0.45, 0.32, 0.2), 0.9))
-		for k in 6:
-			CharacterBuilder.mesh(pile, CharacterBuilder.box(Vector3(0.28, 0.2, 0.55)), Vector3(-0.3 + (k % 3) * 0.3, 0.27 + (k / 3) * 0.21, 0), b._wb._mat(Color(0.35, 0.6, 0.3), 0.8))
-			CharacterBuilder.mesh(pile, CharacterBuilder.box(Vector3(0.06, 0.21, 0.56)), Vector3(-0.3 + (k % 3) * 0.3, 0.27 + (k / 3) * 0.21, 0), b._wb._mat(Color(0.9, 0.85, 0.5), 0.8))
+		var notes := Kit.new()
+		notes.put("cash_pallet", Vector3(0, 0.08, 0))
+		notes.commit(pile, 40.0)
 		(refs["stacks"] as Array).append(pile)
 	var vlight := OmniLight3D.new()
 	vlight.light_color = Color(0.9, 0.95, 1.0)
@@ -398,8 +418,7 @@ static func _exterior(b: WalkInBuilding, refs: Dictionary) -> void:
 	beacon_m.emission_energy_multiplier = 0.0
 	CharacterBuilder.mesh(b, CharacterBuilder.sphere(0.22), Vector3(-3.4, 4.0, fz + 0.3), beacon_m)
 	refs["beacon_mat"] = beacon_m
-	b.deco(Vector3(-4.0, 1.1, fz + 0.2), Vector3(0.9, 2.2, 0.5), Color(0.2, 0.25, 0.35), 0.5)
-	b.deco(Vector3(-4.0, 1.7, fz + 0.46), Vector3(0.6, 0.5, 0.04), Color(0.4, 0.8, 0.9), 0.3, 0.8)
+	refs["kit"].put("atm", Vector3(-4.0, 0, fz + 0.2))
 	CharacterBuilder.label(b, "ATM", Vector3(-4.0, 2.1, fz + 0.47), 0.14, Color(1, 1, 1))
 	b.deco(Vector3(BACK_DOOR_X, 3.3, -SIZE.y * 0.5 - WalkInBuilding.T - 0.2), Vector3(0.3, 0.2, 0.2), Color(1.0, 0.85, 0.5), 0.3, 1.2)
 	CharacterBuilder.label(b, "STAFF ONLY", Vector3(BACK_DOOR_X, 2.6, -SIZE.y * 0.5 - WalkInBuilding.T - 0.05), 0.2, Color(0.9, 0.9, 0.9)).rotation.y = PI

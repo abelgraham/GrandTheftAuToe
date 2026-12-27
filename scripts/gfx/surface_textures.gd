@@ -81,7 +81,8 @@ void fragment() {
 	float drift = texture(detail_a, flat_uv / 29.0).a;
 	float patchy = texture(detail_a, flat_uv / 11.0 + vec2(0.37, 0.61)).a;
 	float ruts = texture(detail_a, flat_uv / 47.0 + vec2(0.13, 0.29)).a;
-	float salt = texture(detail_a, vec2(run.x / 23.0, run.y / 3.1)).a;
+	// unknown direction (metro roads, runways): patches instead of streaks
+	float salt = texture(detail_a, road ? vec2(run.x / 23.0, run.y / 3.1) : flat_uv / 9.0).a;
 
 	int kind = fixed_kind;
 	float lum = dot(base_srgb, vec3(0.299, 0.587, 0.114));
@@ -136,6 +137,8 @@ void fragment() {
 	}
 	vec3 c = albedo.rgb;
 	if (use_vcol) c *= COLOR.rgb;
+	// near-black tints (metro runways) need a bigger lift to show anything at all
+	frost *= 1.0 + 2.5 * clamp(1.0 - max(c.r, max(c.g, c.b)) / 0.08, 0.0, 1.0);
 	ALBEDO = clamp(c * mul + frost, 0.0, 1.0);
 	ROUGHNESS = roughness;
 }
@@ -169,7 +172,9 @@ static func _tag(mi: MeshInstance3D) -> void:
 		return
 	var size := mi.mesh.get_aabb().size * mi.scale.abs()
 	var code := CODE_AUTO
-	if size[size.max_axis_index()] < SMALL:
+	# door-sized thin panels (doors, shutters, sign boards) are painted wood or metal, never brick or siding
+	var panel := minf(size.x, size.z) < 0.3 and size.y < 3.2 and maxf(size.x, size.z) < 2.6
+	if size[size.max_axis_index()] < SMALL or panel:
 		code = CODE_PLAIN
 	elif size.y < 0.2 and minf(size.x, size.z) >= 3.0 and maxf(size.x, size.z) > minf(size.x, size.z) * 2.5:
 		code = CODE_ROAD_X if size.x > size.z else CODE_ROAD_Z
@@ -192,7 +197,7 @@ static func _finalize(wb: Variant) -> void:
 
 
 static func _walk(n: Node) -> void:
-	if n is Skeleton3D or n is CharacterBody3D or n is RigidBody3D or n.is_in_group("scenery_cars"):
+	if n is SwingDoor or n is Skeleton3D or n is CharacterBody3D or n is RigidBody3D or n.is_in_group("scenery_cars"):
 		return
 	var mm := n as MultiMeshInstance3D
 	if mm != null and mm.material_override != null:

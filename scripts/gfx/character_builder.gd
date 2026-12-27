@@ -1396,6 +1396,13 @@ static func animate(model: Node3D, speed: float, t: float, airborne := false) ->
 	var stride := (0.55 + s_smooth * 0.25) if dog else (0.9 + s_smooth * 0.35)
 	var leg_len := 0.32 if dog else 0.9
 	st["phase"] = fposmod(float(st["phase"]) + dt * TAU * s_smooth / maxf(stride, 0.3), TAU)
+	var yaw := model.global_rotation.y if model.is_inside_tree() else model.rotation.y
+	if dt > 0.0:
+		var rate := clampf(angle_difference(float(st.get("yaw", yaw)), yaw) / dt, -8.0, 8.0)
+		st["turn"] = lerpf(float(st.get("turn", 0.0)), rate, 1.0 - exp(-8.0 * dt))
+		# out of breath for a while after a proper run
+		st["puff"] = clampf(float(st.get("puff", 0.0)) + dt * (0.35 if s_smooth > 4.0 else -0.12), 0.0, 1.0)
+	st["yaw"] = yaw
 	model.set_meta("anim", st)
 	var g := {
 		"phase": st["phase"],
@@ -1405,6 +1412,8 @@ static func animate(model: Node3D, speed: float, t: float, airborne := false) ->
 		"amp": asin(clampf(stride * 0.25 / leg_len, 0.0, 0.95)),
 		"air": st["air"],
 		"speed": s_smooth,
+		"turn": float(st.get("turn", 0.0)),
+		"puff": float(st.get("puff", 0.0)),
 	}
 	if dog:
 		_animate_dog(parts, g)
@@ -1466,14 +1475,21 @@ static func _animate_dog(p: Dictionary, g: Dictionary) -> void:
 	var head: Node3D = p["head"]
 	var breathe := sin(t * 2.6)
 	body.position.y = 0.34 + absf(sin(ph)) * (0.02 + run * 0.03) * gait + breathe * 0.006 * idle
-	body.rotation.x = sin(ph * 2.0) * (0.03 + run * 0.05) * gait
+	# trot at a walk (diagonal pairs); flat out he bounds, front pair then hind pair, rocking nose to tail
+	body.rotation.x = sin(ph * 2.0) * 0.03 * gait * (1.0 - run) + sin(ph + 0.9) * 0.13 * run
+	var turn: float = g.get("turn", 0.0)
+	body.rotation.y = clampf(turn * 0.035, -0.22, 0.22) * gait
 	body.rotation.z = sin(ph) * 0.05 * gait
 	body.scale = Vector3(1.0, 1.0 + breathe * 0.012, 1.0 - breathe * 0.01)
 	var snort := maxf(0.0, sin(t * 0.9)) * maxf(0.0, sin(t * 11.0)) * 0.06
 	head.rotation.z = sin(t * 0.6) * 0.07 * idle
-	head.rotation.x = 0.05 - sin(ph * 2.0) * 0.05 * gait + snort * idle
+	var pant := sin(t * 14.0) * 0.045 * float(g.get("puff", 0.0))
+	head.rotation.x = 0.05 - sin(ph * 2.0) * 0.05 * gait * (1.0 - run) - body.rotation.x * 0.6 * run + snort * idle + pant
+	head.rotation.y = clampf(turn * 0.08, -0.45, 0.45)   # the head goes round a corner first
 	for i in 4:
-		var off := PI if i == 1 or i == 2 else 0.0
+		var trot := PI if i == 1 or i == 2 else 0.0
+		var bound: float = [0.0, 0.5, PI, PI + 0.5][i]
+		var off := lerp_angle(trot, bound, run)
 		(p["leg%d" % i] as Node3D).rotation.x = sin(ph + off) * amp
 		(p["knee%d" % i] as Node3D).rotation.x = -maxf(0.0, -cos(ph + off)) * (0.5 + run * 0.5) * gait
 	(p["earL"] as Node3D).rotation.z = 0.1 + sin(ph * 2.0 + 1.0) * 0.18 * gait

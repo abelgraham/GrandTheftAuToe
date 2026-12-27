@@ -60,8 +60,6 @@ func reload() -> void:
 	reloading = true
 	_left = float(RELOAD_S[id])
 	UbcDriver.play(player.model, "Pistol_Reload", _left)
-	if player.feel != null:
-		player.feel.play("car_door", -16.0)
 
 
 func cancel() -> void:

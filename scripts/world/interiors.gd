@@ -10,6 +10,7 @@ extends Node3D
 ##
 ## Site local frame: +Z is out of the front door, X lateral, y = 0 ground.
 
+const Kit := preload("res://scripts/gfx/furniture_kit.gd")
 const BUILD_DIST := 20.0
 const FREE_DIST := 28.0
 const MAX_LIVE := 5
@@ -344,10 +345,37 @@ static func _clear(k: Dictionary, x: float, z: float, hx: float) -> bool:
 	return absf(x - float(k["door"])) > hx + 0.9 or z < float(k["hd"]) - 4.0
 
 
+## Place a Blender prop (scripts/gfx/furniture_kit.gd) into the room's one mesh. Visual only.
+static func _prop(k: Dictionary, name: String, pos: Vector3, yaw := 0.0, scl := Vector3.ONE, tint := Color.WHITE) -> void:
+	Kit.bake(k, name, Transform3D(Basis(Vector3.UP, yaw) * Basis.from_scale(scl), pos), tint)
+
+
+## The collider and floor footprint of a piece, without drawing anything.
+static func _block(k: Dictionary, c: Vector3, sz: Vector3) -> void:
+	var h := sz * 0.5
+	if c.y - h.y < 1.2 and sz.y > 0.06 and minf(sz.x, sz.z) > 0.05:
+		(k["used"] as Array).append(Rect2(c.x - h.x, c.z - h.z, sz.x, sz.z))
+	var shape := CollisionShape3D.new()
+	var bs := BoxShape3D.new()
+	bs.size = sz
+	shape.shape = bs
+	shape.position = c
+	(k["body"] as StaticBody3D).add_child(shape)
+
+
+static func _footprint(k: Dictionary, x: float, z: float, w: float, d: float) -> void:
+	(k["used"] as Array).append(Rect2(x - w * 0.5, z - d * 0.5, w, d))
+
+
 func _table(k: Dictionary, x: float, z: float, top: Color, chairs := true) -> void:
-	_box(k, Vector3(x, 0.78, z), Vector3(1.2, 0.07, 0.9), top, true)
-	_box(k, Vector3(x, 0.44, z), Vector3(0.14, 0.6, 0.14), DARK)
-	_box(k, Vector3(x + 0.2, 0.86, z - 0.1), Vector3(0.12, 0.09, 0.12), WHITE)
+	_block(k, Vector3(x, 0.78, z), Vector3(1.2, 0.07, 0.9))
+	_footprint(k, x, z, 1.2, 0.9)
+	if top == METAL:
+		_prop(k, "desk_office", Vector3(x, 0, z), 0.0, Vector3.ONE, METAL)
+	elif top == WHITE:
+		_prop(k, "table_diner", Vector3(x, 0.01, z), 0.0, Vector3(1.05, 1, 0.82), WHITE)
+	else:
+		_prop(k, "table_dining", Vector3(x, 0, z))
 	if chairs:
 		for s in [-1.0, 1.0]:
 			_chair(k, x + s * 0.95, z, -s)
@@ -355,48 +383,48 @@ func _table(k: Dictionary, x: float, z: float, top: Color, chairs := true) -> vo
 
 ## `dir`: +1 faces +X, -1 faces -X (back is on the other side).
 func _chair(k: Dictionary, x: float, z: float, dir: float) -> void:
-	_box(k, Vector3(x, 0.48, z), Vector3(0.5, 0.07, 0.5), WOOD)
-	_box(k, Vector3(x, 0.29, z), Vector3(0.36, 0.3, 0.36), DARK)
-	_box(k, Vector3(x - dir * 0.29, 0.82, z), Vector3(0.06, 0.6, 0.48), WOOD)
+	_footprint(k, x, z, 0.5, 0.5)
+	_prop(k, "chair", Vector3(x, 0.015, z), dir * PI / 2.0)
 
 
 func _counter(k: Dictionary, x: float, z: float, w: float, col: Color) -> void:
-	_box(k, Vector3(x, 0.6, z), Vector3(w, 0.96, 0.7), col, true)
-	_box(k, Vector3(x, 1.12, z), Vector3(w + 0.16, 0.06, 0.86), Color(0.86, 0.8, 0.66))
-	_box(k, Vector3(x + w * 0.25, 1.31, z), Vector3(0.4, 0.3, 0.3), DARK)
+	_block(k, Vector3(x, 0.6, z), Vector3(w, 0.96, 0.7))
+	var n := maxi(1, roundi(w))
+	for i in n:
+		_prop(k, "counter_body", Vector3(x - w * 0.5 + (i + 0.5) * w / n, 0, z), 0.0, Vector3(w / n, 1.08 / 1.1, 0.7 / 0.95), col)
+		var tw := w + 0.16
+		_prop(k, "counter_top", Vector3(x - tw * 0.5 + (i + 0.5) * tw / n, 1.08, z), 0.0, Vector3(tw / n, 1, 0.86 / 1.12), Color(0.86, 0.8, 0.66))
+	_prop(k, "register", Vector3(x + w * 0.25, 1.15, z))
 
 
 func _shelves(k: Dictionary, x: float, z: float, w: float, col: Color) -> void:
-	_box(k, Vector3(x, 0.98, z), Vector3(w, 1.7, 0.4), col, true)
-	var rng: RandomNumberGenerator = k["rng"]
-	for row in 3:
-		var xx := -w * 0.5 + 0.25
-		while xx < w * 0.5 - 0.15:
-			_box(k, Vector3(x + xx, 0.55 + row * 0.55, z + 0.22), Vector3(0.24, 0.3, 0.1), Color.from_hsv(rng.randf(), 0.6, 0.85))
-			xx += 0.4
+	_block(k, Vector3(x, 0.98, z), Vector3(w, 1.7, 0.4))
+	var n := maxi(1, roundi(w / 1.2))
+	for i in n:
+		_prop(k, "shelf_goods_a" if i % 2 == 0 else "shelf_goods_b", Vector3(x - w * 0.5 + (i + 0.5) * w / n, FLOOR_Y, z), 0.0,
+			Vector3(w / n / 1.2, 1.0, 0.9), col)
 
 
 func _sofa(k: Dictionary, x: float, z: float, col: Color) -> void:
-	_box(k, Vector3(x, 0.3, z), Vector3(2.0, 0.34, 0.8), col, true)
-	_box(k, Vector3(x, 0.72, z - 0.51), Vector3(2.0, 0.9, 0.2), col.darkened(0.12), true)
-	for s in [-1.0, 1.0]:
-		_box(k, Vector3(x + s * 1.12, 0.46, z), Vector3(0.22, 0.66, 0.8), col.darkened(0.2))
+	_block(k, Vector3(x, 0.3, z), Vector3(2.0, 0.34, 0.8))
+	_block(k, Vector3(x, 0.72, z - 0.51), Vector3(2.0, 0.9, 0.2))
+	_footprint(k, x, z - 0.1, 2.46, 0.95)
+	_prop(k, "sofa", Vector3(x, 0, z), 0.0, Vector3.ONE, col.lightened(0.05))
 
 
 func _bed(k: Dictionary, x: float, z: float) -> void:
-	_box(k, Vector3(x, 0.3, z), Vector3(1.5, 0.34, 2.1), WOOD, true)
-	_box(k, Vector3(x, 0.54, z + 0.2), Vector3(1.4, 0.12, 1.6), RED)
-	_box(k, Vector3(x, 0.55, z - 0.82), Vector3(1.0, 0.14, 0.36), WHITE)
-	_box(k, Vector3(x, 0.8, z - 1.11), Vector3(1.54, 0.9, 0.08), WOOD.darkened(0.2))
+	_block(k, Vector3(x, 0.3, z), Vector3(1.5, 0.34, 2.1))
+	_prop(k, "bed", Vector3(x, 0, z), 0.0, Vector3.ONE, RED)
 
 
 func _kitchen(k: Dictionary, x: float, z: float) -> void:
-	_box(k, Vector3(x - 0.9, 0.57, z), Vector3(1.0, 0.9, 0.65), WHITE, true)   # counter + sink
-	_box(k, Vector3(x - 0.9, 1.04, z), Vector3(0.5, 0.03, 0.4), METAL)
-	_box(k, Vector3(x + 0.0, 0.57, z), Vector3(0.75, 0.9, 0.65), METAL, true)  # stove
-	_box(k, Vector3(x - 0.1, 1.1, z), Vector3(0.34, 0.14, 0.34), DARK)        # hotdish pot
-	_box(k, Vector3(x + 0.85, 1.02, z), Vector3(0.8, 1.8, 0.65), WHITE, true)  # fridge
-	_box(k, Vector3(x - 0.45, 2.1, z - 0.12), Vector3(1.9, 0.6, 0.38), WOOD)
+	_block(k, Vector3(x - 0.9, 0.57, z), Vector3(1.0, 0.9, 0.65))   # counter + sink
+	_prop(k, "kitchen_sink", Vector3(x - 0.9, 0.11, z), 0.0, Vector3.ONE, WHITE)
+	_block(k, Vector3(x, 0.57, z), Vector3(0.75, 0.9, 0.65))   # stove, hotdish pot on it
+	_prop(k, "stove", Vector3(x, 0.11, z))
+	_block(k, Vector3(x + 0.85, 1.02, z), Vector3(0.8, 1.8, 0.65))   # fridge
+	_prop(k, "fridge", Vector3(x + 0.85, 0.12, z), 0.0, Vector3.ONE, WHITE)
+	_prop(k, "upper_cabinet", Vector3(x - 0.45, 1.8, z - 0.12))
 	_spot(k, Vector3(x, 0, z + 0.75), Vector3(0, 0, -1), "cook")
 
 
@@ -416,7 +444,7 @@ func _furnish(k: Dictionary, type: String, ceil_h: float) -> void:
 		z += 0.9
 	_box(k, Vector3(0, ceil_h + 0.04, 0), Vector3(hw * 2.0, 0.08, hd * 2.0), Color(0.83, 0.78, 0.68), true, true)
 	for lz in [hd * 0.5, -hd * 0.4]:
-		_box(k, Vector3(0, ceil_h - 0.04, lz), Vector3(1.4, 0.05, 0.4), Color(1.0, 0.95, 0.78), false, true)
+		_prop(k, "ceiling_light", Vector3(0, ceil_h, lz))
 	var mid := (FLOOR_Y + ceil_h) * 0.5
 	var lh := ceil_h - FLOOR_Y
 	_box(k, Vector3(0, mid, -hd + 0.02), Vector3(hw * 2.0, lh, 0.02), paint.darkened(0.08), false, true)
@@ -440,14 +468,16 @@ func _furnish(k: Dictionary, type: String, ceil_h: float) -> void:
 			if type == "apartment":   # lobby: mailboxes, a bench, a plant; one unit behind a half wall
 				for i in 8:
 					_box(k, Vector3(hw - 0.12, 1.2 + (i % 2) * 0.35, hd - 1.0 - (i / 2) * 0.4), Vector3(0.14, 0.3, 0.34), METAL)
-				_box(k, Vector3(hw - 0.5, 0.45, hd - 3.4), Vector3(0.5, 0.64, 1.4), WOOD, true)
+				_block(k, Vector3(hw - 0.5, 0.45, hd - 3.4), Vector3(0.5, 0.64, 1.4))
+				_prop(k, "bench", Vector3(hw - 0.42, 0.1, hd - 3.4), -PI / 2.0, Vector3(1.4 / 2.6, 0.88, 0.75))
 				for s in [-1.0, 1.0]:
 					var a := hw - 1.3
 					_box(k, Vector3(s * (1.3 + a * 0.5), 1.1, hd - 4.4), Vector3(a, 1.9, 0.14), paint.darkened(0.15), true)
 				back = maxf(-hd, hd - 10.0)
 			var front := hd - (6.0 if type == "apartment" else 1.6)
 			_sofa(k, sx, front - 0.9, BLUE if rng.randf() < 0.5 else GREEN)
-			_box(k, Vector3(sx, 0.36, front + 0.35), Vector3(0.9, 0.06, 0.5), WOOD)   # coffee table
+			_prop(k, "table_coffee", Vector3(sx, 0, front + 0.35))
+			_footprint(k, sx, front + 0.35, 0.95, 0.52)
 			_spot(k, Vector3(sx - 0.4, 0, front - 0.88), Vector3(0, 0, 1), "sit")
 			_kitchen(k, hw - 1.6, back + 0.45)
 			_table(k, hw - 1.8, back + 2.4, WOOD.lightened(0.15))
@@ -470,8 +500,8 @@ func _furnish(k: Dictionary, type: String, ceil_h: float) -> void:
 			_shelves(k, 0, back + 0.25, cw, WOOD.darkened(0.35))
 			_spot(k, Vector3(-0.6, 0, cz - 0.85), Vector3(0, 0, 1), "work")
 			for i in 3:
-				_box(k, Vector3(-cw * 0.3 + i * cw * 0.3, 0.45, cz + 0.85), Vector3(0.38, 0.1, 0.38), RED)
-				_box(k, Vector3(-cw * 0.3 + i * cw * 0.3, 0.27, cz + 0.85), Vector3(0.1, 0.28, 0.1), METAL)
+				_prop(k, "counter_stool", Vector3(-cw * 0.3 + i * cw * 0.3, 0, cz + 0.85), 0.0, Vector3(1, 0.5 / 0.65, 1), RED)
+				_footprint(k, -cw * 0.3 + i * cw * 0.3, cz + 0.85, 0.4, 0.4)
 			for s in [-1.0, 1.0]:
 				var tx: float = s * (hw - 1.6)
 				_table(k, tx, hd - 1.7, WHITE if type == "diner" else WOOD)
@@ -480,7 +510,7 @@ func _furnish(k: Dictionary, type: String, ceil_h: float) -> void:
 					_table(k, tx, hd - 3.8, WHITE if type == "diner" else WOOD)
 					_spot(k, Vector3(tx + 0.95, 0, hd - 3.8), Vector3(-1, 0, 0), "sit")
 			if type == "bar":
-				_box(k, Vector3(0, 2.2, back + 0.55), Vector3(1.4, 0.7, 0.06), Color(0.3, 0.55, 0.9), false, true)
+				_prop(k, "wall_tv", Vector3(0, 2.35, -hd + 0.035) if back <= -hd + 0.1 else Vector3(0, 2.4, back + 0.0))
 		"office", "clinic":
 			_counter(k, -hw + 1.8, hd - 3.0, 2.4, BLUE if type == "office" else WHITE)
 			_spot(k, Vector3(-hw + 1.8, 0, hd - 3.75), Vector3(0, 0, 1), "work")
@@ -496,24 +526,22 @@ func _furnish(k: Dictionary, type: String, ceil_h: float) -> void:
 			else:
 				_table(k, hw - 1.8, back + 1.6, METAL, false)
 				_chair(k, hw - 2.75, back + 1.6, 1.0)
-				_box(k, Vector3(hw - 1.7, 1.1, back + 1.6), Vector3(0.08, 0.45, 0.6), DARK)
+				_prop(k, "computer", Vector3(hw - 1.65, 0.815, back + 1.6), -PI / 2.0)
 				_spot(k, Vector3(hw - 2.75, 0, back + 1.6), Vector3(1, 0, 0), "sit")
 			_shelves(k, -hw + 1.6, back + 0.25, 2.6, METAL.darkened(0.2))
 			_spot(k, Vector3(-hw + 1.6, 0, back + 1.2), Vector3(0, 0, -1), "stand")
 		"garage":
 			var cx := -hw + 2.2 if hw > 4.0 else 0.0
 			var cz2 := back + 2.6
-			_box(k, Vector3(cx, 0.7, cz2), Vector3(1.8, 0.6, 3.4), RED.darkened(0.1), true)   # a car on stands
-			_box(k, Vector3(cx, 1.24, cz2 - 0.25), Vector3(1.6, 0.48, 1.7), Color(0.55, 0.75, 0.85))
-			for wx in [-0.92, 0.92]:
-				for wz in [-1.1, 1.1]:
-					_box(k, Vector3(cx + wx, 0.48, cz2 + wz), Vector3(0.24, 0.66, 0.66), DARK)
+			_block(k, Vector3(cx, 0.7, cz2), Vector3(1.8, 0.6, 3.4))   # a car on stands
+			_prop(k, "project_car", Vector3(cx, 0.05, cz2), PI / 2.0, Vector3(1.33, 1.0, 1.3), RED.darkened(0.1))
 			_spot(k, Vector3(cx + 1.6, 0, cz2 + 0.8), Vector3(-1, 0, 0), "work")
-			_box(k, Vector3(hw - 0.5, 0.57, back + 2.0), Vector3(0.7, 0.9, 2.6), WOOD, true)   # workbench
-			_box(k, Vector3(hw - 0.1, 1.9, back + 2.0), Vector3(0.08, 0.9, 2.4), DARK)
+			_block(k, Vector3(hw - 0.5, 0.57, back + 2.0), Vector3(0.7, 0.9, 2.6))
+			_prop(k, "workbench", Vector3(hw - 0.5, 0, back + 2.0), -PI / 2.0)
+			_prop(k, "pegboard", Vector3(hw - 0.06, 1.9, back + 2.0), -PI / 2.0)
 			_spot(k, Vector3(hw - 1.3, 0, back + 2.0), Vector3(1, 0, 0), "work")
-			for i in 3:
-				_box(k, Vector3(hw - 0.6, 0.27 + i * 0.26, hd - 1.0), Vector3(0.75, 0.24, 0.75), DARK)
+			_prop(k, "tyre_stack", Vector3(hw - 0.6, FLOOR_Y, hd - 1.0))
+			_footprint(k, hw - 0.6, hd - 1.0, 0.75, 0.75)
 			_counter(k, -hw + 1.4, hd - 1.8, 1.6, METAL)
 			_spot(k, Vector3(-hw + 1.4, 0, hd - 2.6), Vector3(0, 0, 1), "stand")
 		"church":
@@ -526,19 +554,22 @@ func _furnish(k: Dictionary, type: String, ceil_h: float) -> void:
 			while pz < hd - 2.0:
 				for s in [-1.0, 1.0]:
 					var pw := hw - 1.6
-					_box(k, Vector3(s * (1.2 + pw * 0.5), 0.46, pz), Vector3(pw, 0.1, 0.45), WOOD, true)
-					_box(k, Vector3(s * (1.2 + pw * 0.5), 0.8, pz + 0.27), Vector3(pw, 0.56, 0.07), WOOD.darkened(0.15))
+					var mid_x: float = s * (1.2 + pw * 0.5)
+					_block(k, Vector3(mid_x, 0.46, pz), Vector3(pw, 0.1, 0.45))
+					_prop(k, "pew_mid", Vector3(mid_x, 0, pz), 0.0, Vector3(pw, 1, 1))
+					for e in [-0.5, 0.5]:
+						_prop(k, "pew_end", Vector3(mid_x + pw * e, 0, pz))
 				pz += 1.5
 			_spot(k, Vector3(0, 0, back + 2.6), Vector3(0, 0, 1), "stand")
 			_spot(k, Vector3(-2.0, 0, back + 5.5), Vector3(0, 0, -1), "sit")
 			_spot(k, Vector3(2.4, 0, back + 7.0), Vector3(0, 0, -1), "sit")
-	# big rooms: stacked stock / storage behind the dressed front so the back is not a void
+	# big rooms: a little stock in the back corners
 	if type != "church" and back > -hd + 2.0:
-		var bx := -hw + 1.4
-		while bx < hw - 1.0:
-			var bh := rng.randf_range(0.8, 1.7)
-			_box(k, Vector3(bx, FLOOR_Y + bh * 0.5, -hd + 0.8), Vector3(1.2, bh, 1.1), WOOD.darkened(rng.randf_range(0.0, 0.3)), true)
-			bx += rng.randf_range(1.8, 3.4)
+		for s in [-1.0, 1.0]:
+			var bx: float = s * (hw - 1.0)
+			var bh := rng.randf_range(0.8, 1.3)
+			_block(k, Vector3(bx, FLOOR_Y + bh * 0.5, -hd + 0.8), Vector3(1.2, bh, 1.1))
+			_prop(k, "crate", Vector3(bx, FLOOR_Y, -hd + 0.8), 0.0, Vector3(1, bh, 1), Color.WHITE)
 
 
 # ------------------------------------------------------------------ dressing (second pass: nothing left bare)
@@ -612,33 +643,26 @@ func _goods(k: Dictionary, x0: float, x1: float, y: float, z: float, books := fa
 				x += 0.25
 
 
-## Open shelving unit, `w` wide, stocked on three levels, facing +Z.
+## Open shelving unit, `w` wide, stocked, facing +Z.
 func _rack(k: Dictionary, x: float, z: float, w: float, col: Color, books := false, solid := true) -> void:
-	for sx in [-1.0, 1.0]:
-		_box(k, Vector3(x + sx * (w * 0.5 - 0.03), 0.95, z), Vector3(0.06, 1.66, 0.44), col, solid)
-	_box(k, Vector3(x, 0.98, z - 0.2), Vector3(w - 0.14, 1.56, 0.02), col.darkened(0.25))
-	for row in 4:
-		var y := 0.22 + row * 0.48
-		_box(k, Vector3(x, y, z), Vector3(w - 0.14, 0.045, 0.42), col.lightened(0.1))
-		_goods(k, x - w * 0.5 + 0.12, x + w * 0.5 - 0.3, y + 0.025, z + 0.03 - (0.0 if row < 3 else 0.04), books)
+	if solid:
+		for sx in [-1.0, 1.0]:
+			_block(k, Vector3(x + sx * (w * 0.5 - 0.03), 0.95, z), Vector3(0.06, 1.66, 0.44))
+	_footprint(k, x, z, w, 0.46)
+	var n := maxi(1, roundi(w / 1.2))
+	for i in n:
+		var name := "shelf_books" if books else ("shelf_goods_a" if i % 2 == 0 else "shelf_goods_b")
+		_prop(k, name, Vector3(x - w * 0.5 + (i + 0.5) * w / n, FLOOR_Y, z), 0.0, Vector3(w / n / 1.2, 0.98, 1.0), col)
 
 
 func _plant(k: Dictionary, x: float, z: float) -> void:
-	_round(k, "taper", Vector3(x, 0.34, z), Vector3(0.36, -0.4, 0.36), Color(0.62, 0.3, 0.18))
-	var rng: RandomNumberGenerator = k["rng"]
-	for i in 9:
-		var a := i * 2.4
-		var r := 0.05 + 0.2 * rng.randf()
-		_round(k, "ball", Vector3(x + cos(a) * r, 0.65 + rng.randf() * 0.55, z + sin(a) * r), Vector3(0.24, 0.13, 0.24), GREEN.lightened(rng.randf() * 0.25))
-	_round(k, "cyl", Vector3(x, 0.75, z), Vector3(0.04, 0.6, 0.04), WOOD.darkened(0.3))
-	(k["used"] as Array).append(Rect2(x - 0.3, z - 0.3, 0.6, 0.6))
+	_prop(k, "plant", Vector3(x, FLOOR_Y, z), x * 3.0 + z)
+	_footprint(k, x, z, 0.6, 0.6)
 
 
 func _floor_lamp(k: Dictionary, x: float, z: float) -> void:
-	_round(k, "cyl", Vector3(x, FLOOR_Y + 0.04, z), Vector3(0.36, 0.05, 0.36), DARK)
-	_round(k, "cyl", Vector3(x, 0.9, z), Vector3(0.04, 1.5, 0.04), DARK)
-	_round(k, "taper", Vector3(x, 1.72, z), Vector3(0.46, 0.32, 0.46), Color(1.0, 0.82, 0.5), true)
-	(k["used"] as Array).append(Rect2(x - 0.25, z - 0.25, 0.5, 0.5))
+	_prop(k, "floor_lamp", Vector3(x, FLOOR_Y, z))
+	_footprint(k, x, z, 0.5, 0.5)
 
 
 func _rug(k: Dictionary, x: float, z: float, w: float, d: float, col: Color) -> void:
@@ -648,10 +672,7 @@ func _rug(k: Dictionary, x: float, z: float, w: float, d: float, col: Color) -> 
 
 
 func _place_setting(k: Dictionary, x: float, y: float, z: float) -> void:
-	_round(k, "cyl", Vector3(x, y + 0.008, z), Vector3(0.26, 0.016, 0.26), WHITE)
-	_round(k, "ball", Vector3(x, y + 0.035, z), Vector3(0.14, 0.06, 0.14), Color(0.72, 0.5, 0.22))
-	_round(k, "cyl", Vector3(x + 0.19, y + 0.05, z - 0.08), Vector3(0.08, 0.1, 0.08), RED)
-	_box(k, Vector3(x - 0.18, y + 0.006, z), Vector3(0.025, 0.008, 0.2), METAL)
+	_prop(k, "plate", Vector3(x, y, z))
 
 
 ## Picture, poster, calendar, clock, mounted fish, pennant... flat on a wall. `n` is the wall's inward normal.
@@ -739,13 +760,11 @@ func _dress(k: Dictionary, type: String, ceil_h: float, label: String) -> void:
 	# pendant lamps in a grid, clear of the beams and the two ceiling panels
 	var lz := -hd + 4.0
 	while lz < hd - 1.2:
-		var lx := -hw + 2.0
+		var lx := -hw + 2.4
 		while lx < hw - 1.2:
-			_round(k, "cyl", Vector3(lx, ceil_h - 0.22, lz), Vector3(0.025, 0.42, 0.025), DARK)
-			_round(k, "cone", Vector3(lx, ceil_h - 0.48, lz), Vector3(0.52, 0.2, 0.52), METAL.darkened(0.3) if type == "garage" else cloth)
-			_round(k, "ball", Vector3(lx, ceil_h - 0.58, lz), Vector3(0.2, 0.16, 0.2), Color(1.0, 0.93, 0.7), true)
-			lx += 3.6
-		lz += 3.6
+			_prop(k, "pendant", Vector3(lx, ceil_h, lz), 0.0, Vector3.ONE, METAL.darkened(0.3) if type == "garage" else cloth)
+			lx += 4.8
+		lz += 4.8
 	# side walls: alternate windows and things hung on the wall; back wall: art
 	var i := rng.randi() % 6
 	for s in [-1.0, 1.0]:
@@ -759,23 +778,24 @@ func _dress(k: Dictionary, type: String, ceil_h: float, label: String) -> void:
 			elif high:
 				_wall_art(k, p, n, i)
 			i += 1
-			z += 2.1
+			z += 3.6
 	var x := -hw + 1.2
 	while x < hw - 0.8:
 		if type != "church" or absf(x) > 1.4:
 			_wall_art(k, Vector3(x, 2.25, -hd + 0.085), Vector3(0, 0, 1), i)
 		i += 1
-		x += 2.3
-	# front wall, either side of the door: coat hooks with coats, boot tray, art
+		x += 4.2
+	# front wall: one coat rack by the door, art on the other side
+	var hung := false
 	for s in [-1.0, 1.0]:
 		var cx: float = door + s * 2.1
-		if absf(cx) < hw - 0.7:
+		if not hung and absf(cx) < hw - 0.7:
+			hung = true
 			_box(k, Vector3(cx, 1.85, hd - 0.075), Vector3(1.1, 0.1, 0.06), WOOD)
-			for j in 3:
-				var col := _pick(rng).darkened(0.25)
-				_round(k, "taper", Vector3(cx - 0.35 + j * 0.35, 1.42, hd - 0.14), Vector3(0.34, 0.8, 0.14), col)
-				_round(k, "ball", Vector3(cx - 0.35 + j * 0.35, 1.9, hd - 0.14), Vector3(0.17, 0.15, 0.13), col.lightened(0.2))
-				_box(k, Vector3(cx - 0.35 + j * 0.35, FLOOR_Y + 0.14, hd - 0.2), Vector3(0.24, 0.26, 0.28), DARK.lightened(0.15 * j))
+			for j in 2:
+				var col := _pick(rng).darkened(0.35)
+				_prop(k, "coat", Vector3(cx - 0.25 + j * 0.5, 1.8, hd - 0.17), PI, Vector3.ONE, col)
+				_prop(k, "boots", Vector3(cx - 0.25 + j * 0.5, FLOOR_Y, hd - 0.24), PI)
 		var ax: float = door + s * 3.9
 		if absf(ax) < hw - 0.7:
 			_wall_art(k, Vector3(ax, 2.1, hd - 0.085), Vector3(0, 0, -1), i + int(s))
@@ -784,7 +804,7 @@ func _dress(k: Dictionary, type: String, ceil_h: float, label: String) -> void:
 	_dress_walls(k, type, barn)
 
 
-## Things on the counters and tables the first pass put down, and type pieces around them.
+## Things on the counters and tables the first pass put down. Sparse on purpose.
 func _dress_tables(k: Dictionary, type: String) -> void:
 	var hw: float = k["hw"]
 	var hd: float = k["hd"]
@@ -796,80 +816,47 @@ func _dress_tables(k: Dictionary, type: String) -> void:
 			_place_setting(k, tx - 0.32, 0.815, back + 2.45)
 			_place_setting(k, tx + 0.34, 0.815, back + 2.55)
 			_rug(k, -hw + 1.5, front - 0.2, 2.6, 2.0, RED.darkened(0.2))
-			_round(k, "cyl", Vector3(-hw + 1.3, 0.43, front + 0.3), Vector3(0.09, 0.09, 0.09), RED)
-			_box(k, Vector3(-hw + 1.7, 0.4, front + 0.4), Vector3(0.36, 0.02, 0.26), BLUE)
-			for s in [-0.6, 0.0, 0.6]:
-				_round(k, "ball", Vector3(-hw + 1.5 + s, 0.62, front - 1.2), Vector3(0.45, 0.4, 0.2), YELLOW_C if s == 0.0 else WHITE)
-			_goods(k, hw - 2.9, hw - 2.1, 1.02, back + 0.45)
-			for j in 4:
-				_round(k, "cyl", Vector3(hw - 2.9 + j * 0.45, 1.66, back + 0.5), Vector3(0.2, 0.18, 0.2), [RED, BLUE, METAL, GREEN][j])
-			_round(k, "cyl", Vector3(hw - 1.6, 1.22, back + 0.35), Vector3(0.2, 0.14, 0.2), METAL)
-			for j in 5:   # fridge magnets and a kid's drawing
-				_box(k, Vector3(hw - 1.0 + (j % 3) * 0.2, 1.5 - (j / 3) * 0.22, back + 0.78), Vector3(0.1, 0.1, 0.012), _pick(k["rng"]))
+			_prop(k, "mug", Vector3(-hw + 1.3, 0.39, front + 0.3), 0.0, Vector3.ONE, RED)
 		"diner", "bar":
 			var cz := back + 2.0
 			var cw := minf(hw * 2.0 - 2.4, 6.0)
-			for j in int(cw / 0.55):
-				var cx := -cw * 0.5 + 0.35 + j * 0.55
-				if type == "diner":
-					if j % 2 == 0:
-						_place_setting(k, cx, 1.15, cz + 0.22)
-					else:
-						_round(k, "cyl", Vector3(cx, 1.24, cz), Vector3(0.14, 0.2, 0.14), METAL)
-				else:
-					_round(k, "cyl", Vector3(cx, 1.24, cz + 0.2), Vector3(0.1, 0.18, 0.1), Color(0.85, 0.6, 0.15))
-					_round(k, "cyl", Vector3(cx, 1.34, cz + 0.2), Vector3(0.11, 0.03, 0.11), WHITE)
-					if j % 3 == 0:
-						_round(k, "cyl", Vector3(cx + 0.2, 1.33, cz - 0.15), Vector3(0.05, 0.38, 0.05), METAL)
-			# pie case / bottle wall
-			for y in [1.82, 2.28]:
-				_box(k, Vector3(0, y, back + 0.22), Vector3(cw, 0.05, 0.34), WOOD)
-				_goods(k, -cw * 0.5 + 0.1, cw * 0.5 - 0.25, y + 0.025, back + 0.25)
+			if type == "diner":
+				_prop(k, "coffee_machine", Vector3(-cw * 0.3, 1.15, cz - 0.05), PI)
+				_place_setting(k, cw * 0.05, 1.15, cz + 0.2)
+				_prop(k, "condiments", Vector3(-cw * 0.15, 1.15, cz + 0.2))
+			else:
+				_prop(k, "tap_tower", Vector3(-cw * 0.2, 1.15, cz))
+				for j in 3:
+					_prop(k, "pint", Vector3(-cw * 0.35 + j * cw * 0.27, 1.15, cz + 0.24))
+			_box(k, Vector3(0, 2.25, back + 0.22), Vector3(cw, 0.05, 0.34), WOOD)
 			for s in [-1.0, 1.0]:
+				_goods(k, s * cw * 0.32 - 0.5, s * cw * 0.32 + 0.5, 2.275, back + 0.25)
 				var tx: float = s * (hw - 1.6)
 				for tz in [hd - 1.7, hd - 3.8]:
 					if tz == hd - 1.7 or hd > 3.6:
-						_place_setting(k, tx - 0.34, 0.815, tz + 0.12)
-						_place_setting(k, tx + 0.34, 0.815, tz - 0.12)
-						_round(k, "cyl", Vector3(tx, 0.9, tz + 0.28), Vector3(0.07, 0.16, 0.07), RED)
-						_round(k, "cyl", Vector3(tx + 0.1, 0.88, tz + 0.28), Vector3(0.07, 0.12, 0.07), Color(0.9, 0.75, 0.2))
+						_prop(k, "condiments", Vector3(tx - 0.05, 0.815, tz + 0.22))
 			var sign_c := Color(1.0, 0.35, 0.55) if type == "bar" else Color(0.35, 0.95, 0.8)
 			for j in 5:   # neon squiggle
 				_box(k, Vector3(-cw * 0.5 - 0.1 + j * 0.16, 2.75 + 0.1 * (j % 2), back + 0.4), Vector3(0.18, 0.05, 0.02), sign_c, false, true)
-		"shop", "office", "clinic":
-			_goods(k, -hw + 0.8, -hw + 2.2, 1.15, hd - 2.85)
-			_box(k, Vector3(-hw + 1.2, 1.165, hd - 3.15), Vector3(0.3, 0.02, 0.22), WHITE)
-			if type == "shop":
-				for j in 2:   # stock on the metal aisle shelves' tops
-					_goods(k, hw - 2.9, hw - 0.8, 1.84, hd - 2.4 - j * 1.9)
-			else:
-				_box(k, Vector3(-hw + 1.6, 1.4, hd - 3.1), Vector3(0.5, 0.34, 0.05), DARK)
-				_box(k, Vector3(-hw + 1.6, 1.4, hd - 3.067), Vector3(0.44, 0.28, 0.006), Color(0.35, 0.65, 0.9), false, true)
+		"shop":
+			_goods(k, -hw + 0.8, -hw + 1.6, 1.15, hd - 2.9)
+		"office", "clinic":
+			_prop(k, "computer", Vector3(-hw + 1.5, 1.15, hd - 3.05), PI)
 		"garage":
-			var bx := hw - 0.5
-			for j in 7:   # tools on the pegboard
-				var z := back + 1.0 + j * 0.34
-				_box(k, Vector3(hw - 0.17, 1.95, z), Vector3(0.03, 0.44 - 0.04 * (j % 3), 0.06), METAL)
-				_box(k, Vector3(hw - 0.17, 2.2, z), Vector3(0.04, 0.1, 0.16), [RED, METAL, BLUE][j % 3])
-			_box(k, Vector3(bx, 1.16, back + 1.2), Vector3(0.45, 0.28, 0.6), RED)
-			_round(k, "cyl", Vector3(bx, 1.16, back + 2.6), Vector3(0.24, 0.3, 0.24), BLUE)
-			_goods(k, bx - 0.3, bx + 0.2, 1.02, back + 3.0)
-			for j in 4:   # oil stains
-				_round(k, "cyl", Vector3(-hw * 0.3 + j * 0.8, FLOOR_Y + 0.006 + j * 0.002, back + 3.5 + (j % 2) * 0.9), Vector3(1.0 - j * 0.15, 0.002, 0.7), Color(0.14, 0.13, 0.13), true)
+			for j in 3:   # oil stains
+				_round(k, "cyl", Vector3(-hw * 0.3 + j * 0.8, FLOOR_Y + 0.006 + j * 0.002, back + 3.5 + (j % 2) * 0.9), Vector3(0.9 - j * 0.15, 0.002, 0.6), Color(0.14, 0.13, 0.13), true)
 		"church":
-			_box(k, Vector3(0, FLOOR_Y + 0.03, (-hd + hd) * 0.5 + 1.2), Vector3(1.6, 0.008, hd * 2.0 - 3.0), RED.darkened(0.15), false, true)
+			_box(k, Vector3(0, FLOOR_Y + 0.03, 1.2), Vector3(1.6, 0.008, hd * 2.0 - 3.0), RED.darkened(0.15), false, true)
 			for s in [-1.0, 1.0]:
 				_round(k, "cyl", Vector3(s * 0.55, 1.62, -hd + 1.6), Vector3(0.08, 0.38, 0.08), WHITE)
 				_round(k, "ball", Vector3(s * 0.55, 1.88, -hd + 1.6), Vector3(0.07, 0.13, 0.07), Color(1.0, 0.75, 0.25), true)
 				for j in 9:   # organ pipes
 					_round(k, "cyl", Vector3(s * (1.5 + j * 0.16), 1.9 - j * 0.07, -hd + 0.3), Vector3(0.11, 2.2 - j * 0.16, 0.11), METAL.lightened(0.15))
-				for j in 3:
-					_plant(k, s * (1.6 + j * 0.7), -hd + 2.0)
+				_plant(k, s * 2.2, -hd + 2.0)
 			var pz := -hd + 4.0
 			while pz < hd - 2.0:
 				for s in [-1.0, 1.0]:
-					for j in 3:   # hymnals in the pew backs
-						_box(k, Vector3(s * (1.8 + j * 1.1), 0.82, pz + 0.34), Vector3(0.22, 0.28, 0.06), [RED, BLUE, GREEN][j].darkened(0.3))
+					_box(k, Vector3(s * 2.4, 0.82, pz + 0.34), Vector3(0.22, 0.2, 0.04), RED.darkened(0.3))
 				pz += 1.5
 
 
@@ -894,11 +881,11 @@ func _dress_back(k: Dictionary, type: String, barn: bool) -> void:
 	while z + 1.0 < zfill:
 		var x := -hw + 1.7
 		while x + 1.4 < hw:
-			if absf(x - door) > 2.2 and _floor_free(k, x, z, 2.7, 2.1):
+			if n < 6 and absf(x - door) > 2.4 and _floor_free(k, x, z, 3.0, 2.3):
 				_module(k, type, barn, x, z, n + rng.randi() % 2)
 				n += 1
-			x += 3.3
-		z += 2.9
+			x += 4.6
+		z += 4.4
 	if zmax > -hd + 4.0:   # runner down the back aisle
 		_rug(k, door, (zmax - hd) * 0.5 + 0.6, 1.4, zmax + hd - 1.6, DARK.lightened(0.25) if type == "garage" else WOOD)
 
@@ -908,94 +895,73 @@ func _module(k: Dictionary, type: String, barn: bool, x: float, z: float, n: int
 	if barn:
 		for j in 3:
 			var at := Vector3(x - 0.7 + (j % 2) * 1.3, 0.55 + (j / 2) * 0.82, z)
-			_box(k, at, Vector3(1.25, 0.8, 0.9), Color(0.78, 0.66, 0.36), true)
-			for s in [-0.3, 0.3]:
-				_box(k, at + Vector3(s, 0, 0), Vector3(0.05, 0.82, 0.92), WOOD.darkened(0.3))
+			_block(k, at, Vector3(1.25, 0.8, 0.9))
+			_prop(k, "hay_bale", at - Vector3(0, 0.4, 0))
 		return
 	match type:
 		"shop":
-			_rack(k, x, z - 0.3, 2.5, WOOD.darkened(0.1) if n % 2 == 0 else METAL.darkened(0.2))
-			_rack(k, x, z + 0.3, 2.5, METAL.darkened(0.35), false, false)
+			_rack(k, x, z, 2.4, WOOD.darkened(0.1) if n % 2 == 0 else METAL.darkened(0.2))
 		"diner":
 			for s in [-1.0, 1.0]:   # a booth: two high benches, a table between
-				_box(k, Vector3(x + s * 0.95, 0.45, z), Vector3(0.55, 0.3, 1.3), RED, true)
-				_box(k, Vector3(x + s * 1.24, 0.95, z), Vector3(0.16, 1.0, 1.3), RED.darkened(0.2), true)
+				_block(k, Vector3(x + s * 0.95, 0.45, z), Vector3(0.55, 0.3, 1.3))
+				_block(k, Vector3(x + s * 1.24, 0.95, z), Vector3(0.16, 1.0, 1.3))
+				_prop(k, "booth_bench", Vector3(x + s * 0.97, FLOOR_Y, z), -s * PI / 2.0, Vector3.ONE, RED)
 				_place_setting(k, x + s * 0.27, 0.815, z - s * 0.2)
-			_box(k, Vector3(x, 0.78, z), Vector3(1.05, 0.07, 1.05), WHITE, true)
-			_box(k, Vector3(x, 0.45, z), Vector3(0.14, 0.6, 0.14), METAL)
-			_round(k, "cyl", Vector3(x, 0.9, z + 0.38), Vector3(0.08, 0.18, 0.08), RED)
+			_block(k, Vector3(x, 0.78, z), Vector3(1.05, 0.07, 1.05))
+			_prop(k, "table_booth", Vector3(x, 0, z), 0.0, Vector3.ONE, WHITE)
+			_prop(k, "condiments", Vector3(x - 0.05, 0.815, z + 0.35))
 		"bar":
-			if n % 2 == 0:   # pool table
-				_box(k, Vector3(x, 0.72, z), Vector3(2.3, 0.22, 1.3), WOOD.darkened(0.3), true)
-				_box(k, Vector3(x, 0.845, z), Vector3(2.05, 0.02, 1.06), Color(0.1, 0.45, 0.25))
-				for sx in [-1.0, 1.0]:
-					for sz in [-1.0, 1.0]:
-						_box(k, Vector3(x + sx, 0.37, z + sz * 0.5), Vector3(0.16, 0.48, 0.16), WOOD.darkened(0.4))
-				for j in 8:
-					_round(k, "ball", Vector3(x - 0.7 + rng.randf() * 1.4, 0.9, z - 0.35 + rng.randf() * 0.7), Vector3.ONE * 0.09, _pick(rng))
-				_round(k, "cyl", Vector3(x + 0.2, 0.93, z + 0.2), Vector3(0.035, 1.5, 0.035), WOOD.lightened(0.2), false, Basis(Vector3.FORWARD, PI * 0.5))
+			if n % 2 == 0:
+				_block(k, Vector3(x, 0.72, z), Vector3(2.3, 0.22, 1.3))
+				_prop(k, "pool_table", Vector3(x, FLOOR_Y - 0.08, z))
 			else:
 				_table(k, x, z, WOOD)
-				for j in 3:
-					_round(k, "cyl", Vector3(x - 0.3 + j * 0.28, 0.9, z + 0.2), Vector3(0.09, 0.17, 0.09), Color(0.85, 0.6, 0.15))
+				_prop(k, "pint", Vector3(x - 0.2, 0.815, z + 0.2))
+				_prop(k, "pint", Vector3(x + 0.25, 0.815, z - 0.15))
 		"office":
-			_table(k, x, z, WOOD, false)
+			_table(k, x, z, METAL, false)
 			_chair(k, x - 0.95, z, 1.0)
-			_box(k, Vector3(x + 0.1, 1.08, z), Vector3(0.06, 0.42, 0.66), DARK)
-			_box(k, Vector3(x + 0.063, 1.08, z), Vector3(0.006, 0.36, 0.58), Color(0.4, 0.7, 0.9), false, true)
-			_box(k, Vector3(x - 0.25, 0.83, z), Vector3(0.22, 0.025, 0.52), METAL.darkened(0.4))
-			_box(k, Vector3(x + 1.0, 1.0, z), Vector3(0.1, 1.74, 1.5), BLUE.lightened(0.3), true)
-			for j in 4:
-				_box(k, Vector3(x + 0.94, 1.5 - (j % 2) * 0.3, z - 0.4 + (j / 2) * 0.55), Vector3(0.008, 0.22, 0.28), WHITE, false, true)
+			_prop(k, "computer", Vector3(x + 0.1, 0.815, z), -PI / 2.0)
+			_block(k, Vector3(x + 1.0, 1.0, z), Vector3(0.1, 1.74, 1.5))
+			_box(k, Vector3(x + 1.0, 1.0, z), Vector3(0.1, 1.74, 1.5), BLUE.lightened(0.3))
+			for j in 2:
+				_box(k, Vector3(x + 0.94, 1.4, z - 0.3 + j * 0.55), Vector3(0.008, 0.22, 0.28), WHITE, false, true)
 		"clinic":
 			if n % 2 == 0:
 				_bed(k, x, z)
-				_box(k, Vector3(x + 1.05, 1.15, z), Vector3(0.05, 1.7, 2.0), Color(0.6, 0.82, 0.82), true)
-				_round(k, "cyl", Vector3(x - 0.95, 1.0, z - 0.8), Vector3(0.04, 1.74, 0.04), METAL)
-				_round(k, "ball", Vector3(x - 0.95, 1.85, z - 0.8), Vector3(0.18, 0.28, 0.1), Color(0.7, 0.88, 0.95))
+				_block(k, Vector3(x + 1.05, 1.15, z), Vector3(0.05, 1.7, 2.0))
+				_prop(k, "privacy_screen", Vector3(x + 1.05, FLOOR_Y, z))
+				_prop(k, "drip_stand", Vector3(x - 0.95, FLOOR_Y, z - 0.8))
 			else:
 				_rack(k, x, z, 2.3, WHITE)
 		"garage":
 			if n % 3 == 0:   # another project car up on stands
-				_box(k, Vector3(x, 0.78, z), Vector3(2.5, 0.48, 1.3), _pick(rng).darkened(0.15), true)
-				_box(k, Vector3(x - 0.15, 1.24, z), Vector3(1.25, 0.44, 1.18), Color(0.55, 0.75, 0.85))
-				_box(k, Vector3(x - 0.15, 1.49, z), Vector3(1.3, 0.07, 1.22), METAL.darkened(0.3))
-				for sx in [-0.85, 0.85]:
-					for sz in [-0.66, 0.66]:
-						_round(k, "cyl", Vector3(x + sx, 0.56, z + sz), Vector3(0.6, 0.24, 0.6), DARK, false, Basis(Vector3.RIGHT, PI * 0.5))
-						_round(k, "cyl", Vector3(x + sx, 0.56, z + sz * 1.05), Vector3(0.26, 0.25, 0.26), METAL, false, Basis(Vector3.RIGHT, PI * 0.5))
-					_box(k, Vector3(x + sx * 0.5, 0.33, z), Vector3(0.2, 0.4, 0.9), YELLOW_C.darkened(0.2))
+				_block(k, Vector3(x, 0.78, z), Vector3(2.5, 0.48, 1.3))
+				_prop(k, "project_car", Vector3(x, 0.05, z), 0.0, Vector3.ONE, _pick(rng).darkened(0.15))
 			elif n % 3 == 1:
 				_rack(k, x, z, 2.4, RED.darkened(0.3))
 			else:
+				_block(k, Vector3(x, 0.4, z), Vector3(2.3, 0.5, 0.5))
 				for j in 3:
-					var at := Vector3(x - 0.8 + j * 0.8, 0.6, z)
-					_round(k, "cyl", at, Vector3(0.62, 0.94, 0.62), [BLUE, RED, METAL.darkened(0.3)][j])
-					_round(k, "cyl", at + Vector3(0, 0.48, 0), Vector3(0.64, 0.03, 0.64), METAL)
-				_box(k, Vector3(x, 0.4, z), Vector3(2.3, 0.5, 0.5), Color(0.1, 0.1, 0.1, 1.0), true)
+					_prop(k, "oil_drum", Vector3(x - 0.8 + j * 0.8, FLOOR_Y, z), j * 2.0, Vector3.ONE, [BLUE, RED, METAL.darkened(0.3)][j])
 		_:   # house / apartment: den, laundry, storage
 			match n % 4:
 				0:   # television corner
-					_box(k, Vector3(x, 0.45, z - 0.6), Vector3(1.6, 0.6, 0.55), WOOD.darkened(0.3), true)
-					_box(k, Vector3(x, 1.2, z - 0.65), Vector3(1.25, 0.78, 0.1), DARK)
-					_box(k, Vector3(x, 1.2, z - 0.594), Vector3(1.13, 0.66, 0.006), Color(0.35, 0.6, 0.45), false, true)
+					_block(k, Vector3(x, 0.45, z - 0.6), Vector3(1.6, 0.6, 0.55))
+					_prop(k, "tv_stand", Vector3(x, FLOOR_Y, z - 0.6))
 					_sofa(k, x, z + 0.75, GREEN.lightened(0.1))
 					_rug(k, x, z + 0.1, 2.4, 1.5, BLUE)
-				1:   # washer, dryer, basket
+				1:   # washer and dryer
 					for s in [-0.45, 0.45]:
-						_box(k, Vector3(x + s, 0.62, z - 0.4), Vector3(0.82, 0.96, 0.7), WHITE, true)
-						_round(k, "cyl", Vector3(x + s, 0.6, z - 0.03), Vector3(0.46, 0.04, 0.46), METAL.darkened(0.3), false, Basis(Vector3.RIGHT, PI * 0.5))
-					_goods(k, x - 0.8, x + 0.6, 1.11, z - 0.45)
-					_round(k, "taper", Vector3(x + 0.9, 0.36, z + 0.5), Vector3(0.6, -0.44, 0.6), Color(0.75, 0.65, 0.45))
-					for j in 4:
-						_round(k, "ball", Vector3(x + 0.85 + (j % 2) * 0.18, 0.62, z + 0.42 + (j / 2) * 0.16), Vector3(0.28, 0.18, 0.28), _pick(rng))
+						_block(k, Vector3(x + s, 0.62, z - 0.4), Vector3(0.82, 0.96, 0.7))
+						_prop(k, "washer", Vector3(x + s, FLOOR_Y, z - 0.4))
 				2:
 					_rack(k, x, z, 2.4, WOOD, true)
-				_:   # moving boxes and a bike that waits for spring
-					for j in 5:
-						var at := Vector3(x - 0.9 + (j % 3) * 0.8, 0.42 + (j / 3) * 0.58, z + (j % 2) * 0.1)
-						_box(k, at, Vector3(0.7, 0.56, 0.7), Color(0.66, 0.5, 0.3).darkened(0.06 * j), true)
-						_box(k, at + Vector3(0, 0.285, 0), Vector3(0.12, 0.008, 0.72), Color(0.82, 0.72, 0.5))
+				_:   # moving boxes
+					for j in 3:
+						var at := Vector3(x - 0.5 + (j % 2) * 0.8, 0.42 + (j / 2) * 0.58, z)
+						_block(k, at, Vector3(0.7, 0.56, 0.7))
+						_prop(k, "cardboard_box", at - Vector3(0, 0.29, 0), 0.12 * (j - 1))
 
 
 ## Fill what is left along the walls with standing pieces.
@@ -1012,21 +978,17 @@ func _dress_walls(k: Dictionary, type: String, barn: bool) -> void:
 				match i % 4:
 					0: _plant(k, x, z)
 					1: _floor_lamp(k, x, z)
-					2:   # cabinet with things on top (turned along the wall)
-						_box(k, Vector3(x, 0.62, z), Vector3(0.55, 0.98, 1.2), METAL.darkened(0.15) if type in ["office", "clinic", "garage"] else WOOD.darkened(0.1), true)
-						for j in 3:
-							_box(k, Vector3(x - s * 0.285, 0.34 + j * 0.3, z), Vector3(0.012, 0.03, 0.4), DARK)
-							_round(k, "cyl", Vector3(x, 1.22, z - 0.35 + j * 0.35), Vector3(0.18, 0.22, 0.18), [RED, BLUE, WHITE][j])
+					2:   # cabinet, turned to face the room
+						_block(k, Vector3(x, 0.62, z), Vector3(0.55, 0.98, 1.2))
+						_prop(k, "dresser", Vector3(x, FLOOR_Y - 0.02, z), -s * PI / 2.0, Vector3.ONE, METAL.darkened(0.15) if type in ["office", "clinic", "garage"] else WOOD)
 					_:
 						if type == "garage" or barn:
-							for j in 3:
-								_round(k, "cyl", Vector3(x, 0.27 + j * 0.25, z), Vector3(0.66, 0.23, 0.66), DARK)
-							(k["used"] as Array).append(Rect2(x - 0.35, z - 0.35, 0.7, 0.7))
-						else:   # crate stack / water cooler
-							_box(k, Vector3(x, 0.4, z), Vector3(0.55, 0.54, 0.7), WOOD, true)
-							_box(k, Vector3(x, 0.88, z), Vector3(0.45, 0.4, 0.5), WOOD.lightened(0.15))
-							_round(k, "ball", Vector3(x, 1.24, z), Vector3(0.36, 0.34, 0.36), Color(0.5, 0.7, 0.9))
-			z += 1.7
+							_prop(k, "tyre_stack", Vector3(x, FLOOR_Y, z))
+							_footprint(k, x, z, 0.7, 0.7)
+						else:
+							_block(k, Vector3(x, 0.4, z), Vector3(0.55, 0.54, 0.7))
+							_prop(k, "crate", Vector3(x, FLOOR_Y, z), 0.0, Vector3(0.45, 0.55, 0.6))
+			z += 3.4
 
 
 # ------------------------------------------------------------------ inhabitants react

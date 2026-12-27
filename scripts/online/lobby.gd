@@ -9,6 +9,7 @@ var _fields: VBoxContainer
 var _mode: OptionButton
 var _instructions: Label
 var _nickname: LineEdit
+var _server: LineEdit          # beta only: the private server to join
 var _credential: LineEdit
 var _error: Label
 var _join_button: Button
@@ -47,6 +48,10 @@ func _ready() -> void:
 	_instructions.custom_minimum_size.y = 64
 	_instructions.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_nickname = _field("Guest nickname", 16)
+	if is_beta():   # newer protocol and map: beta never joins the public server
+		_server = _field("Private server address", 200)
+		_server.text = PRIVATE_DEFAULT
+		_mode.hide()
 	_credential = _field("One-time code from game-login", 128)
 	_credential.secret = true
 	_credential.virtual_keyboard_type = LineEdit.KEYBOARD_TYPE_PASSWORD
@@ -122,15 +127,26 @@ func _change_mode(index: int) -> void:
 	if index == 1:
 		_instructions.text = "Run game-login over SSH on ergot.xyz and paste the single-use code. Never enter your Unix password."
 		_credential.grab_focus()
+	elif is_beta():
+		_instructions.text = "Beta multiplayer is private: host your own server (release page), or enter a friend's wss:// address. Pick a 3–16 letter nickname."
+		_nickname.grab_focus()
 	else:
 		_instructions.text = "3–16 letters, numbers or underscores. Start with a letter. Guest progress lasts one session."
 		_nickname.grab_focus()
 
 
+const PRIVATE_DEFAULT := "ws://127.0.0.1:9443/"   # what host-private starts
+
+
+## Beta builds are exported with " Beta" on the project name (tools/publish-web).
+static func is_beta() -> bool:
+	return str(ProjectSettings.get_setting("application/config/name")).ends_with(" Beta")
+
+
 func _join() -> void:
 	if _connecting or _my_id:
 		return
-	var url := DEFAULT_ENDPOINT
+	var url: String = _server.text.strip_edges() if _server != null else DEFAULT_ENDPOINT
 	var guest := _nickname.text.strip_edges() if _mode.selected == 0 else ""
 	var token := _credential.text.strip_edges()
 	_credential.clear()

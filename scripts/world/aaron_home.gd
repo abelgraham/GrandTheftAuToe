@@ -4,6 +4,7 @@ extends Node3D
 ## it, seats the cohost and owns the show's money, cooldown and Johnny's optional chair side quest.
 
 const ShowMenu := preload("res://scripts/ui/show_menu.gd")
+const Kit := preload("res://scripts/gfx/furniture_kit.gd")
 const CENTER := Vector3(-50, 0, -18)
 const SPAWN := Vector3(-50, 0.1, -18.2)   # well inside, so the chase camera is indoors too
 const SEAT := Vector3(-0.7, 0, -3.25)     # local, behind the desk
@@ -105,8 +106,9 @@ func look_at_thing(id: String) -> void:
 func _settle() -> void:
 	_settled = true
 	var at := Vector3(2.7, 0, 2.9)
-	_cyl(at + Vector3(0, 0.19, 0), 0.5, 0.12, Color(0.2, 0.35, 0.55))
-	_cyl(at + Vector3(0, 0.26, 0), 0.36, 0.04, Color(0.85, 0.78, 0.62))
+	var f := Kit.new()
+	f.put("dog_bed", at + Vector3(0, 0.12, 0))
+	f.commit(house, 45.0)
 	_text("OZ", at + Vector3(0, 0.6, 0), 0.16, Color(1.0, 0.86, 0.45), PI)
 	_board.text = _board.text.replace("- get $200", "- get $200  (done)")
 
@@ -237,7 +239,6 @@ func _process(delta: float) -> void:
 	desk_it.blocked_prompt = "Lose the cops before going on air" if Wanted.heat > 0 \
 		else "Off air for %ds. Run an errand for fresh material" % ceili(Economy.show_cooldown)
 	var p: Node3D = game.player
-	house.roof.visible = not (_live or house.contains(p.global_position))
 	# arrest, respawn or anything else that drags Aaron off the chair ends the broadcast
 	if _live and menu.visible and (Wanted.heat > 0 or p.global_position.distance_to(house.to_global(SEAT)) > 6.0):
 		menu.leave()
@@ -583,25 +584,18 @@ func _furnish() -> void:
 	house.deco(Vector3(0, 0.1, 5.4), Vector3(3.0, 0.05, 1.8), Color(0.4, 0.42, 0.46))
 	_text("AARON'S  -  STEEL TOE HQ", Vector3(0, 3.22, 4.9), 0.27, Color(1.0, 0.86, 0.45))
 	# desk: open in front so the knees (and the chair) fit
-	house.solid(Vector3(0.2, 0.8, -2.3), Vector3(4.4, 0.08, 0.8), wood)
+	var f := Kit.new()
+	house.collider(Vector3(0.2, 0.8, -2.3), Vector3(4.4, 0.08, 0.8))
 	for x in [-1.95, 2.35]:
-		house.solid(Vector3(x, 0.38, -2.3), Vector3(0.1, 0.76, 0.75), wood.darkened(0.3))
-	house.deco(Vector3(0.2, 0.55, -1.92), Vector3(4.2, 0.45, 0.04), wood.darkened(0.15))
+		house.collider(Vector3(x, 0.38, -2.3), Vector3(0.1, 0.76, 0.75))
+	f.put("desk_exec", Vector3(0.2, 0, -2.3), 0.0, Vector3(4.4 / 2.5, 0.84 / 1.06, 0.8))
 	# microphones on boom arms, headphones
 	for x in [SEAT.x, JOHNNY.x]:
-		_cyl(Vector3(x + 0.55, 1.12, -2.25), 0.025, 0.6, metal)
-		_cyl(Vector3(x + 0.33, 1.42, -2.4), 0.02, 0.55, metal, Vector3(0.5, 0, 1.35))
-		_cyl(Vector3(x + 0.08, 1.36, -2.55), 0.065, 0.2, dark, Vector3(1.2, 0, 0))
-		CharacterBuilder.mesh(house, CharacterBuilder.torus(0.09, 0.12), Vector3(x - 0.55, 0.87, -2.25), house._wb._mat(dark, 0.6))
-		for s in [-0.1, 0.1]:
-			_cyl(Vector3(x - 0.55 + s, 0.88, -2.25), 0.055, 0.06, red, Vector3(0, 0, PI / 2.0))
-	house.deco(Vector3(0.35, 0.87, -2.2), Vector3(0.5, 0.05, 0.3), dark)   # mixer
-	for i in 4:
-		house.deco(Vector3(0.2 + i * 0.1, 0.91, -2.2), Vector3(0.03, 0.03, 0.12), Color(0.9, 0.7, 0.2))
+		f.put("boom_mic", Vector3(x + 0.55, 0.84, -2.25))
+		f.put("headphones", Vector3(x - 0.55, 0.84, -2.25))
+	f.put("mixer", Vector3(0.35, 0.84, -2.2))
 	# Aaron's chair, pushed back: he works the show on his feet (Johnny brought his own)
-	house.deco(Vector3(SEAT.x - 0.9, 0.46, SEAT.z - 0.4), Vector3(0.55, 0.08, 0.5), dark)
-	house.deco(Vector3(SEAT.x - 0.9, 0.82, SEAT.z - 0.67), Vector3(0.55, 0.7, 0.08), dark)
-	_cyl(Vector3(SEAT.x - 0.9, 0.23, SEAT.z - 0.4), 0.05, 0.44, metal)
+	f.put("office_chair", Vector3(SEAT.x - 0.9, 0.13, SEAT.z - 0.4), 0.4, Vector3(1, 0.8, 1), Color(0.16, 0.16, 0.19))
 	cohost = Node3D.new()
 	cohost.name = "CohostJohnny"
 	cohost.position = JOHNNY
@@ -631,24 +625,23 @@ func _furnish() -> void:
 	# whiteboard on the back wall
 	house.deco(Vector3(3.2, 1.85, -4.46), Vector3(2.0, 1.2, 0.05), white)
 	_board = _text("TOMORROW\n- plow guy (again)\n- hotdish court\n- DO NOT say emu\n- get $200", Vector3(3.2, 1.85, -4.41), 0.14, Color(0.1, 0.2, 0.5))
+	for side: Array in [[Vector3(3.2, 2.47, -4.44), Vector3(2.08, 0.05, 0.06)], [Vector3(3.2, 1.23, -4.44), Vector3(2.08, 0.05, 0.06)],
+			[Vector3(2.19, 1.85, -4.44), Vector3(0.05, 1.19, 0.06)], [Vector3(4.21, 1.85, -4.44), Vector3(0.05, 1.19, 0.06)]]:
+		house.deco(side[0], side[1], metal, 0.4)
 	# hockey jersey on the left wall
-	house.deco(Vector3(-4.95, 1.9, -2.2), Vector3(0.04, 1.0, 0.8), Color(0.1, 0.35, 0.22))
-	for z in [-2.73, -1.67]:
-		house.deco(Vector3(-4.95, 2.18, z), Vector3(0.04, 0.45, 0.26), Color(0.1, 0.35, 0.22))
-	house.deco(Vector3(-4.93, 1.55, -2.2), Vector3(0.04, 0.12, 0.8), white)
+	f.put("jersey", Vector3(-4.99, 1.9, -2.2), PI / 2.0, Vector3.ONE, Color(0.1, 0.35, 0.22))
 	_text("GRANITE\n17", Vector3(-4.9, 1.95, -2.2), 0.24, white, PI / 2.0)
 	# books on the right wall
-	house.solid(Vector3(4.8, 0.9, -2.6), Vector3(0.36, 1.8, 1.6), wood.darkened(0.2))
-	var cols := [red, Color(0.2, 0.35, 0.55), Color(0.25, 0.45, 0.3), Color(0.8, 0.65, 0.3), white]
-	for row in 3:
-		for i in 11:
-			house.deco(Vector3(4.6, 0.45 + row * 0.55, -3.27 + i * 0.134), Vector3(0.08, 0.3 + 0.05 * ((i * 3 + row) % 3), 0.1), cols[(i + row * 2) % cols.size()])
+	house.collider(Vector3(4.8, 0.9, -2.6), Vector3(0.36, 1.8, 1.6))
+	f.put("shelf_books", Vector3(4.8, 0.08, -2.6), -PI / 2.0, Vector3(1.6 / 1.2, 1.0, 0.36 / 0.44), wood.darkened(0.15))
 	# bed (front left) and couch (front right)
-	house.solid(Vector3(-3.8, 0.25, 2.4), Vector3(2.0, 0.5, 2.8), wood.darkened(0.2))
-	house.deco(Vector3(-3.8, 0.56, 2.55), Vector3(1.9, 0.14, 2.3), Color(0.25, 0.38, 0.58))
-	house.deco(Vector3(-3.8, 0.62, 1.25), Vector3(1.4, 0.18, 0.45), white)
-	house.solid(Vector3(4.35, 0.28, 2.2), Vector3(0.95, 0.45, 2.4), red.darkened(0.2))
-	house.deco(Vector3(4.72, 0.75, 2.2), Vector3(0.22, 0.7, 2.4), red.darkened(0.3))
-	for z in [1.1, 3.3]:
-		house.deco(Vector3(4.35, 0.62, z), Vector3(0.9, 0.25, 0.22), red)
+	house.collider(Vector3(-3.8, 0.25, 2.4), Vector3(2.0, 0.5, 2.8))
+	f.put("bed", Vector3(-3.8, 0.06, 2.4), 0.0, Vector3(1.33, 1.0, 1.31), Color(0.25, 0.38, 0.58))
+	house.collider(Vector3(4.35, 0.28, 2.2), Vector3(0.95, 0.45, 2.4))
+	f.put("sofa", Vector3(4.23, 0.1, 2.2), -PI / 2.0, Vector3(2.4 / 2.46, 0.86, 1.0), red)
+	f.put("floor_lamp", Vector3(4.55, 0.13, 3.95))
+	f.put("plant", Vector3(-4.55, 0.13, -4.05), 0.5, Vector3.ONE * 1.2)
+	for z in [-1.6, 1.7]:
+		f.put("ceiling_light", Vector3(0, house.wall_h - 0.04, z))
+	f.commit(house, 45.0)
 	house.deco(Vector3(0.2, 0.135, -0.2), Vector3(3.4, 0.01, 2.0), Color(0.45, 0.2, 0.18))   # rug

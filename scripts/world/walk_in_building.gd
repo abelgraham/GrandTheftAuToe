@@ -18,7 +18,7 @@ var wall_h := 4.2
 var door_w := 2.8
 var back_door := Vector2.ZERO     # optional rear doorway: x = local centre, y = width (0 = none)
 var out := Vector3(-1, 0, 0)      # world direction from the door into the street
-var roof: Node3D                  # hidden while the player is inside so the camera can see in
+var roof: Node3D                  # always shown; CameraRig stays under it (group "walk_ins")
 var anchors := {}                 # name -> local Vector3 (counter, stools, door, ...)
 var _wb: Node3D
 
@@ -47,17 +47,22 @@ static func build(wb: Node3D, spec: Dictionary) -> WalkInBuilding:
 func _body(center: Vector3, sz: Vector3, color: Color, collide := true) -> void:
 	# local-space box: collider under the statics (so the navmesh and server export see it), mesh on the node
 	if collide:
-		var sb := StaticBody3D.new()
-		sb.collision_layer = 1
-		sb.collision_mask = 0
-		_wb.statics.add_child(sb)
-		sb.global_transform = global_transform * Transform3D(Basis.IDENTITY, center)
-		var cs := CollisionShape3D.new()
-		var sh := BoxShape3D.new()
-		sh.size = sz
-		cs.shape = sh
-		sb.add_child(cs)
+		collider(center, sz)
 	CharacterBuilder.mesh(self, CharacterBuilder.box(sz), center, _wb._mat(color, 0.95))
+
+
+## Collider only, for furniture whose model is separate (Furniture kit).
+func collider(center: Vector3, sz: Vector3) -> void:
+	var sb := StaticBody3D.new()
+	sb.collision_layer = 1
+	sb.collision_mask = 0
+	_wb.statics.add_child(sb)
+	sb.global_transform = global_transform * Transform3D(Basis.IDENTITY, center)
+	var cs := CollisionShape3D.new()
+	var sh := BoxShape3D.new()
+	sh.size = sz
+	cs.shape = sh
+	sb.add_child(cs)
 
 
 ## A solid piece of furniture/wall, public for interior scripts.
@@ -73,6 +78,7 @@ func _shell(color: Color) -> void:
 	var w := size.x
 	var d := size.y
 	var h := wall_h
+	add_to_group("walk_ins")
 	var trim := color.lightened(0.18)
 	# floor (visual; the ground is the physics floor) and a darker threshold strip through the door
 	deco(Vector3(0, 0.03, 0), Vector3(w, 0.06, d), Color(0.36, 0.26, 0.18), 0.8)
@@ -105,7 +111,13 @@ func _shell(color: Color) -> void:
 	SwingDoor.hang(self, Vector3(0, 0, d * 0.5 + T * 0.5), door_w, 2.66, "wood" if id == "aaron_home" else "glass")
 	if back_door.y > 0.0:
 		SwingDoor.hang(self, Vector3(back_door.x, 0, -d * 0.5 - T * 0.5), back_door.y, 2.66, "wood")
-	# roof: slab + snow, lifted off while the player is inside
+	# ceiling lining and beams just under the roof slab, so it looks finished from below
+	deco(Vector3(0, h - 0.03, 0), Vector3(w - 0.004, 0.02, d - 0.004), Color(0.7, 0.6, 0.46), 0.95, 0.2)
+	var bz := -d * 0.5 + 2.6
+	while bz < d * 0.5 - 1.0:
+		deco(Vector3(0, h - 0.1, bz), Vector3(w - 0.01, 0.12, 0.18), Color(0.3, 0.2, 0.13), 0.9)
+		bz += 3.4
+	# roof: slab + snow. Its underside is the ceiling
 	roof = Node3D.new()
 	roof.name = "Roof"
 	add_child(roof)
@@ -124,7 +136,7 @@ func _shell(color: Color) -> void:
 	add_child(light)
 
 
-## Inside the walls (not the street, not the doorway apron). Used for the hidden roof, service and combat rules.
+## Inside the walls (not the street, not the doorway apron). Used for the camera ceiling, service and combat rules.
 func contains(p: Vector3) -> bool:
 	var l := to_local(p)
 	return absf(l.x) < size.x * 0.5 - 0.05 and l.z > -size.y * 0.5 + 0.05 and l.z < size.y * 0.5 - 0.1

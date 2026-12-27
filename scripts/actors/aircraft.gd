@@ -38,6 +38,7 @@ var _wreck_t := 0.0
 var _home := Transform3D()
 var _homed := false
 var _smoke: GPUParticles3D
+var _turning_back := false
 var _debris: Array = []     # [node, velocity, spin, original parent, original transform]
 
 
@@ -58,10 +59,7 @@ func _ready() -> void:
 	add_child(cs)
 	model = Node3D.new()
 	add_child(model)
-	if kind == "plane":
-		_build_plane()
-	else:
-		_build_heli()
+	_spin = FieldKit.aircraft(model, kind)
 	for part in model.find_children("*", "MeshInstance3D", true, false):
 		var m := part as MeshInstance3D
 		m.set_meta("paint", m.material_override)
@@ -118,11 +116,11 @@ func board(who: Node3D) -> void:
 	_boarded_frame = Engine.get_physics_frames()
 
 
-## Where the pilot steps out: left of the fuselage, or the right if a wall is in the way.
+## Where the pilot steps out: left of the fuselage behind the wing, or the right if a wall is in the way.
 func door_spot() -> Vector3:
 	var from := global_position + Vector3(0, 1.0, 0)
 	for side in [-2.2, 2.2, -3.2, 3.2]:
-		var spot: Vector3 = global_position + global_basis.x * float(side) + Vector3(0, 0.05, 0)
+		var spot: Vector3 = global_position + global_basis.x * float(side) + global_basis.z * 1.8 + Vector3(0, 0.05, 0)
 		var q := PhysicsRayQueryParameters3D.create(from, spot + Vector3(0, 1.0, 0), 1)
 		q.exclude = [get_rid()]
 		if get_world_3d().direct_space_state.intersect_ray(q).is_empty():
@@ -166,6 +164,8 @@ func drive(delta: float, gas: float, turn: float, lift: float) -> void:
 		gas = 0.0
 		turn = 0.0
 		lift = 0.0
+	if kind == "plane" and flying and not wrecked:
+		turn = _turn_back(turn)
 	if kind == "plane":
 		_fly_plane(delta, gas, turn, lift, flying)
 	else:
@@ -181,7 +181,10 @@ func drive(delta: float, gas: float, turn: float, lift: float) -> void:
 	var was_down := is_on_floor()
 	move_and_slide()
 	_contacts(before, not was_down, banked, nose)   # the last metre of a dive still counts as flying
-	global_position = keep_over_land(global_position)
+	var kept := keep_over_land(global_position)
+	if was_down and not kept.is_equal_approx(global_position):
+		speed = minf(speed, move_toward(speed, 6.0, 30.0 * delta))   # end of the land: slowed to a taxi, still able to turn round
+	global_position = kept
 	model.rotation = Vector3(attitude, 0.0, roll)
 	var rpm := (8.0 + throttle * 40.0) if kind == "plane" else 32.0
 	if (pilot != null or airborne()) and not wrecked:
@@ -223,6 +226,32 @@ func _fly_plane(delta: float, gas: float, turn: float, lift: float, flying: bool
 	if flying and speed < 30.0 and banked_level() and not wrecked:
 		want = maxf(want, -_sink_limit())   # an unhurried, wings-level approach is helped down
 	climb = move_toward(climb, want, (14.0 if speed >= STALL else GRAVITY) * delta)
+
+
+## A plane cannot stop at the edge of the map, so up high it banks itself back before it gets there.
+## Low down it is left alone, or a landing toward the far end of a runway would be taken off him.
+func _turn_back(turn: float) -> float:
+	var ahead := global_position - global_basis.z * maxf(speed * 1.6, 30.0)
+	var land := keep_over_land(ahead)
+	var leaving := Vector2(land.x - ahead.x, land.z - ahead.z).length() >= 1.0
+	var to := Vector3((BOUND_X.x + BOUND_X.y) * 0.5, 0.0, (BOUND_Z.x + BOUND_Z.y) * 0.5) - global_position
+	var err := angle_difference(rotation.y, atan2(-to.x, -to.z))
+	# once started it finishes the turn, rather than handing back while still running along the edge
+	var well_in := global_position.x > BOUND_X.x + 60.0 and global_position.x < BOUND_X.y - 60.0 \
+		and global_position.z > BOUND_Z.x + 60.0 and global_position.z < BOUND_Z.y - 60.0
+	if global_position.y < 9.0 or (not leaving and (not _turning_back or absf(err) < 0.9 or well_in)):
+		_turning_back = false
+		return turn
+	if not _turning_back:
+		_turning_back = true
+		if pilot != null and pilot.has_signal("hint"):
+			pilot.emit_signal("hint", "Edge of the map. Bringing her round.")
+	return clampf(err * 2.0, -1.0, 1.0)
+
+
+## The wing is about to stop, or has stopped, holding it up.
+func stalling() -> bool:
+	return kind == "plane" and not wrecked and airborne() and global_position.y > 3.0 and speed < STALL + 1.5
 
 
 func banked_level() -> bool:
@@ -386,70 +415,3 @@ func _fall_apart(delta: float) -> void:
 		m.rotate_x(spin.x * delta)
 		m.rotate_z(spin.z * delta)
 		d[1] = v
-
-
-# ------------------------------------------------------------------ models
-func _part(size: Vector3, pos: Vector3, mat: Material, rot := Vector3.ZERO, parent: Node3D = null) -> MeshInstance3D:
-	return CharacterBuilder.mesh(parent if parent else model, CharacterBuilder.box(size), pos, mat, rot)
-
-
-func _tube(r0: float, r1: float, h: float, pos: Vector3, mat: Material, rot := Vector3(PI / 2.0, 0, 0)) -> MeshInstance3D:
-	return CharacterBuilder.mesh(model, CharacterBuilder.cyl(r0, r1, h, 10), pos, mat, rot)
-
-
-func _build_plane() -> void:
-	var paint := CharacterBuilder.mat(Color(0.92, 0.72, 0.14), 0.4)
-	var trim := CharacterBuilder.mat(Color(0.32, 0.12, 0.45), 0.4)   # Vikings purple cheatline
-	var dark := CharacterBuilder.mat(Color(0.08, 0.09, 0.11), 0.5)
-	var glass := CharacterBuilder.mat(Color(0.35, 0.55, 0.68), 0.1)
-	_tube(0.62, 0.72, 2.6, Vector3(0, 1.25, -0.9), paint)        # cabin
-	_tube(0.72, 0.2, 3.0, Vector3(0, 1.3, 1.9), paint)           # tail cone
-	_tube(0.5, 0.62, 0.6, Vector3(0, 1.22, -2.5), trim)          # cowl
-	_tube(0.02, 0.22, 0.34, Vector3(0, 1.22, -2.95), dark)       # spinner
-	_part(Vector3(1.0, 0.45, 1.1), Vector3(0, 1.86, -0.95), glass)
-	_part(Vector3(10.4, 0.14, 1.35), Vector3(0, 2.18, -0.75), paint)   # high wing
-	_part(Vector3(10.5, 0.15, 0.22), Vector3(0, 2.18, -1.34), trim)
-	for sx in [-1.0, 1.0]:
-		_part(Vector3(0.07, 1.25, 0.1), Vector3(sx * 1.55, 1.55, -0.8), dark, Vector3(0, 0, sx * -0.95))   # struts
-		_part(Vector3(0.1, 0.85, 0.12), Vector3(sx * 0.85, 0.62, -1.2), dark, Vector3(0, 0, sx * 0.5))     # gear legs
-		_tube(0.34, 0.34, 0.24, Vector3(sx * 1.08, 0.34, -1.2), dark, Vector3(0, 0, PI / 2.0))             # tundra tyres
-		_part(Vector3(1.7, 0.09, 0.8), Vector3(sx * 0.9, 1.45, 3.1), paint)                                # tailplane
-	_part(Vector3(0.1, 1.45, 0.9), Vector3(0, 2.15, 3.15), trim, Vector3(0.28, 0, 0))                      # fin
-	_tube(0.13, 0.13, 0.12, Vector3(0, 0.55, 3.0), dark, Vector3(0, 0, PI / 2.0))
-	var prop := Node3D.new()
-	prop.position = Vector3(0, 1.22, -3.08)
-	model.add_child(prop)
-	_part(Vector3(0.14, 2.3, 0.05), Vector3.ZERO, dark, Vector3.ZERO, prop)
-	_spin.append(prop)
-
-
-func _build_heli() -> void:
-	var paint := CharacterBuilder.mat(Color(0.3, 0.13, 0.46), 0.35)
-	var gold := CharacterBuilder.mat(Color(0.95, 0.76, 0.18), 0.4)
-	var dark := CharacterBuilder.mat(Color(0.08, 0.09, 0.11), 0.5)
-	var glass := CharacterBuilder.mat(Color(0.35, 0.55, 0.68), 0.1)
-	var pod := CharacterBuilder.mesh(model, CharacterBuilder.sphere(1.0), Vector3(0, 1.35, -0.4), paint)
-	pod.scale = Vector3(0.95, 0.85, 1.55)
-	var nose := CharacterBuilder.mesh(model, CharacterBuilder.sphere(1.0), Vector3(0, 1.42, -1.15), glass)
-	nose.scale = Vector3(0.82, 0.68, 0.95)
-	_tube(0.3, 0.12, 3.6, Vector3(0, 1.55, 2.4), paint)
-	_part(Vector3(1.9, 0.12, 0.6), Vector3(0, 1.55, 3.5), gold)
-	_part(Vector3(0.09, 1.3, 0.55), Vector3(0, 2.0, 4.15), gold, Vector3(0.3, 0, 0))
-	_tube(0.12, 0.16, 0.5, Vector3(0, 2.35, -0.2), dark, Vector3.ZERO)
-	for sx in [-1.0, 1.0]:
-		_tube(0.07, 0.07, 3.0, Vector3(sx * 1.0, 0.1, -0.3), dark)                 # skids
-		for z in [-1.2, 0.5]:
-			_part(Vector3(0.08, 0.75, 0.08), Vector3(sx * 0.82, 0.45, z), dark, Vector3(0, 0, sx * 0.45))
-	var rotor := Node3D.new()
-	rotor.position = Vector3(0, 2.65, -0.2)
-	rotor.set_meta("axis", "y")
-	model.add_child(rotor)
-	_part(Vector3(8.4, 0.05, 0.3), Vector3.ZERO, dark, Vector3.ZERO, rotor)
-	_part(Vector3(0.3, 0.05, 8.4), Vector3.ZERO, dark, Vector3.ZERO, rotor)
-	_spin.append(rotor)
-	var tail := Node3D.new()
-	tail.position = Vector3(0.2, 1.75, 4.2)
-	tail.set_meta("axis", "x")
-	model.add_child(tail)
-	_part(Vector3(0.04, 1.3, 0.12), Vector3.ZERO, dark, Vector3.ZERO, tail)
-	_spin.append(tail)

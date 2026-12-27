@@ -125,10 +125,6 @@ func render(view: Node, time: float, delta: float) -> void:
 	for pid in _swing.keys():
 		if _clock >= _swing[pid]:
 			_swing.erase(pid)
-	if view.world:
-		var bar = view.world.get_extra("stoneys")
-		if bar:
-			bar.roof.visible = not bar.contains(view._local_pos)
 
 
 func punch(pid: int) -> void:

@@ -152,7 +152,7 @@ clip("Smoke", [(0.0, only_r(LOW, twist={"r": 40})), (0.5, only_r(DRAG, twist={"r
                (1.8, only_r(LOW, twist={"r": 40}, head=(-8, 0, 0))), (3.2, only_r(LOW, twist={"r": 40}, head=(-3, 8, 0)))], True)
 WAVE = lambda x: only_r((x, -0.12, head_z + 0.12), (-0.6, 0.1, -1.0), twist={"r": -20}, head=(0, 0, 3))
 clip("Wave", [(0.0, WAVE(-0.45)), (0.25, WAVE(-0.28)), (0.5, WAVE(-0.47)), (0.75, WAVE(-0.28)), (1.0, WAVE(-0.45))], True)
-CROSS = {"r": ((0.1, -0.2, 1.24), (-1, -0.2, -0.4)), "l": ((-0.11, -0.16, 1.2), (1, -0.2, -0.4))}
+CROSS = {"r": ((0.14, -0.29, 1.3), (-1, -0.3, -0.3)), "l": ((-0.15, -0.25, 1.24), (1, -0.3, -0.3))}
 clip("Arms_Crossed", [(0.0, {"hands": CROSS}), (2.0, {"hands": CROSS, "head": (3, 12, 0)}),
                       (4.0, {"hands": CROSS, "head": (0, -10, 0)}), (6.0, {"hands": CROSS})])
 

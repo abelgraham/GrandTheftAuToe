@@ -53,6 +53,9 @@ func _physics_process(_dt: float) -> void:
 	_skip = (_skip + 1) % 3   # a stride is 0.62 m: checking twenty times a second is plenty
 	if _skip != 0 or model == null or not model.is_visible_in_tree() or get_tree().current_scene == null or model.has_meta("no_prints"):
 		return
+	if _riding():
+		_last = Vector3.INF   # no trail from the seat, and none bridging the ride when they get out
+		return
 	var at := model.global_position
 	if _last == Vector3.INF or _last.distance_to(at) > 3.0:
 		_last = at
@@ -77,3 +80,13 @@ func _physics_process(_dt: float) -> void:
 	mm.set_instance_transform(_next, Transform3D(Basis.looking_at(forward, Vector3.UP), pos))
 	_next = (_next + 1) % MAX
 	mm.visible_instance_count = mini(MAX, maxi(mm.visible_instance_count, _next if _next > 0 else MAX))
+
+
+## Seated in a car or aircraft: the model moves, the feet do not touch the snow.
+func _riding() -> bool:
+	var n := model.get_parent()
+	while n != null:
+		if n.is_in_group("vehicles") or n.is_in_group("aircraft"):
+			return true
+		n = n.get_parent()
+	return false

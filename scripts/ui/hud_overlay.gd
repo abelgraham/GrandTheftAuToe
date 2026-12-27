@@ -22,6 +22,7 @@ var _radio_sig := ""
 var _radio_t := 99.0
 var _radio_a := 0.0
 var _veh_a := 0.0
+var _air_a := 0.0
 
 
 func _ready() -> void:
@@ -52,6 +53,7 @@ func _process(d: float) -> void:
 		var radio_on: bool = radio != null and (player.in_vehicle != null or _radio_t < 6.0)
 		_radio_a = move_toward(_radio_a, 1.0 if radio_on else 0.0, d * 4.0)
 		_veh_a = move_toward(_veh_a, 1.0 if player.in_vehicle != null else 0.0, d * 6.0)
+		_air_a = move_toward(_air_a, 1.0 if player.flying != null or (player.chute != null and player.chute.active) else 0.0, d * 6.0)
 	queue_redraw()
 
 
@@ -105,6 +107,7 @@ func _draw() -> void:
 	_draw_radio()
 	_draw_weapon_badge()
 	_draw_vehicle()
+	_draw_flight()
 	_draw_wheel()
 	_draw_arrest()
 
@@ -600,7 +603,7 @@ func _draw_minimap() -> void:
 				_text(font, lp + Vector2(-20, 4), "%d m" % dist, int(9 * sc), Color(1, 1, 1), 40.0, HORIZONTAL_ALIGNMENT_CENTER)
 		elif t[2] == "":
 			_diamond_icon(e["pos"], 6.0 * sc, COL_GOAL, rect.grow(-2.0))
-	var yaw := player.in_vehicle.rotation.y if player.in_vehicle else player.model.rotation.y
+	var yaw: float = player.in_vehicle.rotation.y if player.in_vehicle else (player.flying.rotation.y if player.flying else player.model.rotation.y)
 	var c := rect.get_center()
 	var fwd := Vector2(-sin(yaw), -cos(yaw))
 	var side := Vector2(-fwd.y, fwd.x)
@@ -798,6 +801,41 @@ func _draw_weapon_badge() -> void:
 		draw_string(ThemeDB.fallback_font, r.position + Vector2(14.0 * sc, r.size.y - 7.0 * sc), "Buy ammo at the gun counter", HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 20.0 * sc, int(12 * sc), Color(K.STEEL_200, a))
 	elif _wpn_t < 6.0:
 		_hint_row(r.position + Vector2(12.0 * sc, r.size.y - 21.0 * sc), [["attack", "Attack"], ["weapon_wheel", "Wheel"]], int(11 * sc), a * clampf(6.0 - _wpn_t, 0.0, 1.0))
+
+
+## Flight readout, in the speed plate's place: airspeed, height, throttle, and the stall warning.
+## Under the canopy it shows height and sink, which is what decides whether he lands on his feet.
+func _draw_flight() -> void:
+	if _air_a < 0.02:
+		return
+	var craft: Aircraft = player.flying
+	var under_chute: bool = player.chute != null and player.chute.active
+	if craft == null and not under_chute:
+		return
+	var sc := _sc(size)
+	var r := vehicle_rect(size)
+	var a := _air_a
+	var stalled: bool = craft != null and craft.stalling()
+	var sinking: bool = under_chute and player.chute.opened and player.global_position.y < 12.0 and not player.chute.soft_landing()
+	var warn := stalled or sinking
+	draw_rect(r, Color(K.STEEL_900, 0.82 * a))
+	draw_rect(Rect2(r.position, Vector2(3.0, r.size.y)), Color(K.WANTED_RED if warn else K.GOLD, a))
+	draw_rect(r, Color(0, 0, 0, 0.5 * a), false, 1.0)
+	var alt := int(round(maxf(0.0, player.global_position.y)))
+	var speed: float = absf(craft.speed) if craft != null else Vector2(player.velocity.x, player.velocity.z).length()
+	draw_string(K.display_font(), r.position + Vector2(0, 42.0 * sc), str(int(round(speed * 2.23694))), HORIZONTAL_ALIGNMENT_RIGHT, r.size.x - 52.0 * sc, int(40 * sc), Color(K.SNOW, a))
+	draw_string(K.bold_font(), r.position + Vector2(r.size.x - 46.0 * sc, 42.0 * sc), "MPH", HORIZONTAL_ALIGNMENT_LEFT, -1, int(12 * sc), Color(K.STEEL_300, a))
+	draw_string(K.bold_font(), r.position + Vector2(14.0 * sc, 20.0 * sc), "ALT  %d M" % alt, HORIZONTAL_ALIGNMENT_LEFT, -1, int(13 * sc), Color(K.GOLD_HI, a))
+	var note := "CHUTE"
+	if craft != null:
+		note = "HULL %d%%" % int(ceil(maxf(craft.hp, 0.0))) if craft.hp < 99.5 else ("ROTOR" if craft.kind == "heli" else "THROTTLE %d%%" % int(round(craft.throttle * 100.0)))
+	if warn:
+		note = "STALL - SHIFT" if stalled else "BRAKE - S"
+	draw_string(K.bold_font() if warn else ThemeDB.fallback_font, r.position + Vector2(14.0 * sc, r.size.y - 18.0 * sc), note, HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 20.0 * sc, int(11 * sc), Color(K.WANTED_RED.lightened(0.3) if warn else K.STEEL_200, a))
+	if craft != null and craft.kind == "plane":
+		var bar := Rect2(r.position + Vector2(14.0 * sc, r.size.y - 12.0 * sc), Vector2(r.size.x - 26.0 * sc, 4.0 * sc))
+		draw_rect(bar, Color(K.STEEL_700, a))
+		draw_rect(Rect2(bar.position, Vector2(bar.size.x * craft.throttle, bar.size.y)), Color(K.GOLD, a))
 
 
 ## Speed (mph) and gear, only while driving. Cars here have no fuel model, so none is shown.

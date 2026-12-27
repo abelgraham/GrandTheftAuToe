@@ -332,3 +332,12 @@ Keep vehicle add-ons in proportion: no flat snow slabs on the hood or trunk (roo
 **Also.** M opens a full map (story pauses), L toggles the minimap legend. Snow, road and concrete have their own footstep and tyre noise. Car doors swing as Aaron gets in and out. The Reimbursables: three clues, each naming the next door, $150 once. Mods: see `MODDING.md`.
 
 **How it was checked.** Headless tests under `tests/` with isolated saves (`aircraft_*`, `fall_damage`, `vault`, `surface_sound`, `full_map`, `mod_loader`, `south_metro`, `gun_handling`, `wheel_spin`). Flying, parachute, vault and door animations have not been played by a person.
+
+### Later the same evening
+- **Cars.** 13 new Blender body styles (pickups, supercars, sedans, SUV, van, taxi), wheels that spin, part-by-part crash damage, and a struck car is now shoved and spun (`tests/car_bump_test.gd`).
+- **Minneapolis.** Lane traffic and parked cars are real, enterable cars; beyond about 40 m each is one mesh (draw calls stayed level with the old stand-ins at four test views). US 10 and the Mississippi curve, with guide signs.
+- **Buildings.** Roofs stay on indoors and the camera keeps under them. Furniture and facades are Blender models with less clutter. The three shop interiors moved to z -300, clear of Minneapolis.
+- **People.** New hats and hair, ragdoll get-up, sit, eat and drink clips, NPC and police vaulting.
+- **Sound.** Non-voice sound rebuilt in `audio_gen.gd`. Judged from waveforms only; nobody has listened to it.
+- **Also.** FPS counter (on in test builds), footprints no longer drop from cars, textures and quality presets.
+- **Release page.** `tools/publish-web` builds stable from `main` and beta from a `beta` branch (web, Linux, Windows). Beta uses its own save folder and private servers only (`tools/site/HOSTING.txt`).

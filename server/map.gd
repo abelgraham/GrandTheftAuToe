@@ -13,7 +13,7 @@ func _run() -> void:
 	world.build()
 	var boxes := []
 	for node in world.find_children("*", "CollisionShape3D", true, false):
-		if node.disabled or not node.get_parent() is StaticBody3D:
+		if node.disabled or not node.get_parent() is StaticBody3D or not node.get_parent().collision_layer & 1:   # walker-only sign posts stay client-side
 			continue
 		var box: AABB = node.global_transform * node.shape.get_debug_mesh().get_aabb()
 		if box.end.y < 0.55 or box.position.y > 1.8:

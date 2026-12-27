@@ -8,13 +8,13 @@ extends Node3D
 const TYPES := ["mailbox", "trash", "hydrant", "meter", "sign", "cone", "newsbox", "snowman", "fence", "bench"]
 const RADIUS := {"mailbox": 0.35, "trash": 0.4, "hydrant": 0.3, "meter": 0.2, "sign": 0.2, "cone": 0.25,
 	"newsbox": 0.35, "snowman": 0.45, "fence": 1.1, "bench": 0.9}
-const BITS := {"mailbox": Color(0.1, 0.25, 0.65), "trash": Color(0.3, 0.45, 0.35), "hydrant": Color(0.85, 0.15, 0.1),
-	"meter": Color(0.4, 0.42, 0.48), "sign": Color(0.75, 0.77, 0.8), "cone": Color(1.0, 0.42, 0.05),
+const BITS := {"mailbox": Color(0.07, 0.2, 0.52), "trash": Color(0.2, 0.38, 0.27), "hydrant": Color(0.72, 0.09, 0.07),
+	"meter": Color(0.46, 0.48, 0.53), "sign": Color(0.75, 0.77, 0.8), "cone": Color(1.0, 0.42, 0.05),
 	"newsbox": Color(0.9, 0.7, 0.1), "snowman": Color(0.94, 0.97, 1.0), "fence": Color(0.55, 0.36, 0.2), "bench": Color(0.45, 0.28, 0.16)}
 const Kit := preload("res://scripts/world/metro_kit.gd")
 const Solids := preload("res://scripts/world/sign_solids.gd")
-## Kinds whose model comes from the Blender set; the rest are built here.
-const BLENDER := {"mailbox": "mailbox", "trash": "trash", "hydrant": "hydrant", "meter": "meter", "sign": "sign_prop", "bench": "bench"}
+## Kinds modelled in Blender for this set (FieldKit); "sign" comes from the metro set; the rest are built here.
+const DETAILED := ["mailbox", "trash", "hydrant", "meter", "bench"]
 const BREAK_SPEED := 3.0
 const MAX_DEBRIS := 24
 const MAX_SPRAYS := 3
@@ -201,8 +201,10 @@ func _batches() -> void:
 	for key: String in groups:
 		var kind := key.get_slice("|", 0)
 		if not _meshes.has(kind):
-			if BLENDER.has(kind):
-				_meshes[kind] = Kit.mesh(BLENDER[kind]).duplicate()
+			if DETAILED.has(kind):
+				_meshes[kind] = FieldKit.mesh(kind)
+			elif kind == "sign":
+				_meshes[kind] = Kit.mesh("sign_prop").duplicate()
 				(_meshes[kind] as ArrayMesh).surface_set_material(0, Kit.material())
 			else:
 				_meshes[kind] = _model(kind)

@@ -26,6 +26,8 @@ var _hit_t := 0.0
 var _last_hit_msec := -10000
 var _rag: Ragdoll = null
 var _rise_t := 0.0    # climbing back up after a ragdoll
+var vault := Vault.new()
+var _vault_at_msec := 0
 var _distract_t := 0.0
 var _distract_cd := 0.0
 var _lure := Vector3.ZERO
@@ -236,7 +238,10 @@ func _physics_process(delta: float) -> void:
 	if player == null:
 		return
 	if is_incapacitated():
+		vault.cancel()
 		_tick_incapacitated(delta)
+		return
+	if _vaulting(delta):
 		return
 	if leaving:
 		_leave_t -= delta
@@ -413,6 +418,36 @@ func _move(dest: Vector3, spd: float, delta: float) -> void:
 	velocity.y = -0.5 if is_on_floor() else velocity.y - GameConfig.GRAVITY * delta
 	move_and_slide()
 	CharacterBuilder.animate(model, Vector2(velocity.x, velocity.z).length(), _anim_t)
+	if want != Vector2.ZERO:
+		# in a chase with Aaron in sight he also takes the straight line, over whatever the route would walk round
+		var chasing: bool = state == "chase" and _saw and Wanted.state == Wanted.State.PURSUIT and flat.length() > 3.0
+		if chasing or is_on_wall():
+			_try_vault(flat if chasing else Vector3(want.x, 0.0, want.y))
+
+
+func _try_vault(dir: Vector3) -> void:
+	var now := Time.get_ticks_msec()
+	if now < _vault_at_msec:
+		return
+	_vault_at_msec = now + 300
+	var cam := get_viewport().get_camera_3d()
+	if cam == null or cam.global_position.distance_squared_to(global_position) > PedNPC.VAULT_RANGE * PedNPC.VAULT_RANGE:
+		return
+	if vault.plan(self, dir):
+		_lower_weapon()
+		model.rotation.y = atan2(-dir.x, -dir.z)
+
+
+## True while he is in the air over something: the arc moves him, nothing else does.
+func _vaulting(delta: float) -> bool:
+	if not vault.active:
+		return false
+	global_position = vault.step(delta)
+	velocity = Vector3.ZERO
+	_path = PackedVector3Array()
+	_repath_t = 0.0
+	_stuck_t = 0.0
+	return true
 
 
 ## Two routes around a building can alternate as the target moves. Keep

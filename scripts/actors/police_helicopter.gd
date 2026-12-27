@@ -20,7 +20,6 @@ var _audio: AudioStreamPlayer3D
 var _t := 0.0
 var _sight_t := 0.0
 var _leave_t := 8.0
-static var _loop: AudioStreamWAV
 
 
 func _ready() -> void:
@@ -101,20 +100,8 @@ func _ghost(m: Mesh, alpha: float) -> MeshInstance3D:
 
 ## One second of blade slap: low-passed noise plus a thump, pulsed 11 times a second.
 static func rotor_loop() -> AudioStreamWAV:
-	if _loop:
-		return _loop
-	var s := PackedFloat32Array()
-	s.resize(AudioGen.RATE)
-	var low := 0.0
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 7
-	for i in s.size():
-		var t := float(i) / AudioGen.RATE
-		var p := fmod(t * 11.0, 1.0)
-		low = lerpf(low, rng.randf_range(-1.0, 1.0), 0.12)
-		s[i] = (low * 0.9 + 0.35 * sin(TAU * 55.0 * t)) * exp(-p * 5.0) * 0.6
-	_loop = AudioGen._make(s, true)
-	return _loop
+	return AudioGen.rotor()
+
 
 
 func stand_down() -> void:

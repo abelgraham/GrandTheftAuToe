@@ -291,8 +291,11 @@ func _flush() -> void:
 # ================================================================ nature
 ## Trees planted by the old edge scatter must not stand in US 10, which now leaves town going south.
 func _off_highway(p: Vector3) -> Vector3:
-	if p.z > TownLayout.SOUTH_RIVER_Z - 8.0 and absf(p.x - SouthMetro.HWY_X) < 8.0:
-		p.x = SouthMetro.HWY_X + (11.0 if p.x >= SouthMetro.HWY_X else -11.0)
+	# wide enough that the trees do not hide the guide boards either
+	if p.z > TownLayout.SOUTH_RIVER_Z - 8.0 and p.z < 110.0 and absf(p.x - SouthMetro.HWY_X) < 17.0:
+		p.x = SouthMetro.HWY_X + (17.0 if p.x >= SouthMetro.HWY_X else -17.0)
+	elif p.z >= 110.0 and SouthMetro.distance_to(SouthMetro.highway(), Vector2(p.x, p.z)) < 14.0:
+		p.x -= 30.0
 	return p
 
 
@@ -481,7 +484,7 @@ func _poles() -> void:
 
 
 # ================================================================ buildings
-## Drainpipes, AC units, window boxes, hanging signs, rooftop plant, chimneys and icicles on every building.
+## One drainpipe, a few icicles and a service door on the blank walls. Fronts and roofs are left clean.
 func _facades() -> void:
 	for b: Array in wb.env_buildings:
 		var c: Vector3 = b[0]
@@ -510,12 +513,7 @@ func _facades() -> void:
 					_add("cone", Color(0.8, 0.9, 1.0), Transform3D(Basis.from_scale(Vector3(0.09, -len, 0.09)).rotated(n, 0.0), wall + t * x + n * 0.43 + Vector3(0, h - 0.22 - len * 0.5, 0)))
 				x += _rng.randf_range(0.35, 1.1)
 			if not is_front:
-				# blank walls: a utility cluster, AC units, a vent and a service door
-				var k := _rng.randf_range(-0.3, 0.3) * span
-				var a: Vector3 = wall + t * k + n * 0.07
-				box(Color(0.45, 0.47, 0.5), a + Vector3(0, 1.45, 0), Vector3(0.55, 0.7, 0.12), yaw)
-				up("cyl", STEEL, a + t * 0.45 + Vector3(0, 0.0, 0), 0.07, 3.2)
-				ball(STEEL, a + t * 0.45 + Vector3(0, 1.5, 0), Vector3(0.3, 0.3, 0.14))
+				# blank walls: just a service door
 				if span > 9.0:
 					var d: Vector3 = wall - t * (span * 0.24) + n * 0.05
 					box(Color(0.3, 0.33, 0.36), d + Vector3(0, 1.1, 0), Vector3(1.05, 2.2, 0.08), yaw)
@@ -523,55 +521,9 @@ func _facades() -> void:
 					box(STEEL, d + n * 0.3 + Vector3(0, 2.42, 0), Vector3(1.4, 0.07, 0.65), yaw)
 					ball(SNOW, d + n * 0.3 + Vector3(0, 2.52, 0), Vector3(1.0, 0.2, 0.55))
 					box(Color(1.0, 0.84, 0.5), d + n * 0.1 + Vector3(0, 2.62, 0), Vector3(0.22, 0.14, 0.1), yaw, 2)
-				var y := 3.9
-				var q := 0
-				while y < h - 1.0 and q < 3:
-					var u: Vector3 = wall + t * (span * _rng.randf_range(-0.32, 0.32)) + n * 0.28
-					box(Color(0.66, 0.68, 0.7), u + Vector3(0, y - 1.25, 0), Vector3(0.82, 0.5, 0.44), yaw)
-					_add("cyl", DARK, Transform3D(Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, PI * 0.5) * Basis.from_scale(Vector3(0.38, 0.04, 0.38)), u + n * 0.24 + Vector3(0, y - 1.25, 0)))
-					ball(SNOW, u + Vector3(0, y - 0.98, 0), Vector3(0.7, 0.12, 0.4))
-					y += 3.3
-					q += 1
-			elif sign_text != "":
-				# blade sign on a bracket and window boxes with winter greenery by the door
-				var e: Vector3 = wall - t * (span * 0.5 - 1.1)
-				rod(DARK, e + Vector3(0, 3.35, 0), e + n * 1.15 + Vector3(0, 3.35, 0), 0.07)
-				box(PAINT[_rng.randi() % PAINT.size()], e + n * 0.72 + Vector3(0, 2.92, 0), Vector3(0.09, 0.66, 0.8), yaw)
-				box(WHITE, e + n * 0.72 + Vector3(0, 2.92, 0), Vector3(0.11, 0.2, 0.56), yaw)
+			elif sign_text == "":
 				for sx in [-1.0, 1.0]:
-					var wx: Vector3 = wall + t * (sx * span * 0.31) + n * 0.42
-					box(WOOD, wx + Vector3(0, 0.34, 0), Vector3(1.5, 0.36, 0.4), yaw)
-					for i in 5:
-						var at := wx + t * (-0.56 + i * 0.28)
-						up("cone", PINE[i % 4], at + Vector3(0, 0.5, 0), 0.3, 0.55 + 0.15 * (i % 2))
-						ball(RED, at + n * 0.1 + Vector3(0, 0.62, 0), Vector3.ONE * 0.09)
-					ball(SNOW, wx + Vector3(0, 0.55, 0), Vector3(1.3, 0.12, 0.34))
-			else:
-				for sx in [-1.0, 1.0]:
-					var wx: Vector3 = wall + t * (sx * span * 0.34) + n * 0.6
-					if _free(wx.x, wx.z, 0.1, 0.1) or true:
-						bush(wx, 0.75)
-		# rooftop plant: HVAC units with fans, ducts, vents, chimney and an antenna or dish
-		var roof := h + 0.4
-		for i in _rng.randi_range(2, 4):
-			var at: Vector3 = c + Vector3(_rng.randf_range(-0.34, 0.34) * s.x, roof, _rng.randf_range(-0.34, 0.34) * s.z)
-			box(Color(0.6, 0.63, 0.67), at + Vector3(0, 0.45, 0), Vector3(1.7, 0.9, 1.2), 0.0, 0)
-			up("cyl", DARK, at + Vector3(-0.35, 0.9, 0), 0.6, 0.08)
-			box(SNOW, at + Vector3(0.45, 0.93, 0), Vector3(0.7, 0.08, 1.1), 0.0, 1)
-			rod(Color(0.55, 0.57, 0.6), at + Vector3(0.85, 0.35, 0), at + Vector3(1.7, 0.1, 0), 0.34, 0)
-		for i in 3:
-			var at: Vector3 = c + Vector3(_rng.randf_range(-0.42, 0.42) * s.x, roof, _rng.randf_range(-0.42, 0.42) * s.z)
-			up("cyl", STEEL, at, 0.22, 0.6)
-			up("cone", STEEL.darkened(0.2), at + Vector3(0, 0.6, 0), 0.42, 0.2)
-		var ch: Vector3 = c + Vector3(s.x * 0.5 - 1.0, roof, -s.z * 0.5 + 1.0)
-		box(Color(0.42, 0.2, 0.15), ch + Vector3(0, 0.8, 0), Vector3(0.8, 1.6, 0.8), 0.0, 0)
-		box(SNOW, ch + Vector3(0, 1.66, 0), Vector3(0.9, 0.14, 0.9), 0.0, 0)
-		for i in 3:   # still smoke puffs
-			ball(Color(0.8, 0.82, 0.86), ch + Vector3(i * 0.35, 2.2 + i * 0.55, i * 0.15), Vector3.ONE * (0.45 + i * 0.22))
-		var ant: Vector3 = c + Vector3(-s.x * 0.3, roof, s.z * 0.25)
-		up("cyl", STEEL, ant, 0.07, 2.2, 0)
-		for i in 3:
-			box(STEEL, ant + Vector3(0, 1.3 + i * 0.35, 0), Vector3(0.9 - i * 0.2, 0.04, 0.04))
+					bush(wall + t * (sx * span * 0.34) + n * 0.6, 0.75)
 
 
 # ================================================================ street furniture
@@ -645,7 +597,7 @@ func _street_furniture() -> void:
 		var t := _rng.randf_range(2.0, 9.0)
 		while t < len:
 			var p := a.lerp(b, t / len)
-			t += _rng.randf_range(11.0, 19.0)
+			t += _rng.randf_range(18.0, 28.0)
 			var blocked := false
 			for o in small:
 				if o.intersects(Rect2(p.x - 1.6, p.z - 1.6, 3.2, 3.2)):
@@ -664,31 +616,14 @@ func _street_furniture() -> void:
 			if blocked:
 				continue
 			kind += 1
-			match kind % 7:
+			match kind % 4:   # one thing at a time, well apart
 				0: hydrant(p)
-				1:
-					bench(p, yaw)
-					can(p + Basis(Vector3.UP, yaw) * Vector3(1.35, 0, 0))
-				2:
-					newsbox(p, yaw, RED)
-					newsbox(p + Basis(Vector3.UP, yaw) * Vector3(0.6, 0, 0), yaw, BLUE)
-				3: can(p)
-				4:
+				1: bench(p, yaw)
+				2: can(p)
+				_:
 					box(BLUE, p + Vector3(0, 0.82, 0), Vector3(0.6, 0.85, 0.55), yaw)
 					_add("cyl", BLUE, Transform3D(Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, PI * 0.5) * Basis.from_scale(Vector3(0.6, 0.55, 0.6)), p + Vector3(0, 1.25, 0)))
 					up("box", DARK, p, 0.4, 0.4)
-					ball(SNOW, p + Vector3(0, 1.56, 0), Vector3(0.45, 0.1, 0.4))
-				5:   # bike frozen to a post
-					var r := Basis(Vector3.UP, yaw)
-					for k in [-0.5, 0.5]:
-						var w := p + r * Vector3(k, 0.34, 0)
-						for i in 8:
-							rod(DARK, w + r * Vector3(cos(i * TAU / 8.0), sin(i * TAU / 8.0), 0) * 0.32, w + r * Vector3(cos((i + 1) * TAU / 8.0), sin((i + 1) * TAU / 8.0), 0) * 0.32, 0.05)
-						rod(RED, w, p + r * Vector3(0, 0.62, 0), 0.05)
-					rod(RED, p + r * Vector3(-0.5, 0.34, 0), p + r * Vector3(0.5, 0.34, 0), 0.05)
-					up("cyl", STEEL, p + r * Vector3(0, 0, -0.2), 0.08, 1.1)
-				_:
-					bush(p, 0.8)
 	shelter(Vector3(-24.0, 0.12, -8.3), 0.0)
 	shelter(Vector3(33.0, 0.12, 8.3), PI)
 	shelter(Vector3(-494.0, 0.06, TownLayout.ROCKVILLE_Z + 8.4), PI)
@@ -1121,29 +1056,13 @@ func _building_trim(c: Vector3, s: Vector3, front: Vector3, sign_text: String) -
 			continue
 		if sign_text == "":
 			continue
-		# icicles along the awning's lip, above head height
-		var aw := minf(span * 0.5, 9.0)
-		var lip := wall + n * 1.53 + Vector3(0, 2.6, 0)
-		_icicles(lip - t * aw * 0.5, lip + t * aw * 0.5, 0.28)
 		# gooseneck lamps over the sign board
 		var top := 3.85 + 1.5 + sign_text.count("\n") * 0.9 + 0.3
 		if top < h - 0.7:
 			var w: float = wb.sign_board_width(sign_text, span)
 			for k in [-0.34, 0.0, 0.34]:
 				_lamp_arm(wall + t * (w * k) + Vector3(0, top, 0), n, 0.8)
-		# entry mat and spilled ice melt on the stoop (flat, walk-over)
 		box(DARK.lightened(0.12), wall + n * 0.55 + Vector3(0, 0.15, 0), Vector3(1.4, 0.015, 0.55), atan2(n.x, n.z))
-		for i in 14:
-			box(Color(0.7, 0.8, 0.9), wall + n * _fine.randf_range(0.2, 1.4) + t * _fine.randf_range(-1.5, 1.5) + Vector3(0, 0.15, 0),
-				Vector3(0.05, 0.02, 0.05), _fine.randf() * 3.0)
-	# roof: satellite dish and a long duct run
-	var roof := c + Vector3(0, h + 0.4, 0)
-	var at := roof + Vector3(s.x * 0.3, 0, s.z * 0.28)
-	up("cyl", STEEL, at, 0.08, 0.7)
-	_add("cyl", WHITE, Transform3D(Basis(Vector3.RIGHT, 0.9) * Basis.from_scale(Vector3(0.8, 0.07, 0.8)), at + Vector3(0, 0.8, 0)))
-	var z := -s.z * 0.34
-	box(Color(0.55, 0.57, 0.6), roof + Vector3(0, 0.2, z), Vector3(s.x * 0.6, 0.3, 0.4))
-	box(SNOW, roof + Vector3(0, 0.39, z), Vector3(s.x * 0.58, 0.08, 0.34))
 
 
 func _digits(at: Vector3, yaw: float, number: int) -> void:
@@ -1228,7 +1147,7 @@ func _street_detail() -> void:
 							box(Color(0.93, 0.95, 0.97), at + Vector3(_fine.randf_range(-0.7, 0.7), 0, _fine.randf_range(-0.7, 0.7)), Vector3(0.05, 0.012, 0.05), _fine.randf() * 3.0)
 					# parking meters on the two downtown streets
 					var post: Vector3 = base + out * side * 6.2
-					if line == 0.0 and not junction and int(t) % 8 == 0 and _clear(small, post, 0.8):
+					if line == 0.0 and not junction and int(t) % 16 == 0 and _clear(small, post, 0.8):
 						_meter(post + Vector3(0, 0.08, 0), atan2(-out.x * side, -out.z * side))
 	for s in [-1.0, 1.0]:
 		var z := -80.0
@@ -1236,12 +1155,7 @@ func _street_detail() -> void:
 			var post := Vector3(TownLayout.BENTON_X + s * 6.2, 0.08, z)
 			if absf(z) > 10.0 and absf(z + 60.0) > 10.0 and _clear(small, post, 0.8):
 				_meter(post, -s * PI * 0.5)
-			z += 9.0
-	for x: float in [-41.0, -19.0, 17.0, 41.0]:
-		for s in [-1.0, 1.0]:
-			var p := Vector3(x, 0.08, s * 8.5)
-			if _clear(small, p, 2.4):
-				_bike_rack(p)
+			z += 16.0
 	# pedestrian crossing signs ahead of the downtown junctions
 	for x: float in WorldBuilder.X_LINES:
 		for s in [-1.0, 1.0]:
@@ -1273,15 +1187,6 @@ func _meter(p: Vector3, yaw: float) -> void:
 	ball(DARK.lightened(0.2), p + Vector3(0, 1.39, 0), Vector3(0.22, 0.14, 0.16))
 	box(WHITE, p + r * Vector3(0, 1.28, 0.085), Vector3(0.14, 0.1, 0.01), yaw)
 	ball(SNOW, p + Vector3(0, 1.48, 0), Vector3(0.18, 0.08, 0.14))
-
-
-func _bike_rack(p: Vector3) -> void:
-	for i in 4:
-		var x := p + Vector3(i * 0.45 - 0.68, 0, 0)
-		rod(STEEL, x + Vector3(0, 0, -0.3), x + Vector3(0, 0.75, -0.3), 0.05)
-		rod(STEEL, x + Vector3(0, 0, 0.3), x + Vector3(0, 0.75, 0.3), 0.05)
-		rod(STEEL, x + Vector3(0, 0.75, -0.3), x + Vector3(0, 0.75, 0.3), 0.05)
-		ball(SNOW, x + Vector3(0, 0.8, 0), Vector3(0.12, 0.08, 0.6))
 
 
 func _crossing_sign(p: Vector3) -> void:

@@ -375,13 +375,11 @@ func _physics_process(delta: float) -> void:
 
 func _on_presence() -> void:
 	if _inside:
-		bank.roof.visible = false
 		Missions.notify("entered:bank")
 		if state == S.IDLE:
 			_set_state(S.CASING)
 		_greet()
 	else:
-		bank.roof.visible = true
 		_greeted = false
 		_watch_t = 0.0
 		if state == S.CASING:

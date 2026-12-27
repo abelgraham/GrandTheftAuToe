@@ -41,7 +41,19 @@ func _enter_tree() -> void:
 	_mouse("wheel_cancel", MOUSE_BUTTON_RIGHT)
 	GameSettings.apply_all(get_tree())
 	_add_map.call_deferred()
+	if get_tree().get_script() != null and DisplayServer.get_name() != "headless":
+		_add_test_hands_off.call_deferred()
+	get_tree().root.add_child.call_deferred(FpsCounter.new())
 	_mouse("aim", MOUSE_BUTTON_RIGHT)   # hold to aim a gun; the weapon wheel still uses it to cancel
+
+
+## A test script is driving: never grab the pointer, so a real mouse cannot steer the test's camera.
+func _add_test_hands_off() -> void:
+	var node := Node.new()
+	node.name = "TestHandsOff"
+	node.process_mode = Node.PROCESS_MODE_ALWAYS
+	node.set_script(load("res://scripts/core/test_hands_off.gd"))
+	get_tree().root.add_child(node)
 
 
 ## Loaded at run time: the map reads the world scripts, which need the other autoloads to exist.

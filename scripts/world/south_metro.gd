@@ -304,9 +304,65 @@ static func house(kit: Kit, p: Vector3, yaw: float, tint: Color) -> void:
 	kit.wall(p + Vector3(0, 2.0, 0), Vector3(9.0, 4.0, 7.0), yaw)
 
 
+## A real car that SceneryCars makes drivable when Aaron walks up to it. `yaw` 0 parks it along z.
+## The metro is built after StaticMerge, so each look is folded into one mesh here and shared.
 static func parked(kit: Kit, p: Vector3, yaw: float, tint: Color) -> void:
-	kit.put("car", p, yaw, Kit.NEAR, tint)
-	kit.wall(p + Vector3(0, 0.8, 0), Vector3(1.9, 1.6, 4.4), yaw)
+	var mix: Array = VehicleBuilder.PARKED_MIX
+	var style: String = mix[absi(int(p.x * 7.0 + p.z * 3.0)) % mix.size()]
+	var color := Color(0.95, 0.72, 0.03) if style == "taxi" else tint
+	var car := Node3D.new()
+	car.name = "MetroCar"
+	kit.wb.add_child(car)
+	car.position = p
+	car.rotation.y = yaw + PI      # VehicleBuilder faces -Z
+	var size := Vector3(1.95, 1.5, 4.7)
+	var body: StaticBody3D = kit.wb._collider(p + Vector3(0, 0.75, 0), size)
+	body.rotation.y = yaw
+	var full := MeshInstance3D.new()
+	full.mesh = _folded(style, color)
+	full.visibility_range_end = FULL_CAR
+	car.add_child(full)
+	car.add_child(stand_in(color))
+	preload("res://scripts/world/scenery_cars.gd").tag(car, "car", style, color, body)
+
+
+static var _folds := {}
+
+
+static func _folded(style: String, color: Color) -> Mesh:
+	var key := "%s|%s" % [style, color.to_html()]
+	if not _folds.has(key):
+		var model := VehicleBuilder.build(style, color, false, false)
+		var parts: Array[MeshInstance3D] = []
+		for n in model.find_children("*", "MeshInstance3D", true, false):
+			if (n as MeshInstance3D).mesh != null and StaticMerge._shown_within(n, model):
+				parts.append(n)
+		_folds[key] = StaticMerge._bake_proxy(model, parts)[0]
+		model.free()
+	return _folds[key]
+
+
+const FULL_CAR := 40.0    # metres: beyond this a metro car is one cheap mesh
+const STAND_IN_END := 140.0
+static var _tints := {}
+
+
+## The one-surface Blender car, for distance only. Child of a VehicleBuilder car (which faces -Z).
+static func stand_in(tint: Color) -> MeshInstance3D:
+	if not _tints.has(tint):
+		var m: StandardMaterial3D = Kit.material().duplicate()
+		m.albedo_color = tint
+		_tints[tint] = m
+	var far := MeshInstance3D.new()
+	far.name = "StandIn"
+	far.mesh = Kit.mesh("car")
+	far.material_override = _tints[tint]
+	far.rotation.y = PI
+	far.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	far.visibility_range_begin = FULL_CAR
+	far.visibility_range_end = STAND_IN_END
+	return far
+
 
 
 static func _lot(kit: Kit, x0: float, x1: float, z: float, rng: RandomNumberGenerator) -> void:
@@ -314,7 +370,7 @@ static func _lot(kit: Kit, x0: float, x1: float, z: float, rng: RandomNumberGene
 	var x := x0
 	while x <= x1:
 		rect(kit, x + 1.55, z - 2.6, x + 1.65, z + 2.6, 0.045, PAINT, Kit.NEAR)
-		if rng.randf() < 0.68:
+		if rng.randf() < 0.45:   # real cars cost more to draw than the old stand-ins
 			parked(kit, Vector3(x, 0, z), PI if rng.randf() < 0.3 else 0.0, CAR_TINTS[rng.randi() % CAR_TINTS.size()])
 		x += 3.2
 

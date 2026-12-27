@@ -38,7 +38,7 @@ static func _mat(c: Color) -> StandardMaterial3D:
 
 
 ## A quick bright burst at the muzzle, stretched along the shot.
-static func muzzle_flash(parent: Node3D, pos: Vector3, dir: Vector3, size := 1.0) -> void:
+static func muzzle_flash(parent: Node3D, pos: Vector3, dir: Vector3, size := 1.0, kind := "") -> void:
 	if parent == null or not is_instance_valid(parent) or not pos.is_finite():
 		return
 	if _flash_mesh == null:
@@ -52,20 +52,20 @@ static func muzzle_flash(parent: Node3D, pos: Vector3, dir: Vector3, size := 1.0
 	var tw := fx.create_tween()
 	tw.tween_property(fx, "scale", Vector3(0.1, 0.1, 0.1), 0.07)
 	tw.tween_callback(fx.queue_free)
-	_bang(parent, pos, size)
+	_bang(parent, pos, size, kind)
 
 
-static func _bang(parent: Node3D, pos: Vector3, size: float) -> void:
+static func _bang(parent: Node3D, pos: Vector3, size: float, kind := "") -> void:
 	var a := AudioStreamPlayer3D.new()
-	a.stream = AudioGen.gunshot()
+	a.stream = AudioGen.gunshot(kind)
 	a.volume_db = -6.0
 	a.unit_size = 9.0
 	a.max_distance = 80.0
-	a.pitch_scale = randf_range(0.92, 1.08) / sqrt(maxf(size, 0.5))
+	a.pitch_scale = randf_range(0.95, 1.05) if kind != "" else randf_range(0.92, 1.08) / sqrt(maxf(size, 0.5))
 	a.position = pos
 	a.autoplay = true
 	parent.add_child(a)
-	a.create_tween().tween_interval(0.4).finished.connect(a.queue_free)
+	a.create_tween().tween_interval(1.3).finished.connect(a.queue_free)
 
 
 ## A soft cloud of snow or plaster that swells and fades where a shot hits cover.

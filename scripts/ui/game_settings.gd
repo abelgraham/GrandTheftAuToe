@@ -42,6 +42,7 @@ const DEFAULTS := {
 	"fullscreen": false, "resolution": 2,
 	"mouse_sens": 1.0, "pad_sens": 1.0, "pad_invert_y": false,
 	"subtitles": true, "subtitle_size": 1, "subtitle_speakers": true,
+	"show_fps": false,   # test builds turn it on: see default_of
 	"ui_scale": 1.0,
 }
 const RANGES := {
@@ -55,7 +56,7 @@ const SECTIONS := {
 	"fullscreen": "display", "resolution": "display",
 	"mouse_sens": "input", "pad_sens": "input", "pad_invert_y": "input",
 	"subtitles": "subtitles", "subtitle_size": "subtitles", "subtitle_speakers": "subtitles",
-	"ui_scale": "ui",
+	"ui_scale": "ui", "show_fps": "ui",
 }
 
 static var v: Dictionary = DEFAULTS.duplicate()
@@ -65,6 +66,11 @@ static var _hooked := false
 
 static func is_web() -> bool:
 	return OS.has_feature("web")
+
+
+## The counter is on by default when running a test (debug) build or from source; players' exports start without it.
+static func default_of(key: String) -> Variant:
+	return OS.is_debug_build() if key == "show_fps" else DEFAULTS[key]
 
 
 ## Clamp/validate one value against DEFAULTS' type and RANGES.
@@ -103,11 +109,12 @@ static func set_value(key: String, value: Variant) -> void:
 static func load_all() -> void:
 	_loaded = true
 	v = DEFAULTS.duplicate()
+	v["show_fps"] = default_of("show_fps")
 	var cf := ConfigFile.new()
 	if cf.load(cfg_path) != OK:
 		return
 	for key: String in DEFAULTS:
-		v[key] = sanitize(key, cf.get_value(SECTIONS[key], key, DEFAULTS[key]))
+		v[key] = sanitize(key, cf.get_value(SECTIONS[key], key, default_of(key)))
 
 
 static func save_all() -> void:
@@ -121,6 +128,7 @@ static func save_all() -> void:
 
 static func reset_defaults() -> void:
 	v = DEFAULTS.duplicate()
+	v["show_fps"] = default_of("show_fps")
 	_loaded = true
 
 
@@ -205,9 +213,10 @@ static func apply_quality(tree: SceneTree) -> void:
 		tree.root.add_child.call_deferred(clamp_node)
 
 
-static func apply_sun(sun: DirectionalLight3D) -> void:
-	if not is_instance_valid(sun):
+static func apply_sun(node: Variant) -> void:   # untyped: a deferred call may arrive after the sun is freed
+	if not is_instance_valid(node):
 		return
+	var sun := node as DirectionalLight3D
 	if not sun.has_meta("gs_shadow"):
 		sun.set_meta("gs_shadow", sun.shadow_enabled)
 	var sh := int(get_value("shadows"))
@@ -216,8 +225,11 @@ static func apply_sun(sun: DirectionalLight3D) -> void:
 		sun.directional_shadow_max_distance = SHADOW_REACH[sh]
 
 
-static func apply_range(g: GeometryInstance3D) -> void:
-	if not is_instance_valid(g) or g.visibility_range_end <= 0.0:
+static func apply_range(node: Variant) -> void:
+	if not is_instance_valid(node):
+		return
+	var g := node as GeometryInstance3D
+	if g.visibility_range_end <= 0.0:
 		return
 	var f: float = DETAIL_RANGE[int(get_value("draw_distance"))]
 	if not g.has_meta("gs_range"):

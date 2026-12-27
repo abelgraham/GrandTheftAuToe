@@ -123,7 +123,7 @@ func _on_cash_changed() -> void:
 	_last_cash = Economy.cash
 	if gain <= 0 or in_vehicle != null or not is_inside_tree() or Time.get_ticks_msec() < 4000 or _eat_t > 0.0:
 		return
-	UbcDriver.play(model, "PickUp_Table", 1.1)
+	UbcDriver.play(model, "Eat")
 	if gain >= 20:
 		get_tree().create_timer(1.1).timeout.connect(func() -> void:
 			if in_vehicle == null and Vector2(velocity.x, velocity.z).length() < 0.5:
@@ -536,6 +536,8 @@ func leave_aircraft() -> void:
 	model.rotation = Vector3(0, a.rotation.y, 0)
 	_col.disabled = false
 	velocity = Vector3.ZERO
+	if not jumping:   # he steps out aft of the wing, so from behind nothing is in the way
+		cam_rig.yaw = a.rotation.y
 	cam_rig.set_target(self, false)
 	reset_physics_interpolation()
 	if dog:
@@ -558,8 +560,6 @@ func _chute_fall(delta: float) -> void:
 		var soft := chute.soft_landing()
 		chute.stop()
 		velocity = Vector3.ZERO
-		if dog and dog.get_parent() == self:
-			dog.land_beside(global_position)
 		UbcDriver.play(model, "Jump_Land" if soft else "Roll", 0.6 if soft else 0.9)
 		if not soft:
 			cam_rig.add_kick(0.05, 0.1)
@@ -735,7 +735,7 @@ func teleport_to(pos: Vector3) -> void:
 		leave_aircraft()
 	if chute != null:
 		chute.stop()
-		if dog and dog.get_parent() == self:
+		if dog and dog.mode == DogCompanion.Mode.CHUTE:
 			dog.land_beside(pos)
 	if tumble != null:
 		tumble.cancel()
@@ -1048,7 +1048,7 @@ func _fire_gun(def: Dictionary) -> int:
 		if fx_parent != null and r.has("position"):
 			GunFx.impact(fx_parent, end, "body" if _valid_target(col) else "cover", 3 if pellets > 1 else 5)
 	if fx_parent != null:
-		GunFx.muzzle_flash(fx_parent, muzzle + center * 0.6, center, 1.4 if pellets > 1 else 1.0)
+		GunFx.muzzle_flash(fx_parent, muzzle + center * 0.6, center, 1.4 if pellets > 1 else 1.0, weapon_id)
 	if first_col is Vehicle:   # corks dent sheet metal
 		var car := first_col as Vehicle
 		CrashFx.apply_hit(car, car.to_local(first_point), minf(9.0, float(def["damage"]) * 0.08))
@@ -1106,7 +1106,7 @@ func _blast(at: Vector3, radius: float, damage: float, dmg_by: Dictionary, fx_pa
 	if fx_parent != null:
 		for k in 5:
 			var off := Vector3(randf_range(-1, 1), randf_range(0.0, 1.2), randf_range(-1, 1))
-			GunFx.muzzle_flash(fx_parent, at + off, Vector3.UP, 5.0)
+			GunFx.muzzle_flash(fx_parent, at + off, Vector3.UP, 5.0, weapon_id)
 			GunFx.impact(fx_parent, at + off, "cover", 10)
 	if tumble != null and global_position.distance_to(at) < radius:
 		tumble.hurt(40.0 * (1.0 - global_position.distance_to(at) / radius))

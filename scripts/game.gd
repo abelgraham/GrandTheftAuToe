@@ -180,10 +180,10 @@ func _spawn_vehicles() -> void:
 	_make_car(Vector3(57, 0.05, -40), PI, Color(0.7, 0.62, 0.45), "Tan Wagon", false, false, "wagon")
 	# traffic starts in the right-hand lane, heading along its road (US rules)
 	for spec in [
-		[Vector3(62.5, 0.05, 40), 0.0, Color(0.3, 0.3, 0.4), "wagon"],              # northbound
-		[Vector3(-62.5, 0.05, -40), PI, Color(0.6, 0.55, 0.2), "buick"],            # southbound
-		[Vector3(40, 0.05, -57.5), -PI / 2.0, Color(0.4, 0.2, 0.45), "cutlass"],    # eastbound
-		[Vector3(-40, 0.05, 57.5), PI / 2.0, Color(0.25, 0.45, 0.5), "sedan"],      # westbound
+		[Vector3(62.5, 0.05, 40), 0.0, Color(0.3, 0.3, 0.4), "metro"],              # northbound
+		[Vector3(-62.5, 0.05, -40), PI, Color(0.95, 0.72, 0.03), "taxi"],            # southbound
+		[Vector3(40, 0.05, -57.5), -PI / 2.0, Color(0.4, 0.2, 0.45), "hauler"],    # eastbound
+		[Vector3(-40, 0.05, 57.5), PI / 2.0, Color(0.25, 0.45, 0.5), "summit"],      # westbound
 	]:
 		var st := _rare_super(spec[3])
 		_make_car(spec[0], spec[1], SupercarKit.paint_for(st, randi()) if SupercarKit.is_super(st) else spec[2], "Traffic", true, true, st)
@@ -716,7 +716,6 @@ func _update_bar_presence() -> void:
 	if inside == _in_bar:
 		return
 	_in_bar = inside
-	bar.roof.visible = not inside
 	player.combat_locked = inside or interior_id != ""
 	if inside:
 		hud.show_hint("Stoney's Bar and Grill. Order at the bar, or take a stool.")

@@ -115,7 +115,7 @@ func _run() -> void:
 	await _wait(0.3)
 	ok(bj.is_inside() and b.contains(p.global_position), "walked in through the front door")
 	ok(bj.state == BR.S.CASING, "inside -> CASING")
-	ok(not b.roof.visible and not p.combat_locked, "roof lifts, combat not locked inside the bank")
+	ok(b.roof.visible and not p.combat_locked, "ceiling stays, combat not locked inside the bank")
 	_at(Vector3(0, 0, 7.5))
 	g.cam_rig.yaw = 0.0
 	await _wait(0.5)

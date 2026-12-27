@@ -106,6 +106,8 @@ func _process(delta: float) -> void:
 		want_dist = 15.0
 		height = 2.4
 	if target is Player and (target as Player).chute != null and (target as Player).chute.active:
+		if _since_mouse > 1.0:   # stay behind the canopy as he steers it
+			yaw = lerp_angle(yaw, (target as Player).chute.heading, clampf(2.0 * delta, 0.0, 1.0))
 		want_dist = 11.0   # far enough to have the canopy in frame
 		height = 3.0
 	cam.far = lerpf(cam.far, 800.0 if target is Aircraft or target.global_position.y > 8.0 else 400.0, 1.0)
@@ -133,6 +135,10 @@ func _process(delta: float) -> void:
 	_arm = free if free < _arm else minf(free, _arm + 1.8 * delta)
 	desired = safe_pivot.lerp(desired, _arm)
 	desired.y = maxf(desired.y, MIN_CAM_HEIGHT)
+	for n in get_tree().get_nodes_in_group("walk_ins"):
+		var room := n as WalkInBuilding
+		if room.contains(tp):   # under the ceiling, and under the door lintel behind him
+			desired.y = minf(desired.y, room.global_position.y + minf(room.wall_h - 0.3, 2.55))
 	cam.global_position = desired
 	cam.near = 0.15 if _arm < 0.99 or desired.y < 0.6 else 0.25
 	if target is Player and not driving:   # squeezed right onto him: don't render the inside of his head

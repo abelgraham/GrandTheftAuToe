@@ -18,8 +18,8 @@ var sun: DirectionalLight3D
 var _mats := {}
 var _lit: Array[Transform3D] = []
 var _unlit: Array[Transform3D] = []
-var _sills: Array[Transform3D] = []
-var _wframe := {"head": [], "mull_v": [], "mull_h": [], "jamb": []}   # window frame parts, one MultiMesh each
+static var _facade_parts := {}
+var _frames: Array[Transform3D] = []     # one Blender window surround per pane
 var _rng := RandomNumberGenerator.new()
 static var story_bank := false   # story game only: the credit union is a hollow walk-in (online/server keep the solid box)
 var _extra_nodes := {}  # named nodes game code wants (envelope crate etc.)
@@ -57,7 +57,6 @@ func build(with_navigation := true) -> void:
 	_boundaries()
 	_flush_windows()
 	StreetDecals.build(self)
-	_flush_sills()
 	_flush_frames()
 	ZFix.apply(self)
 	Dressing.build(self)
@@ -69,8 +68,10 @@ func build(with_navigation := true) -> void:
 		_bake_nav()
 	Destructibles.build(self)   # breakable roadside props (no colliders); before StaticMerge so it sees meshes
 	SignFit.apply(self)   # sign text fits its board; before StaticMerge (needs the BoxMesh boards)
+	SurfaceTextures.apply(self)
 	StaticMerge.apply(self)   # draw-call batching; remove this line to disable
 	SouthMetro.build(self)   # after the bake and the merge: distant, self-batched, outside the navmesh
+	AirportGear.build(self)
 
 
 func get_extra(key: String) -> Node:
@@ -307,12 +308,9 @@ func _story_bank() -> void:
 	var n_static := statics.get_child_count()
 	var n_lit := _lit.size()
 	var n_unlit := _unlit.size()
-	var n_sill := _sills.size()
+	var n_frames := _frames.size()
 	var n_sites := interiors.sites.size() if interiors else 0
 	var n_env := env_buildings.size()
-	var n_fr := {}
-	for k in _wframe:
-		n_fr[k] = (_wframe[k] as Array).size()
 	_building(-45, -41, 20, 9, 22, Color(0.55, 0.45, 0.35), "GRANITE CITY BANK", "s")
 	for c in get_children():
 		if not kids.has(c):
@@ -321,12 +319,10 @@ func _story_bank() -> void:
 		statics.get_child(statics.get_child_count() - 1).free()
 	_lit.resize(n_lit)
 	_unlit.resize(n_unlit)
-	_sills.resize(n_sill)
+	_frames.resize(n_frames)
 	if interiors:
 		interiors.sites.resize(n_sites)
 	env_buildings.resize(n_env)
-	for k in _wframe:
-		(_wframe[k] as Array).resize(n_fr[k])
 	BankInterior.build(self)
 
 
@@ -384,12 +380,7 @@ func _building(cx: float, cz: float, w: float, h: float, d: float, color: Color,
 					else:
 						_unlit.append(Transform3D(basis, pos))
 					if collide:
-						_sills.append(Transform3D(basis, pos + n * 0.09 - Vector3(0, 0.9 * win_sy, 0)))
-						(_wframe["head"] as Array).append(Transform3D(basis, pos + n * 0.05 + Vector3(0, 0.9 * win_sy, 0)))
-						(_wframe["mull_v"] as Array).append(Transform3D(basis, pos + n * 0.04))
-						(_wframe["mull_h"] as Array).append(Transform3D(basis, pos + n * 0.04 + Vector3(0, 0.15 * win_sy, 0)))
-						(_wframe["jamb"] as Array).append(Transform3D(basis, pos + n * 0.04 + t * 0.68 * win_sx))
-						(_wframe["jamb"] as Array).append(Transform3D(basis, pos + n * 0.04 - t * 0.68 * win_sx))
+						_frames.append(Transform3D(basis, pos))
 				y += floor_h
 			x += step_x
 	var half := (d if nrm.z != 0.0 else w) * 0.5
@@ -494,10 +485,6 @@ func _facade_detail(root: Node3D, w: float, h: float, d: float, color: Color, fl
 	# brick banding: a darker course near the ground and a lighter stringcourse above the shopfront
 	CharacterBuilder.mesh(root, CharacterBuilder.box(Vector3(w + 0.12, 0.3, d + 0.12)), Vector3(0, base_y + 1.15, 0), _mat(trim.darkened(0.3), 0.95))
 	CharacterBuilder.mesh(root, CharacterBuilder.box(Vector3(w + 0.14, 0.14, d + 0.14)), Vector3(0, base_y + 4.7, 0), _mat(trim, 0.95))
-	# a few downspouts break up long walls
-	var dsp := _mat(Color(0.25, 0.26, 0.3), 0.5)
-	for sx in [-1, 1]:
-		CharacterBuilder.mesh(root, CharacterBuilder.cyl(0.07, 0.07, h - 0.6, 6), Vector3(sx * (w * 0.5 - 1.2), -0.3, d * 0.5 + 0.12), dsp)
 
 
 func _roof_detail(root: Node3D, w: float, h: float, d: float) -> void:
@@ -545,10 +532,8 @@ func _entrance(root: Node3D, nrm: Vector3, half: float, span: float, h: float, c
 	var glass_dark := _mat(Color(0.07, 0.1, 0.17), 0.2)
 	var glass := glass_lit if _rng.randf() < 0.6 or always_lit else glass_dark
 	var dw := 2.0 if is_shop else 1.6
-	# frame + lintel + transom
-	CharacterBuilder.mesh(e, CharacterBuilder.box(Vector3(0.25, 2.7, 0.3)), Vector3(-dw * 0.5 - 0.1, 1.35, 0.06), frame)
-	CharacterBuilder.mesh(e, CharacterBuilder.box(Vector3(0.25, 2.7, 0.3)), Vector3(dw * 0.5 + 0.1, 1.35, 0.06), frame)
-	CharacterBuilder.mesh(e, CharacterBuilder.box(Vector3(dw + 0.6, 0.3, 0.32)), Vector3(0, 2.75, 0.07), frame)
+	# posts, transom rail and capped lintel: one Blender surround (facade_kit)
+	CharacterBuilder.mesh(e, _facade("door_surround"), Vector3.ZERO, frame).scale.x = (dw + 0.25) / 2.25
 	if is_shop:
 		# double doors with glass and push bars
 		for sx in [-1, 1]:
@@ -562,9 +547,6 @@ func _entrance(root: Node3D, nrm: Vector3, half: float, span: float, h: float, c
 		# small porch roof
 		CharacterBuilder.mesh(e, CharacterBuilder.box(Vector3(dw + 1.4, 0.12, 1.3)), Vector3(0, 3.0, 0.65), _mat(Color(0.3, 0.2, 0.18), 0.9), Vector3(0.12, 0, 0))
 	_pane(e, Vector2(dw + 0.3, 0.45), Vector3(0, 2.55, 0.1), glass, art)  # transom
-	CharacterBuilder.mesh(e, CharacterBuilder.box(Vector3(0.04, 0.45, 0.06)), Vector3(0, 2.55, 0.13), frame)    # transom bar
-	CharacterBuilder.mesh(e, CharacterBuilder.box(Vector3(dw + 0.9, 0.1, 0.5)), Vector3(0, 0.16, 0.28), _mat(Color(0.5, 0.5, 0.53), 1.0))   # second step
-	CharacterBuilder.mesh(e, CharacterBuilder.box(Vector3(dw + 0.5, 0.08, 0.2)), Vector3(0, 2.92, 0.12), _mat(Color(0.85, 0.85, 0.88), 0.9))  # lintel cap
 	if is_shop:
 		CharacterBuilder.mesh(e, CharacterBuilder.cyl(0.03, 0.03, 0.4, 6), Vector3(-0.16, 1.1, 0.16), _mat(Color(0.85, 0.85, 0.9), 0.3))   # pull handles
 		CharacterBuilder.mesh(e, CharacterBuilder.cyl(0.03, 0.03, 0.4, 6), Vector3(0.16, 1.1, 0.16), _mat(Color(0.85, 0.85, 0.9), 0.3))
@@ -574,27 +556,17 @@ func _entrance(root: Node3D, nrm: Vector3, half: float, span: float, h: float, c
 	# wall light beside the door
 	var lamp_x := dw * 0.5 + 0.7
 	CharacterBuilder.mesh(e, CharacterBuilder.box(Vector3(0.18, 0.28, 0.18)), Vector3(lamp_x, 2.3, 0.15), _mat(Color(1.0, 0.9, 0.6), 0.3, 2.0))
-	_label(e, str(100 + _rng.randi_range(0, 899)), Vector3(-dw * 0.5 - 0.7, 2.1, 0.12), 0.35, Color(0.95, 0.95, 0.9))
+	var number := str(100 + _rng.randi_range(0, 899))
+	if not is_shop:   # a shop has one sign: its board
+		_label(e, number, Vector3(-dw * 0.5 - 0.7, 2.1, 0.12), 0.35, Color(0.95, 0.95, 0.9))
 	if not is_shop:
 		return
 	# striped awning
 	var pal := [Color(0.7, 0.15, 0.15), Color(0.15, 0.35, 0.55), Color(0.2, 0.5, 0.3), Color(0.8, 0.6, 0.15), Color(0.45, 0.2, 0.5)]
 	var ac: Color = pal[_rng.randi() % pal.size()]
 	var aw := minf(span * 0.5, 9.0)
-	var stripes := int(aw / 0.6)
-	for i in stripes:
-		var sc := ac if i % 2 == 0 else Color(0.93, 0.92, 0.88)
-		var sx_i := -aw * 0.5 + (i + 0.5) * aw / stripes
-		CharacterBuilder.mesh(e, CharacterBuilder.box(Vector3(aw / stripes, 0.06, 1.5)), Vector3(sx_i, 3.02, 0.8), _mat(sc, 0.95), Vector3(0.28, 0, 0))
-		# scalloped valance: a downward-pointing tooth on every stripe
-		var tooth := PrismMesh.new()
-		tooth.size = Vector3(aw / stripes, 0.3, 0.05)
-		CharacterBuilder.mesh(e, tooth, Vector3(sx_i, 2.74, 1.5), _mat(sc, 0.95), Vector3(PI, 0, 0))
-	# hanging blade sign on a wall bracket
-	var bx := -aw * 0.5 - 0.4
-	CharacterBuilder.mesh(e, CharacterBuilder.box(Vector3(0.9, 0.05, 0.05)), Vector3(bx, 3.5, 0.5), frame)
-	CharacterBuilder.mesh(e, CharacterBuilder.box(Vector3(0.05, 0.6, 0.05)), Vector3(bx + 0.35, 3.2, 0.9), frame)
-	CharacterBuilder.mesh(e, CharacterBuilder.box(Vector3(0.7, 0.5, 0.05)), Vector3(bx, 3.2, 0.9), _mat(ac.darkened(0.1), 0.6, 0.4))
+	for part: Array in [["awning_colour", _mat(ac, 0.95)], ["awning_white", _mat(Color(0.93, 0.92, 0.88), 0.95)], ["awning_iron", frame]]:
+		CharacterBuilder.mesh(e, _facade(part[0]), Vector3(0, 3.25, 0.02), part[1]).scale.x = aw / 6.0
 	# display windows either side of the door
 	if storefront and span > 11.0:
 		var gw := minf((span - dw) * 0.5 - 2.4, 4.2)
@@ -602,10 +574,8 @@ func _entrance(root: Node3D, nrm: Vector3, half: float, span: float, h: float, c
 			for sx in [-1, 1]:
 				var cx: float = sx * (dw * 0.5 + 1.2 + gw * 0.5)
 				var gm := glass_lit if _rng.randf() < 0.7 or always_lit else glass_dark
-				CharacterBuilder.mesh(e, CharacterBuilder.box(Vector3(gw + 0.3, 2.0, 0.14)), Vector3(cx, 1.55, 0.02), frame)
+				CharacterBuilder.mesh(e, _facade("shop_window"), Vector3(cx, 0, 0), frame).scale.x = gw / 3.0
 				_pane(e, Vector2(gw, 1.75), Vector3(cx, 1.55, 0.1), gm, art)
-				CharacterBuilder.mesh(e, CharacterBuilder.box(Vector3(gw + 0.4, 0.5, 0.1)), Vector3(cx, 0.25, 0.04), frame)  # kick plate
-				CharacterBuilder.mesh(e, CharacterBuilder.box(Vector3(0.06, 1.75, 0.07)), Vector3(cx, 1.55, 0.12), frame)  # mullion
 
 
 ## A door or display pane: lit ones are flat quads so the whole painted interior shows once per pane.
@@ -643,43 +613,30 @@ func _flush_windows() -> void:
 		add_child(mmi)
 
 
-func _flush_sills() -> void:
-	if _sills.is_empty():
-		return
-	var mm := MultiMesh.new()
-	mm.transform_format = MultiMesh.TRANSFORM_3D
-	mm.mesh = CharacterBuilder.box(Vector3(1.55, 0.13, 0.3))
-	mm.instance_count = _sills.size()
-	for i in _sills.size():
-		mm.set_instance_transform(i, _sills[i])
-	var mmi := MultiMeshInstance3D.new()
-	mmi.multimesh = mm
-	mmi.material_override = _mat(Color(0.85, 0.86, 0.88), 0.95)
-	add_child(mmi)
+## A part from tools/blender/facade_kit.py.
+static func _facade(part: String) -> Mesh:
+	if _facade_parts.is_empty():
+		var scene: Node = (load("res://assets/props/facade_kit.glb") as PackedScene).instantiate()
+		for mi: MeshInstance3D in scene.find_children("*", "MeshInstance3D", true, false):
+			_facade_parts[String(mi.name)] = mi.mesh
+		scene.free()
+	return _facade_parts[part]
 
 
 func _flush_frames() -> void:
-	var specs := {
-		"head": [Vector3(1.6, 0.16, 0.1), Color(0.86, 0.86, 0.88)],
-		"mull_v": [Vector3(0.07, 1.7, 0.06), Color(0.9, 0.9, 0.92)],
-		"mull_h": [Vector3(1.3, 0.07, 0.06), Color(0.9, 0.9, 0.92)],
-		"jamb": [Vector3(0.09, 1.8, 0.07), Color(0.82, 0.83, 0.86)],
-	}
-	for k: String in specs:
-		var arr: Array = _wframe[k]
-		if arr.is_empty():
-			continue
-		var mm := MultiMesh.new()
-		mm.transform_format = MultiMesh.TRANSFORM_3D
-		mm.mesh = CharacterBuilder.box(specs[k][0])
-		mm.instance_count = arr.size()
-		for i in arr.size():
-			mm.set_instance_transform(i, arr[i])
-		var mmi := MultiMeshInstance3D.new()
-		mmi.multimesh = mm
-		mmi.material_override = _mat(specs[k][1], 0.95)
-		mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		add_child(mmi)
+	if _frames.is_empty():
+		return
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = _facade("window_frame")
+	mm.instance_count = _frames.size()
+	for i in _frames.size():
+		mm.set_instance_transform(i, _frames[i])
+	var mmi := MultiMeshInstance3D.new()
+	mmi.multimesh = mm
+	mmi.material_override = _mat(Color(0.86, 0.87, 0.9), 0.95)
+	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(mmi)
 
 
 # -------------------------------------------------------------------- props

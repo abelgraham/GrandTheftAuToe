@@ -30,6 +30,7 @@ static func build(kit: Kit) -> void:
 	Signs.speed(kit, Vector3(-260.0, 0, 6.6), west, 55)
 	Signs.route(kit, Vector3(-204.0, 0, 6.6), west, "i", 94)
 	Signs.guide(kit, Vector3(-214.0, 0, -12.0), east, "I-94  St. Augusta\nMinneapolis  SOUTH", 6.0, 1.7)
+	Signs.guide(kit, Vector3(-288.0, 0, -12.0), east, "MN 23 WEST\nRockville  <  500 FT", 6.0, 1.7)
 	Signs.route(kit, Vector3(-54.0, 0, -76.0), 0.0, "mn", 15, "NORTH")
 	Signs.route(kit, Vector3(180.0, 0, 44.0), PI, "us", 10, "SOUTH")
 	Signs.speed(kit, Vector3(192.0, 0, -40.0), 0.0, 30)
