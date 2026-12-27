@@ -1,0 +1,15 @@
+Grand Theft AuToe | Private beta server
+
+Needs Linux or macOS with Python 3.10+ and the websockets package:
+    python3 -m pip install --user websockets
+
+Just you, or testing:
+    ./host-private
+In the beta game choose Multiplayer; the address ws://127.0.0.1:9443/ is already filled in.
+
+Friends over the internet need an encrypted address. The server refuses to listen publicly without a certificate.
+    ./host-private --bind 0.0.0.0 --cert fullchain.pem --key privkey.pem
+Friends then enter wss://your.domain:9443/ (the certificate must be one their computer already trusts).
+Do not share your key file, and do not turn certificate checks off.
+
+Profiles are kept in the profiles folder next to this file. Options: python3 serve.py --help

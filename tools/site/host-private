@@ -1,0 +1,5 @@
+#!/bin/sh
+# Private beta server on this computer only: the beta game joins ws://127.0.0.1:9443/ by default.
+cd "$(dirname "$0")" || exit 1
+python3 -c 'import websockets' 2>/dev/null || { echo "First run: python3 -m pip install --user websockets" >&2; exit 1; }
+exec python3 serve.py --data "$PWD/profiles" "$@"

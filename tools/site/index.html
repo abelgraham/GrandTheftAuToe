@@ -18,6 +18,8 @@
   a.btn small { color: var(--steel); font-weight: 400; font-size: 14px }
   a.btn:hover, a.btn:focus-visible { background: #19212b; border-left: 4px solid var(--gold); border-bottom-color: var(--gold); outline: none }
   a.play { background: #19212b; border-left: 4px solid var(--gold) }
+  h2 { color: var(--gold); font-size: 15px; letter-spacing: .08em; margin-top: 8px }
+  h2 small { color: var(--steel); font-weight: 400; font-size: 13px; letter-spacing: 0 }
   .help { color: var(--steel); font-size: 14px; margin-top: 12px }
   .art { background: url(cover.jpg) center top / cover no-repeat; min-height: 340px; box-shadow: inset 140px 0 120px -60px var(--ink) }
   @media (max-width: 760px) { body { grid-template-columns: 1fr } .art { order: -1; height: 56vh } main { padding: 28px 22px } }
@@ -26,9 +28,17 @@
   <p class="kicker">WELCOME TO MINNESOTA</p>
   <h1>ST. CLOUD <span>AARON &amp; OZ</span></h1>
   <p class="tag">Cold nights. Hot takes. Zero chill.</p>
+  <h2>STABLE</h2>
   <a class="btn play" href="play/">Play in your browser <small>no install</small></a>
   <a class="btn" href="downloads/GrandTheftAuToe-windows.zip" download>Download for Windows <small>__WIN__</small></a>
   <a class="btn" href="downloads/GrandTheftAuToe-linux.zip" download>Download for Linux <small>__LINUX__</small></a>
+  <!-- beta -->
+  <h2>BETA <small>newest work, expect bugs, separate saves · __BETA_REV__</small></h2>
+  <a class="btn" href="beta/">Play the beta in your browser <small>no install</small></a>
+  <a class="btn" href="downloads/GrandTheftAuToe-windows-beta.zip" download>Beta for Windows <small>__BETA_WIN__</small></a>
+  <a class="btn" href="downloads/GrandTheftAuToe-linux-beta.zip" download>Beta for Linux <small>__BETA_LINUX__</small></a>
+  <a class="btn" href="downloads/GrandTheftAuToe-server-beta.zip" download>Host a private beta server <small>Linux or macOS, Python</small></a>
+  <!-- /beta -->
   <p class="help">Downloads run better than the browser. Unzip, then run the game file. Windows may warn about an unsigned app:
     choose "More info", then "Run anyway". On Linux, mark the file as executable if needed.</p>
 </main>
